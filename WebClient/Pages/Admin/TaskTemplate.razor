@@ -1,0 +1,89 @@
+﻿@page "/my-task-template"
+@attribute [Authorize]
+@using ButtonType = Radzen.ButtonType
+@inherits BaseBlazorPage
+@using Core.Const
+@using WebClient.Service.TaskTemplates
+@using WebClient.Service.Users
+@using Variant = Radzen.Variant
+@using Contract.TaskTemplates;
+@inject TaskTemplateService _taskTemplateService;
+@inject UserManagerService _userManagerService;
+@inject IJSRuntime JS
+@inject NavigationManager _navigationManager;
+
+<header class="bg-surface-primary pt-6 mb-5">
+    <div class="container-fluid">
+        <div class="mb-npx">
+            <div class="row align-items-center">
+                <div class="col-sm-6 col-12 mb-4 mb-sm-0">
+                    <!-- Title -->
+                    <RadzenBreadCrumb>
+                        <RadzenBreadCrumbItem Path="/" Icon="home" Style="font-size: 20px" />
+                        <RadzenBreadCrumbItem Text="@HeaderTitle" Style="font-weight: 300" />
+                    </RadzenBreadCrumb>
+
+                </div>
+
+                <!-- Actions -->
+                <div class="col-sm-6 col-12 text-sm-end">
+                    <div class="mx-n1">
+                        <RadzenButton Text="@L["Create"]" Click="async () => { await CreateOrUpdate(Guid.Empty); }"
+                            Icon="post_add" />
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</header>
+
+<RadzenCard>
+    <RadzenDataGrid AllowFiltering="true" AllowColumnResize="true" AllowAlternatingRows="false" AllowSorting="true"
+        PageSize="@DefaultPageSize" Count="@TotalItem" AllowPaging="true" PagerHorizontalAlign="HorizontalAlign.Left"
+        ShowPagingSummary="true" Data="@TaskTemplates" LoadData="@GetTemplates" TItem="TaskTemplateDto"
+        ColumnWidth="300px" AllowColumnPicking="true" FilterMode="FilterMode.Simple" PageSizeOptions="PageSizeOptions"
+        Style="width: 100%">
+        <Columns>
+            <RadzenDataGridColumn TItem="TaskTemplateDto" Property="ProjectName" TextAlign="TextAlign.Center"
+                Title="@L["Project.ProjectName"]" Frozen="true" Width="160px" />
+            <RadzenDataGridColumn TItem="TaskTemplateDto" Property="TaskName" TextAlign="TextAlign.Center"
+                Title="@L["Task.TaskName"]" Frozen="true" Width="160px" />
+            <RadzenDataGridColumn TItem="TaskTemplateDto" Property="Note" TextAlign="TextAlign.Center"
+                Title="@L["Note"]" Frozen="true" Width="160px" />
+
+            <RadzenDataGridColumn TItem="TaskTemplateDto" Property="TotalDay" TextAlign="TextAlign.Center"
+                Title="@L["TotalDay"]" Frozen="true" Width="80px" Filterable="false" />
+
+            <RadzenDataGridColumn TItem="TaskTemplateDto" Property="Priority" Title="@L["Project.PriorityType"]"
+                TextAlign="TextAlign.Center" Frozen="true" Width="100px" Filterable="false">
+                <Template Context="data">
+                    <MudIcon Icon="@Icons.Material.Filled.Stop" Color="SetColorByPriority(data.Priority)" />
+                    @L[$"Enum:PriorityType:{(int)data.Priority}"]
+                </Template>
+            </RadzenDataGridColumn>
+
+            <RadzenDataGridColumn TItem="TaskTemplateDto" Property="TaskStatusType" Title="@L["Project.Status"]"
+                TextAlign="TextAlign.Center" Frozen="true" Width="100px" Filterable="false">
+                <Template Context="data">
+                    <MudIcon Icon="@Icons.Material.Filled.Stop" Title="Status"
+                        Color="SetColorByStatus(data.TaskStatusType)" />
+                    @L[$"Enum:TaskStatusType:{(int)data.TaskStatusType}"]
+                </Template>
+            </RadzenDataGridColumn>
+
+            <RadzenDataGridColumn TItem="TaskTemplateDto" Property="Id" Title="@L["Action"]"
+                TextAlign="TextAlign.Center" Frozen="true" Width="160px" Filterable="false">
+                <Template Context="data">
+                    <RadzenButton Click="async () => { await CreateOrUpdate(data.Id); }" Icon="edit"
+                        ButtonStyle="ButtonStyle.Light" Variant="Variant.Flat" Size="ButtonSize.Medium">
+                    </RadzenButton>
+
+                    <RadzenButton Click="async () => { await ShowConfirmMessage(data.Id); }"
+                        ButtonStyle="ButtonStyle.Danger" Icon="delete" Variant="Variant.Flat" Shade="Shade.Lighter"
+                        Size="ButtonSize.Medium" Class="my-1 ms-1">
+                    </RadzenButton>
+                </Template>
+            </RadzenDataGridColumn>
+        </Columns>
+    </RadzenDataGrid>
+</RadzenCard>

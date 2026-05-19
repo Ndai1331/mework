@@ -1,0 +1,13 @@
+{
+  "type": "service_account",
+  "project_id": "hospital-d8ced",
+  "private_key_id": "00c5d278de664ce5865e57e686358af9a450f922",
+  "private_key": "-----BEGIN PRIVATE KEY-----\nMIIEvAIBADANBgkqhkiG9w0BAQEFAASCBKYwggSiAgEAAoIBAQCKwZpG6bgkp25y\n+DMs8j0+O0LNwmh/syOrpLV1ZAlzPKotBTrlXhhzUciaKu/42WfQDhio0kGBpbMQ\n8bzUQnAJ/TVGZ71k5yUcuwjnPq9OXDQSaoU4OChHVxhZ02HTjoy1MC0DdLydt99n\naS9fGmVkNWlwJFT1YWpFFOTVLnV/Kdl7qGjYLuDQbrRRKKQWb2Q5Smg59kwa7jM8\nti3P93a76sUKyyIjGbU115rtephElMo4OW3tKaP6RlaVfYF/nlq409UytUtBzLBb\njMdZjOlvkxDvKFkEIh7StQC3ebvWH3yXyGoFZwQoKeLv/Kq2MShcPguhNfcmY/2f\nl5T3Z8lrAgMBAAECggEAEHr+P/3yiSf5zl38dhIvg/y16op0rvYv/msJwm+nT7Cc\n5cwBOsz6SngkQ2tmJUBtPCDwfNy8OxHbOt/7dZqOhCE2+q3HqPxrRAZTAGRJnh0F\nckqEmDDTV+XYVpLsw5viyoJ2Vjq/TFxShI3RupIACO7vHwqxrJNtc9cPduKVwgyh\nqgJcOxG6C9d/+ZLju2+Z6BSIjTZO/WJTiM7PkCQdpEiXtYmEhVyZLtOyjxBvAeRN\nKxNeWSKcNaeksUH6A96qOOphceM0VewK2DYE3nh347R8uOP/2lE9IvXb5CcBi/ox\nyCdSrvD4mVTHvIIWyo7CMcMHPf8p7cj/MeePpiXUQQKBgQC+qTF2Zvx+hh4k7wNr\nHXn5IJxHcNmwnwrR+99Q8KT719O8zH8zDVvl7P1AKIv1KfjQYXWRf63J/4vHzKNI\nOy8WmFBT/gsFT3LyFjYz6Q6AZF9s7tzyisFoth2TuWDFnin5nJfvue315MGtc2LE\nJLusQ8HwSjdG1ogGWviLvl/gZwKBgQC6TsfHHVV4u+y33bXBULnH+4bnonkU6pyT\nI9IdXgRpP/ik2gODP80eGmLcICF6xcfx919O/ijMSg8zMd/ng0tInRLRkzrGkUC5\nIcpwCS57D4fR3hE62rC2f/I7/TaBTWkWgVYCHQvh/HSKKe0yMHRGqx/8yTv+jdsD\nRoD9uLgcXQKBgH/GghiYwmTE21TjPcY+lezo9vNF5Q5iN+0sQKhM7jS9mvBvmFuN\ne2YnIj4qLknanB6DAjjFeaHjejknotIYn+EjqMnxek9PxHgLfL3jVc2j9vPZTQfb\nB+12B3JmDT3DVtwrHwQQ9jIR4d6tcqaC+6diLYotIsh9o+Gme+WjazvHAoGAXxXm\nEFGAVeZTomOdZ9RzfQV6jK33bh1vXAlkK2jYh38Gv9wk/s+JOFvvKLmdXLOkoHHI\nSuCcoecKau6Bf/8aZS0FdcDWtpFbnyEH2LZW6qe6gfn8gTUsC3ixgLxzHPsNL1dD\nNkDs16GpOPq8/GiOb6LW6IUsAXcU2E8bdmLYVGECgYAE7PTkS7HO7C5Jv+tQ8vXr\ninn47W8MYgXmrNOwEykKQBZmF3MWlyjjaRBxozH2RpT38WWc2xpOjFzZ5lP1aPde\nMR6YjXSMoadsa5J08pIQzvNSiEsFEz9hGzkt/9s5mUNbeOR1Yxsj9AaeMTsKnCAW\naHzR8Yp25cqG+hJZPgGn9A==\n-----END PRIVATE KEY-----\n",
+  "client_email": "hospital-d8ced@appspot.gserviceaccount.com",
+  "client_id": "112837296579342407292",
+  "auth_uri": "https://accounts.google.com/o/oauth2/auth",
+  "token_uri": "https://oauth2.googleapis.com/token",
+  "auth_provider_x509_cert_url": "https://www.googleapis.com/oauth2/v1/certs",
+  "client_x509_cert_url": "https://www.googleapis.com/robot/v1/metadata/x509/hospital-d8ced%40appspot.gserviceaccount.com",
+  "universe_domain": "googleapis.com"
+}

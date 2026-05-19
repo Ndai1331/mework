@@ -1,0 +1,214 @@
+﻿@page "/phone-book"
+@attribute [Authorize]
+@using Contract.UserReviews
+@using ButtonType = Radzen.ButtonType
+@inject UserManagerService _userManagerService;
+@inject UserReviewService _userReviewService;
+@inject GreetingCardService _greetingCardService;
+@inherits BaseBlazorPage
+@inject UploadService _uploadService;
+@using WebClient.Service.Upload
+@using WebClient.Service.UserReviews
+@using WebClient.Service.Users
+@using Orientation = Radzen.Orientation
+@using AlignItems = Radzen.AlignItems
+@using Color = MudBlazor.Color
+@using Variant = MudBlazor.Variant
+@using Core.Enum
+@using Size = MudBlazor.Size
+@using Core.Const
+@using WebClient.Models
+@using WebClient.Service.GreetingCards
+
+@if (IsLoading)
+{
+    <MudProgressLinear Color="Color.Primary" Indeterminate="true" Class="my-7" />
+}
+else
+{
+    <RadzenRow>
+        <RadzenColumn class="mn-home-breadcrumb rz-col-12">
+            <RadzenColumn Class="rz-col-6">
+                <RadzenBreadCrumb>
+                    <RadzenBreadCrumbItem Path="/" Icon="home" Style="font-size: 20px" />
+                    <RadzenBreadCrumbItem Text="Danh bạ nội bộ" Style="font-weight: 300" />
+                </RadzenBreadCrumb>
+            </RadzenColumn>
+            <RadzenColumn Class="rz-col-6" Style="display:flex;align-items: center; gap:5px">
+                <RadzenButton class="rz-border-radius-1" Click="@(() => NavigateBack())" Icon="arrow_back" Text="Quay lại" ButtonStyle="ButtonStyle.Danger" />
+                <RadzenButton class="rz-border-radius-1" Click="@(() => DownloadQRCode())" Icon="qr_code" Text="Tải QR Code" ButtonStyle="ButtonStyle.Info" />
+            </RadzenColumn>
+        </RadzenColumn>
+    </RadzenRow>
+    <RadzenCard class="rz-border-radius-2">
+        <Blazorise.Row Style="display:flex;align-items: center">
+            <Blazorise.Column ColumnSize="ColumnSize.Is3" Style="display: flex;align-items: center">
+                <RadzenIcon Icon="calendar_today" Style="margin-right: 7px;font-size: 28px;color: deeppink" />
+                <DateRangePicker @bind-StartDate="Timeline.StartDay" @bind-EndDate="Timeline.EndDay" Ranges="DateRanges" DateFormat="@DateFormatType.DateFormat" OnClosed="OnChangedDate" class="form-control form-control-md" placeholder="Select Date...">
+                </DateRangePicker>
+            </Blazorise.Column>
+            <Blazorise.Column ColumnSize="ColumnSize.Is3">
+            </Blazorise.Column>
+            <Blazorise.Column ColumnSize="ColumnSize.Is6" Style="display:flex;align-items: center">
+                <div class="search-input">
+                    <RadzenTextBox Trim="true" Placeholder="Search..." @onkeyup="async (ars) => await OnEnterKeyPressed(ars)" @bind-Value="Filter.Text" class="w-100" Style="border: none;outline: none" />
+                </div>
+                <RadzenButton Click="async () => { await GetUsers(); }" Icon="search" Style="border-radius: 0" />
+            </Blazorise.Column>
+        </Blazorise.Row>
+        <Blazorise.Row>
+            <RadzenDataList  Style="height:600px;overflow:auto;"  WrapItems="true" AllowPaging="false" Data="@Users">
+                <Template Context="user">
+                    <RadzenCard>
+                        <RadzenStack Orientation="Orientation.Horizontal" AlignItems="AlignItems.Center">
+                            <RadzenImage Path="@user.AvatarURL" Style="width: 80px; height: 80px; border-radius: 50%" />
+                            <RadzenStack Gap="0">
+                                <RadzenText TextStyle="TextStyle.Overline" class="rz-display-flex rz-mt-2 rz-my-0">Tên</RadzenText>
+                                <RadzenText TextStyle="TextStyle.Body1">
+                                    <b>@($"{user.FullName}")</b>
+                                </RadzenText>
+                                <RadzenText TextStyle="TextStyle.Overline" class="rz-display-flex rz-mt-4 rz-mb-0">Chức Vụ</RadzenText>
+                                <RadzenText TextStyle="TextStyle.Body1">
+                                    <b>@(user.Position)</b>
+                                </RadzenText>
+                                <RadzenText TextStyle="TextStyle.Overline" class="rz-display-flex rz-mt-4 rz-mb-0">Bộ Phận</RadzenText>
+                                <RadzenText TextStyle="TextStyle.Body1">
+                                    <b>
+                                        @foreach (var item in user.Departments)
+                                        {
+                                            <RadzenText TextStyle="TextStyle.Caption">
+                                                @item
+                                            </RadzenText>
+                                        }
+                                    </b>
+                                </RadzenText>
+                                <RadzenText TextStyle="TextStyle.Overline" class="rz-display-flex rz-mt-4 rz-mb-0">SĐT</RadzenText>
+                              
+                            </RadzenStack>
+                        </RadzenStack>
+                        <hr style="border: none; background-color: rgba(0,0,0,.2); height: 1px; margin: 1rem 0;" />
+                        <RadzenRow>
+                            <RadzenColumn Size="5" Class="rz-text-truncate" @onclick:stopPropagation>
+                                <a href="tel:@user.PhoneNumber">@user.PhoneNumber</a>
+                            </RadzenColumn>
+                            <RadzenColumn Size="7" Class="rz-text-align-end">
+                                <RadzenStack Orientation="Orientation.Horizontal" AlignItems="AlignItems.Center" Gap="5px">
+                                    <MudIcon Icon="@Icons.Material.Filled.Edit" Color="Color.Warning" @onclick="async () => { await ShowNewModal(user.Id); }"/>
+                                    <MudIcon Icon="@Icons.Material.Filled.List" Color="@(user.Reviews != null && user.Reviews.Count > 0 ? Color.Info : Color.Default)" @onclick="async () => { await ShowReviewListModal(user.Reviews); }"/>
+                                    <MudIcon Icon="@Icons.Material.Filled.Star" Color="@(user.Reviews != null && user.Reviews.Count > 0 ? Color.Secondary : Color.Default)"/>
+                                    @user.AverageLevelSatisfaction
+                                </RadzenStack>
+                            </RadzenColumn>
+                        </RadzenRow>
+                    </RadzenCard>
+                </Template>
+            </RadzenDataList>
+        </Blazorise.Row>
+    </RadzenCard>
+}
+
+<Modal @ref="CreateModal">
+    <ModalContent Size="ModalSize.ExtraLarge" Centered="true">
+        <ModalHeader>
+            <ModalTitle>Đánh giá nhân viên</ModalTitle>
+        </ModalHeader>
+        <EditForm Model="NewReview" OnValidSubmit="CreateReview" enctype="multipart/form-data">
+            <ModalBody>
+                <DataAnnotationsValidator />
+                <MudButtonGroup Color="Color.Primary" Variant="Variant.Outlined" Size="Size.Large">
+                    @foreach (var item in Types)
+                    {
+
+                        <MudToggleIconButton Icon="@item.Icon" Color="@Color.Dark"
+                                             ToggledIcon="@item.Icon"
+                                             ToggledColor="@Color.Error" 
+                                             Toggled="@item.IsSelected" 
+                                             ToggledChanged="(value) => { OnChangeSelectedButton(value,item);}" />
+
+                    }
+                </MudButtonGroup>
+
+
+                <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3">@L["Note"]</RadzenText>
+                <RadzenTextArea Placeholder="Lời nhắn nhủ đến đồng nghiệp..." @bind-Value="NewReview.Note" Rows="10" Cols="30" Class="w-100" />
+                <ValidationMessage For="@(() => NewReview.Note)" />
+
+
+                <MudRadioGroup T="string" @bind-SelectedOption="NewReview.AttachedImageURL">
+                    @foreach (var item in Cards)
+                    {
+                        <MudRadio Option="@item.URL" Color="Color.Primary" UnCheckedColor="Color.Default">
+                            <div>
+                                <MudImage ObjectFit="@ObjectFit.Cover" Width="300" Src="@item.URL" Alt="Reviews" Elevation="25" Class="rounded-lg" />
+                            </div>
+                        </MudRadio>
+                    }
+                </MudRadioGroup>
+
+                <div style="display: flex;align-items: center;gap: 5px">
+                    <MudFileUpload T="IBrowserFile" FilesChanged="UploadFiles">
+                        <ButtonTemplate Context="data">
+                            <MudFab HtmlTag="label"
+                                    Color="Color.Success"
+                                    Icon="@Icons.Material.Filled.AttachFile"
+                                    Size="Size.Medium"
+                                    for="@data" />
+                        </ButtonTemplate>
+                    </MudFileUpload>
+                    <div>@AttachedImgFile?.Name</div>
+                </div>
+            </ModalBody>
+            <ModalFooter>
+                <RadzenButton ButtonStyle="ButtonStyle.Light" Icon="cancel" Click="@HideNewModal" Text="@L["Cancel"]" Disabled="IsDisable" />
+                <RadzenButton Text="@L["SaveChanges"]" Icon="save" ButtonType="ButtonType.Submit" Disabled="IsDisable" />
+            </ModalFooter>
+        </EditForm>
+    </ModalContent>
+</Modal>
+
+<Modal @ref="ReviewListModal">
+    <ModalContent  Size="ModalSize.ExtraLarge" Centered="true">
+        <ModalHeader>
+            <ModalTitle>Danh sách đánh giá</ModalTitle>
+        </ModalHeader>
+        <ModalBody>
+          <RadzenDataGrid class="rz-mt-2"
+                AllowFiltering="true"
+                AllowColumnResize="true"
+                AllowAlternatingRows="false"
+                AllowSorting="true"
+                PageSize="20"
+                AllowPaging="true"
+                PagerHorizontalAlign="HorizontalAlign.Left"
+                ShowPagingSummary="true"
+                Count="@Reviews.Count"
+                Data="@Reviews"
+                TItem="UserReviewDto"
+                ColumnWidth="300px"
+                AllowColumnPicking="true"
+                FilterMode="FilterMode.Simple"
+                PageSizeOptions="PageSizeOptions"
+                IsLoading="IsLoading"
+                Style="width: 100%">
+                <Columns>
+                    <RadzenDataGridColumn TItem="UserReviewDto" Property="ReviewerFullName" TextAlign="TextAlign.Center" Title="Tên người đánh giá" Frozen="true" Width="*">
+                        <Template Context="data">
+                            @(!string.IsNullOrEmpty(data.ReviewerFullName) ? data.ReviewerFullName : "Ẩn danh")
+                        </Template>
+                    </RadzenDataGridColumn>
+                    <RadzenDataGridColumn TItem="UserReviewDto" Property="ReviewerPhone" TextAlign="TextAlign.Center" Title="SĐT người đánh giá" Frozen="true" Width="160px" />
+                    <RadzenDataGridColumn TItem="UserReviewDto" Property="LevelSatisfaction" TextAlign="TextAlign.Center" Title="Kết quả đánh giá" Frozen="true" Width="*">
+                    </RadzenDataGridColumn>
+                    <RadzenDataGridColumn TItem="UserReviewDto" Property="ReviewDate" FormatString="{0:d}" TextAlign="TextAlign.Center" Title="Ngày đánh giá" Width="160px">
+                        <Template Context="data">
+                            @(data.ReviewDate  != null ? $"{data.ReviewDate:dd/MM/yyyy HH:mm:ss}" : "")
+                        </Template>
+                    </RadzenDataGridColumn>
+                    <RadzenDataGridColumn TItem="UserReviewDto" Property="Note" TextAlign="TextAlign.Center" Title="Nội dung đánh giá" Frozen="true" Width="400px" />
+                    <RadzenDataGridColumn TItem="UserReviewDto" Property="UserFullName" TextAlign="TextAlign.Center" Title="Tên nhân viên" Width="250px" />
+                    <RadzenDataGridColumn TItem="UserReviewDto" Property="AttachedImageURL" TextAlign="TextAlign.Center" Title="File đính kèm" Width="250px" />
+                </Columns>
+            </RadzenDataGrid>
+        </ModalBody>
+    </ModalContent>
+</Modal>

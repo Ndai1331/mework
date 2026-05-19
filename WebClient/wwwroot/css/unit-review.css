@@ -1,0 +1,588 @@
+/* Unit Review Page Styles */
+
+/* Container Styles */
+.unit-review-container {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 2rem 1rem;
+}
+
+/* Logo Container */
+.unit-review-logo-container {
+    margin: 0 auto;
+    width: 100%;
+    max-width: 250px;
+    padding: 1rem 0;
+    text-align: center;
+}
+
+.unit-review-logo {
+    max-width: 250px;
+    width: 100%;
+    height: auto;
+}
+
+/* Title Styles */
+.unit-review-title {
+    text-align: center;
+    color: #1a202c;
+    text-transform: uppercase;
+    font-size: 2.5rem;
+    font-weight: 800;
+    margin: 1.5rem 0;
+    letter-spacing: 1.5px;
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    animation: fadeInDown 0.8s ease-out;
+}
+
+@keyframes fadeInDown {
+    from {
+        opacity: 0;
+        transform: translateY(-20px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+/* Data List Container */
+.unit-review-list-container {
+    margin: 2rem 0;
+    padding: 1rem 0;
+}
+
+/* Card Styles */
+.unit-review-card {
+    flex-basis: 400px;
+    flex-grow: 0;
+    flex-shrink: 0;
+    min-width: 400px;
+    width: 400px;
+    margin: 1rem;
+    border-radius: 16px;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08), 0 1px 3px rgba(0, 0, 0, 0.05);
+    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    overflow: hidden;
+    background: #ffffff;
+    border: 1px solid #f1f5f9;
+    border-radius: 16px !important;
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+}
+
+.unit-review-card:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 12px 24px rgba(0, 0, 0, 0.12), 0 4px 8px rgba(0, 0, 0, 0.08);
+    border-color: #e2e8f0;
+}
+
+/* Unit Image Container */
+.unit-review-image-container {
+    height: 150px;
+    padding: 5px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: #f8f9fa;
+    border-radius: 8px;
+}
+
+.unit-review-image {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    border-radius: 5%;
+}
+
+/* Unit Info Container */
+.unit-review-info-container {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    padding: 1rem;
+    gap: 1rem;
+    min-width: 0;
+    overflow: hidden;
+    flex: 1;
+}
+
+/* Badge Styles */
+.unit-review-badge {
+    color: #ffffff;
+    font-size: 1.3rem;
+    background: linear-gradient(135deg, var(--rz-primary) 0%, #0088a3 100%);
+    padding: 12px 18px;
+    border-radius: 10px;
+    display: inline-block;
+    font-weight: 700;
+    box-shadow: 0 4px 12px rgba(0, 151, 178, 0.25);
+    letter-spacing: 0.02em;
+    max-width: 100%;
+    word-wrap: break-word;
+    word-break: break-word;
+    overflow-wrap: break-word;
+    white-space: normal;
+    line-height: 1.4;
+}
+
+/* Rating Container */
+.unit-review-rating-container {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0.5rem 0;
+}
+
+/* Button Container */
+.unit-review-button-container {
+    display: flex;
+    justify-content: center;
+    margin: 2rem 0;
+    padding: 1rem 0;
+}
+
+.unit-review-button {
+    background: linear-gradient(135deg, var(--rz-primary) 0%, #0088a3 100%) !important;
+    color: #ffffff;
+    padding: 14px 36px;
+    font-size: 1.125rem;
+    font-weight: 700;
+    border-radius: 12px;
+    box-shadow: 0 4px 16px rgba(0, 151, 178, 0.3);
+    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    border: none;
+    letter-spacing: 0.5px;
+}
+
+.unit-review-button:hover {
+    background: linear-gradient(135deg, #0088a3 0%, var(--rz-primary) 100%) !important;
+    transform: translateY(-3px);
+    box-shadow: 0 8px 24px rgba(0, 151, 178, 0.4);
+}
+
+.unit-review-button:active {
+    transform: translateY(0);
+}
+
+/* Dialog Styles */
+.unit-review-dialog-container {
+    overflow: hidden;
+    padding: 0;
+    background: #ffffff;
+    border-radius: 16px;
+}
+
+.unit-review-dialog-image-container {
+    height: 200px;
+    width: 100%;
+    margin-bottom: 0;
+    border-radius: 16px 16px 0 0;
+    overflow: hidden;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    position: relative;
+}
+
+.unit-review-dialog-image {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    opacity: 0.95;
+}
+
+.unit-review-dialog-title {
+    font-size: 1.5rem;
+    font-weight: 700;
+    margin: 1.5rem 1.5rem 1.25rem 1.5rem;
+    color: #1a1a1a;
+    line-height: 1.4;
+    letter-spacing: -0.02em;
+}
+
+/* Form Fields Container */
+.unit-review-dialog-form {
+    padding: 0 1.5rem 1.5rem 1.5rem;
+}
+
+/* Input Field Styles */
+.unit-review-dialog-field {
+    margin-bottom: 1.25rem;
+    position: relative;
+}
+
+.unit-review-dialog-field:last-of-type {
+    margin-bottom: 1.5rem;
+}
+
+.unit-review-dialog-label {
+    display: block;
+    font-weight: 600;
+    margin-bottom: 0.625rem;
+    color: #2d3748;
+    font-size: 0.875rem;
+    letter-spacing: 0.01em;
+    text-transform: uppercase;
+}
+
+.unit-review-dialog-label::after {
+    content: '';
+    display: inline-block;
+    width: 4px;
+    height: 4px;
+    background: var(--rz-primary);
+    border-radius: 50%;
+    margin-left: 6px;
+    vertical-align: middle;
+}
+
+.unit-review-phone-input-wrapper {
+    width: 100%;
+}
+
+.unit-review-dialog-input {
+    width: 100%;
+    padding: 0.875rem 1rem;
+    border-radius: 10px;
+    border: 2px solid #e2e8f0;
+    font-size: 0.9375rem;
+    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    background: #ffffff;
+    color: #2d3748;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+}
+
+.unit-review-dialog-input:hover {
+    border-color: #cbd5e0;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08);
+}
+
+.unit-review-dialog-input:focus {
+    outline: none;
+    border-color: var(--rz-primary);
+    box-shadow: 0 0 0 4px rgba(0, 151, 178, 0.12), 0 2px 8px rgba(0, 151, 178, 0.15);
+    transform: translateY(-1px);
+}
+
+.unit-review-dialog-input::placeholder {
+    color: #a0aec0;
+    font-weight: 400;
+}
+
+.unit-review-dialog-textarea {
+    width: 100%;
+    margin-bottom: 1.5rem;
+    border-radius: 10px;
+    border: 2px solid #e2e8f0;
+    padding: 0.875rem 1rem;
+    font-size: 0.9375rem;
+    resize: vertical;
+    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    background: #ffffff;
+    color: #2d3748;
+    min-height: 120px;
+    font-family: inherit;
+    line-height: 1.6;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+}
+
+.unit-review-dialog-textarea:hover {
+    border-color: #cbd5e0;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08);
+}
+
+.unit-review-dialog-textarea:focus {
+    outline: none;
+    border-color: var(--rz-primary);
+    box-shadow: 0 0 0 4px rgba(0, 151, 178, 0.12), 0 2px 8px rgba(0, 151, 178, 0.15);
+    transform: translateY(-1px);
+}
+
+.unit-review-dialog-textarea::placeholder {
+    color: #a0aec0;
+    font-weight: 400;
+}
+
+/* File Input Styles */
+.unit-review-file-input-wrapper {
+    margin-bottom: 1.5rem;
+    padding: 0 1.5rem;
+}
+
+.unit-review-file-input-wrapper .file-label {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    cursor: pointer;
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: #ffffff;
+    padding: 0.75rem 1.5rem;
+    border-radius: 10px;
+    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    font-weight: 600;
+    font-size: 0.9375rem;
+    margin-top: 0;
+    box-shadow: 0 4px 12px rgba(102, 126, 234, 0.3);
+    border: none;
+    max-width:200px !important;
+}
+
+.unit-review-file-input-wrapper .file-label:hover {
+    background: linear-gradient(135deg, #5568d3 0%, #6a3f8f 100%);
+    transform: translateY(-2px);
+    box-shadow: 0 6px 20px rgba(102, 126, 234, 0.4);
+}
+
+.unit-review-file-input-wrapper .file-label:active {
+    transform: translateY(0);
+    box-shadow: 0 2px 8px rgba(102, 126, 234, 0.3);
+}
+
+/* Dialog Button Container */
+.unit-review-dialog-buttons {
+    display: flex;
+    justify-content: flex-end;
+    gap: 0.75rem;
+    margin-top: 0;
+    padding: 1.5rem;
+    padding-top: 1.25rem;
+    border-top: 1px solid #f1f5f9;
+    background: #fafbfc;
+    border-radius: 0 0 16px 16px;
+}
+
+.unit-review-dialog-button {
+    min-width: 100px;
+    padding: 0.75rem 1.5rem;
+    border-radius: 10px;
+    font-weight: 600;
+    font-size: 0.9375rem;
+    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    border: none;
+    cursor: pointer;
+    letter-spacing: 0.01em;
+}
+
+.unit-review-dialog-button-ok {
+    background: linear-gradient(135deg, var(--rz-primary) 0%, #0088a3 100%);
+    color: #ffffff;
+    box-shadow: 0 4px 12px rgba(0, 151, 178, 0.3);
+}
+
+.unit-review-dialog-button-ok:hover {
+    background: linear-gradient(135deg, #0088a3 0%, var(--rz-primary) 100%);
+    transform: translateY(-2px);
+    box-shadow: 0 6px 20px rgba(0, 151, 178, 0.4);
+}
+
+.unit-review-dialog-button-ok:active {
+    transform: translateY(0);
+    box-shadow: 0 2px 8px rgba(0, 151, 178, 0.3);
+}
+
+.unit-review-dialog-button-cancel {
+    background: #ffffff;
+    color: #64748b;
+    border: 2px solid #e2e8f0;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+}
+
+.unit-review-dialog-button-cancel:hover {
+    background: #f8fafc;
+    border-color: #cbd5e0;
+    color: #475569;
+    transform: translateY(-1px);
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08);
+}
+
+.unit-review-dialog-button-cancel:active {
+    transform: translateY(0);
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+}
+
+/* Responsive Design */
+@media (max-width: 768px) {
+    .unit-review-container {
+        padding: 1rem 0.5rem;
+    }
+
+    .unit-review-title {
+        font-size: 2rem;
+        margin: 1rem 0;
+    }
+
+    .unit-review-card {
+        flex-basis: 100%;
+        flex-shrink: 1;
+        min-width: 100%;
+        width: 100%;
+        margin: 0.5rem 0;
+    }
+
+    .unit-review-image-container {
+        height: 120px;
+    }
+
+    .unit-review-badge {
+        font-size: 1.1rem;
+        padding: 8px 12px;
+        max-width: 100%;
+    }
+
+    .unit-review-button {
+        padding: 10px 24px;
+        font-size: 1rem;
+    }
+
+    .unit-review-dialog-image-container {
+        height: 160px;
+    }
+
+    .unit-review-dialog-title {
+        font-size: 1.25rem;
+        margin: 1.25rem 1rem 1rem 1rem;
+    }
+
+    .unit-review-dialog-form {
+        padding: 0 1rem 1rem 1rem;
+    }
+
+    .unit-review-dialog-field {
+        margin-bottom: 1rem;
+    }
+
+    .unit-review-dialog-label {
+        font-size: 0.8125rem;
+        margin-bottom: 0.5rem;
+    }
+
+    .unit-review-dialog-input,
+    .unit-review-dialog-textarea {
+        padding: 0.75rem;
+        font-size: 0.875rem;
+    }
+
+    .unit-review-dialog-textarea {
+        min-height: 100px;
+    }
+
+    .unit-review-file-input-wrapper {
+        padding: 0 1rem;
+    }
+
+    .unit-review-file-input-wrapper .file-label {
+        padding: 0.625rem 1.25rem;
+        font-size: 0.875rem;
+        width: 100%;
+        max-width: none;
+    }
+
+    .unit-review-dialog-buttons {
+        flex-direction: column-reverse;
+        gap: 0.625rem;
+        padding: 1rem;
+    }
+
+    .unit-review-dialog-button {
+        width: 100%;
+        min-width: auto;
+        padding: 0.75rem 1.25rem;
+    }
+}
+
+@media (max-width: 480px) {
+    .unit-review-title {
+        font-size: 1.5rem;
+        letter-spacing: 1px;
+    }
+
+    .unit-review-logo-container {
+        max-width: 200px;
+    }
+
+    .unit-review-image-container {
+        height: 100px;
+    }
+
+    .unit-review-badge {
+        font-size: 1rem;
+        padding: 6px 10px;
+        max-width: 100%;
+    }
+
+    .unit-review-dialog-image-container {
+        height: 140px;
+    }
+
+    .unit-review-dialog-title {
+        font-size: 1.125rem;
+        margin: 1rem 0.875rem 0.875rem 0.875rem;
+    }
+
+    .unit-review-dialog-form {
+        padding: 0 0.875rem 0.875rem 0.875rem;
+    }
+
+    .unit-review-dialog-label {
+        font-size: 0.75rem;
+    }
+
+    .unit-review-dialog-input,
+    .unit-review-dialog-textarea {
+        padding: 0.625rem 0.875rem;
+        font-size: 0.875rem;
+    }
+
+    .unit-review-file-input-wrapper {
+        padding: 0 0.875rem;
+    }
+
+    .unit-review-dialog-buttons {
+        padding: 0.875rem;
+    }
+}
+
+/* Loading and Empty States */
+.unit-review-empty-state {
+    text-align: center;
+    padding: 3rem 1rem;
+    color: #707072;
+}
+
+.unit-review-empty-state-icon {
+    font-size: 4rem;
+    margin-bottom: 1rem;
+    opacity: 0.5;
+}
+
+.unit-review-empty-state-text {
+    font-size: 1.2rem;
+    font-weight: 500;
+}
+
+/* Animation for cards */
+@keyframes slideInUp {
+    from {
+        opacity: 0;
+        transform: translateY(20px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+.unit-review-card {
+    animation: slideInUp 0.5s ease-out;
+}
+
+.unit-review-card:nth-child(1) { animation-delay: 0.1s; }
+.unit-review-card:nth-child(2) { animation-delay: 0.2s; }
+.unit-review-card:nth-child(3) { animation-delay: 0.3s; }
+.unit-review-card:nth-child(4) { animation-delay: 0.4s; }
+

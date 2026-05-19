@@ -1,0 +1,129 @@
+﻿@page "/countrys"
+@attribute [Authorize(Roles = "ADMIN,MANAGECATEGORIES")]
+@using ButtonType = Radzen.ButtonType
+@inject CountryService _countryService;
+@inherits BaseBlazorPage
+@using Core.Const
+@using WebClient.Service.Countrys
+@using Contract.Countrys;
+@using Variant = Radzen.Variant
+@inject IJSRuntime JS
+@code {
+    private async Task NavigateBack()
+    {
+        await JS.InvokeVoidAsync("history.back"); // Điều hướng quay lại trang trước
+    }
+
+}
+<RadzenRow>
+    <RadzenColumn class="mn-home-breadcrumb rz-col-12">
+        <RadzenColumn Class="rz-col-6">
+            <RadzenBreadCrumb>
+                <RadzenBreadCrumbItem Path="/" Icon="home" Style="font-size: 20px" />
+                <RadzenBreadCrumbItem Text="@HeaderTitle" Style="font-weight: 300" />
+            </RadzenBreadCrumb>
+        </RadzenColumn>
+        <RadzenColumn Class="rz-col-6" Style="display:flex;align-items: center; gap:5px">
+            <RadzenButton class="rz-border-radius-1" Click="@(() => NavigateBack())" Icon="arrow_back" Text="Quay lại" ButtonStyle="ButtonStyle.Danger" />
+            <RadzenButton class="rz-border-radius-1" Text="@L["Create"]" Icon="post_add" Click="@ShowNewModal" />
+        </RadzenColumn>
+    </RadzenColumn>
+</RadzenRow>
+<RadzenCard class="rz-border-radius-2">
+    <RadzenDataGrid AllowFiltering="true" AllowColumnResize="true" AllowAlternatingRows="false" AllowSorting="true" PageSize="20" AllowPaging="true" PagerHorizontalAlign="HorizontalAlign.Left" ShowPagingSummary="true"
+                    Data="@Countrys" TItem="CountryDto" ColumnWidth="300px"
+                    AllowColumnPicking="true"
+                    FilterMode="FilterMode.Advanced"
+                    PageSizeOptions="PageSizeOptions"
+                    LogicalFilterOperator="LogicalFilterOperator.Or"
+                    FilterCaseSensitivity="FilterCaseSensitivity.CaseInsensitive"
+                    Style="width: 100%">
+        <Columns>
+
+            <RadzenDataGridColumn TItem="CountryDto" Property="Code" TextAlign="TextAlign.Center" Title="@L["Code"]" Frozen="true" Width="160px" />
+            <RadzenDataGridColumn TItem="CountryDto" Property="Name" TextAlign="TextAlign.Center" Title="@L["Name"]" Frozen="true" Width="160px" />
+            <RadzenDataGridColumn TItem="CountryDto" Property="CountryCode" TextAlign="TextAlign.Center" Title="@L["CountryCode"]" Frozen="true" Width="160px" />
+            <RadzenDataGridColumn TItem="CountryDto" Property="ODX" TextAlign="TextAlign.Center" Title="@L["ODX"]" Frozen="true" Width="160px"/>
+
+            <RadzenDataGridColumn TItem="CountryDto" Property="Name" Title="@L["Action"]" TextAlign="TextAlign.Center" Frozen="true" Width="160px" Filterable="false">
+                <Template Context="data">
+                    <RadzenButton Click="async () => { await ShowEditingModal(data); }" Icon="edit" ButtonStyle="ButtonStyle.Light" Variant="Variant.Flat" Size="ButtonSize.Medium">
+                    </RadzenButton>
+
+                    <RadzenButton Click="async () => { await ShowConfirmMessage(data.Id); }" ButtonStyle="ButtonStyle.Danger" Icon="delete" Variant="Variant.Flat" Shade="Shade.Lighter" Size="ButtonSize.Medium" Class="my-1 ms-1">
+                    </RadzenButton>
+                </Template>
+            </RadzenDataGridColumn>
+        </Columns>
+    </RadzenDataGrid>
+</RadzenCard>
+
+
+<Modal @ref="CreateModal">
+    <ModalContent Size="ModalSize.Large" Centered="true">
+        <ModalHeader>
+            <ModalTitle>@L["Country"]</ModalTitle>
+        </ModalHeader>
+        <EditForm Model="NewCountry" OnValidSubmit="async () => { await CreateCountry(); }">
+            <ModalBody>
+
+                <DataAnnotationsValidator/>
+                       <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3">@L["Code"]</RadzenText>
+                <RadzenTextBox Class="w-100" @bind-Value="NewCountry.Code"/>
+                <ValidationMessage For="@(() => NewCountry.Code)"/>
+
+                <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3">@L["Name"]</RadzenText>
+                <RadzenTextBox Class="w-100" @bind-Value="NewCountry.Name"/>
+                <ValidationMessage For="@(() => NewCountry.Name)"/>
+
+                <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3">@L["CountryCode"]</RadzenText>
+                <RadzenTextBox Class="w-100" @bind-Value="NewCountry.CountryCode" />
+                <ValidationMessage For="@(() => NewCountry.CountryCode)" />
+
+                <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3">@L["ODX"]</RadzenText>
+                <RadzenNumeric Class="w-100" @bind-Value="NewCountry.ODX"/>
+                <ValidationMessage For="@(() => NewCountry.ODX)"/>
+                
+            </ModalBody>
+            <ModalFooter>
+                <RadzenButton ButtonStyle="ButtonStyle.Light" Icon="cancel" Click="@HideNewModal" Text="@L["Cancel"]" Disabled="IsDisable"/>
+                <RadzenButton Text="@L["SaveChanges"]" Icon="save" ButtonType="ButtonType.Submit" Disabled="IsDisable"/>
+            </ModalFooter>
+        </EditForm>
+    </ModalContent>
+</Modal>
+
+<Modal @ref="EditingModal">
+    <ModalContent Size="ModalSize.Large" Centered="true">
+        <ModalHeader>
+            <ModalTitle>@L["Country"]</ModalTitle>
+        </ModalHeader>
+        <EditForm Model="EditingCountry" OnValidSubmit="async () => { await UpdateCountry(); }">
+
+            <ModalBody>
+                <DataAnnotationsValidator/>
+                <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3">@L["Code"]</RadzenText>
+                <RadzenTextBox Class="w-100" @bind-Value="EditingCountry.Code" />
+                <ValidationMessage For="@(() => EditingCountry.Code)" />
+
+                <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3">@L["Name"]</RadzenText>
+                <RadzenTextBox Class="w-100" @bind-Value="EditingCountry.Name" />
+                <ValidationMessage For="@(() => EditingCountry.Name)" />
+
+                <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3">@L["CountryCode"]</RadzenText>
+                <RadzenTextBox Class="w-100" @bind-Value="EditingCountry.CountryCode" />
+                <ValidationMessage For="@(() => EditingCountry.CountryCode)" />
+
+                <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3">@L["ODX"]</RadzenText>
+                <RadzenNumeric Class="w-100" @bind-Value="EditingCountry.ODX" />
+                <ValidationMessage For="@(() => EditingCountry.ODX)" />
+
+                
+            </ModalBody>
+            <ModalFooter>
+                <RadzenButton ButtonStyle="ButtonStyle.Light" Icon="cancel" Click="@HideEditModal" Text="@L["Cancel"]" Disabled="IsDisable"/>
+                <RadzenButton Text="@L["SaveChanges"]" Icon="save" ButtonType="ButtonType.Submit" Disabled="IsDisable"/>
+            </ModalFooter>
+        </EditForm>
+    </ModalContent>
+</Modal>

@@ -1,0 +1,529 @@
+﻿@page "/doctor-infos/detail/{id?}"
+@attribute [Authorize(Roles = "ADMIN,WEBSITEMANAGER")]
+@using ButtonType = Radzen.ButtonType
+@inject DoctorInfoService _doctorInfoService;
+@inject UserManagerService _userManagerService;
+@inject PositionService _positionService;
+@inject UploadService _uploadService;
+@inject SpecialtyService _specialtyService;
+@inject ServiceService _serviceService;
+@inject DoctorWorkHourService _doctorWorkHourService;
+@inject NavigationManager NavManager
+@inherits BaseBlazorPage
+@using Contract.DoctorWorkHours;
+@using Core.Const
+@using Core.Enum;
+@using WebClient.Models
+@using WebClient.Models.Enums
+@using WebClient.Service.DoctorInfos
+@using Contract.DoctorInfos;
+@using Color = MudBlazor.Color
+@using Variant = Radzen.Variant
+@using WebClient.Service.DoctorWorkHours;
+@using WebClient.Service.Positions;
+@using WebClient.Service.Services;
+@using WebClient.Service.Specialties;
+@using WebClient.Service.Users;
+@using WebClient.Service.Upload
+
+@using DialogService = Radzen.DialogService
+@inject DialogService DialogService
+@inject IJSRuntime JS
+@code {
+    private async Task NavigateBack()
+    {
+        await JS.InvokeVoidAsync("history.back"); // Điều hướng quay lại trang trước
+    }
+
+}
+
+@code {
+    Variant variant = Variant.Filled;
+
+    [Parameter]
+    public string? Id { get; set; }
+
+    protected override void OnInitialized()
+    {
+        if (!Guid.TryParse(Id, out Guid doctorId))
+            doctorId = Guid.Empty;
+
+        EditDoctorInfoId = doctorId;
+    }
+}
+<RadzenRow>
+    <RadzenColumn class="mn-home-breadcrumb rz-col-12">
+        <RadzenColumn Class="rz-col-6">
+            <RadzenBreadCrumb>
+                <RadzenBreadCrumbItem Path="/" Icon="home" Style="font-size: 20px" />
+                <RadzenBreadCrumbItem Text="@HeaderTitle" Style="font-weight: 300" />
+            </RadzenBreadCrumb>
+        </RadzenColumn>
+        <RadzenColumn Class="rz-col-6" Style="display:flex;align-items: center; gap:5px">
+            <RadzenButton class="rz-border-radius-1" Click="@(() => NavigateBack())" Icon="arrow_back" Text="Quay lại" ButtonStyle="ButtonStyle.Danger" />
+        </RadzenColumn>
+    </RadzenColumn>
+</RadzenRow>
+@if (IsLoading) {
+    <MudProgressLinear Color="Color.Primary" Indeterminate="true" Class="my-7" />
+}
+<RadzenCard class="rz-border-radius-2">
+    <EditForm Model="@(EditUserId != Guid.Empty ? UpdateUser : CreateUser)" OnValidSubmit="async () => { await CreateUpdateUserAsync(); }">
+        <DataAnnotationsValidator />
+        <RadzenFieldset Text="@L["Doctor.User"]">
+            <RadzenStack Gap="1rem">
+                <RadzenRow>
+                    @if (EditUserId != Guid.Empty)
+                    {
+                        <RadzenRow>
+                            <RadzenColumn Size="3" Style="max-width:300px">
+                                <RadzenCard Style="border: 2px dotted var(--rz-on-info-lighter); width:250px; height:350">
+                                    <RadzenImage Path="@(!string.IsNullOrEmpty(Base64EncodedImageData) ? $"data:image/jpeg;base64,{Base64EncodedImageData}" : CreateUpdateDoctorInfo.DoctorInfo.ImageUrl)" Style="width: 100%; max-width:250px; max-height:350px" />
+                                    <RZBR></RZBR>
+                                    <RZInputFile Icon="upload"
+                                             Accept="image/png, image/jpeg, image/gif" Text="@L["UploadImage"]"
+                                             Style="display: flex;align-items: center;min-width:123px;max-width: 150px;margin-top: 0;cursor: pointer;background-color:var(--rz-on-info-lighter)"
+                                             Event="async (e) => { await OnChangeImageFile(e); }">
+                                    </RZInputFile>
+                                </RadzenCard>
+                            </RadzenColumn>
+                            <RadzenColumn Size="9">
+                                <RadzenRow>
+                                    <RadzenColumn Size="3">
+                                        <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3">@L["User.UserCode"] </RadzenText>
+                                        <RadzenTextBox Class="w-100" @bind-Value="UpdateUser.UserCode" />
+                                        <ValidationMessage For="@(() => UpdateUser.UserCode)" />
+                                    </RadzenColumn>
+                                    <RadzenColumn Size="3">
+                                        <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3"> @L["User.LastName"] </RadzenText>
+                                        <RadzenTextBox Class="w-100" @bind-Value="UpdateUser.LastName" />
+                                        <ValidationMessage For="@(() => UpdateUser.LastName)" />
+                                    </RadzenColumn>
+
+                                    <RadzenColumn Size="3">
+                                        <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3">@L["User.FirstName"]</RadzenText>
+                                        <RadzenTextBox Class="w-100" @bind-Value="@UpdateUser.FirstName" />
+                                        <ValidationMessage For="@(() => UpdateUser.FirstName)" />
+                                    </RadzenColumn>
+                                    
+                                    <RadzenColumn Size="3">
+                                        <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3">@L["User.PhoneNumber"] </RadzenText>
+                                        <RadzenTextBox Class="w-100" @bind-Value="UpdateUser.PhoneNumber" />
+                                        <ValidationMessage For="@(() => UpdateUser.PhoneNumber)" />
+                                    </RadzenColumn>
+                                    <RadzenColumn Size="2">
+                                        <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3">@L["User.DOB"]</RadzenText>
+                                        <RadzenDatePicker @bind-Value=@UpdateUser.DOB DateFormat="dd/MM/yyyy" Class="w-100" />
+                                        <ValidationMessage For="@(() => UpdateUser.DOB)" />
+                                    </RadzenColumn>
+                                    <RadzenColumn Size="3">
+                                        <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3">@L["User.Email"]</RadzenText>
+                                        <RadzenTextBox Class="w-100" @bind-Value="UpdateUser.Email" />
+                                        <ValidationMessage For="@(() => UpdateUser.Email)" />
+                                    </RadzenColumn>
+                                    <RadzenColumn Size="3">
+                                        <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3">@L["User.Position"]</RadzenText>
+                                        <RadzenDropDown AllowClear="true" AllowFiltering="true" FilterCaseSensitivity="FilterCaseSensitivity.CaseInsensitive"
+                                                    @bind-Value=@UpdateUser.PositionId
+                                                    TextProperty="Name"
+                                                    ValueProperty="Id"
+                                                    Multiple="false" Placeholder="Select..." Data=@Positions
+                                                        Class="w-100" />
+                                    </RadzenColumn>
+                                    <RadzenColumn Size="4">
+                                        <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3">@L["User.Gender"]</RadzenText>
+                                        <RadzenRadioButtonList @bind-Value="UpdateUser.Gender" Style="display:flex;margin-bottom: 10px">
+                                            <Items>
+                                                @foreach (var item in (Gender[])Enum.GetValues(typeof(Gender)))
+                                                {
+                                                    <RadzenRadioButtonListItem Text="@L[$"Enum:Gender:{(int)item}"]" Value="item" />
+                                                }
+                                            </Items>
+                                        </RadzenRadioButtonList>
+                                    </RadzenColumn>
+
+
+                                    <RadzenColumn Size="3">
+                                        <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3">@L["ODX"]</RadzenText>
+                                        <RadzenNumeric ShowUpDown="false" TValue="int" @bind-Value=@CreateUpdateDoctorInfo.DoctorInfo.ODX Placeholder="0" />
+                                    </RadzenColumn>
+
+
+                                    <RadzenColumn Size="3" class="d-flex gap-2 flex-nowrap align-items-end">
+                                        <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3">@L["User.ResetPassword"]</RadzenText>
+                                        <RadzenSwitch @bind-Value=@UpdateUser.IsSetPassword />
+                                    </RadzenColumn>
+                                    @if (UpdateUser.IsSetPassword) {
+                                        <RadzenColumn Size="3">
+                                            <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3">@L["User.Password"]</RadzenText>
+                                            <RadzenPassword Class="w-100" @bind-Value="UpdateUser.Password" />
+                                            <ValidationMessage For="@(() => UpdateUser.Password)" />
+                                        </RadzenColumn>
+                                        <RadzenColumn Size="3">
+                                            <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3">@L["User.PasswordConfirmation"]</RadzenText>
+                                            <RadzenPassword Class="w-100" @bind-Value="UpdateUser.PasswordConfirm" />
+                                            <ValidationMessage For="@(() => UpdateUser.PasswordConfirm)" />
+                                        </RadzenColumn>
+                                    }
+                                    <RadzenColumn Size="3" class="d-flex gap-2 flex-nowrap align-items-end">
+                                        <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3">@L["User.IsActive"]</RadzenText>
+                                        <RadzenSwitch @bind-Value=@UpdateUser.IsActive />
+                                        <ValidationMessage For="@(() => UpdateUser.IsActive)" />
+                                    </RadzenColumn>
+                                </RadzenRow>
+                            </RadzenColumn>
+                        </RadzenRow>
+                    }
+                    else
+                    {
+                        <RadzenRow>
+                            <RadzenColumn Size="3" Style="max-width:300px">
+                                <RadzenCard Style="border: 2px dotted var(--rz-on-info-lighter); width:250px; height:350">
+                                    <RadzenImage Path="@(!string.IsNullOrEmpty(Base64EncodedImageData) ? $"data:image/jpeg;base64,{Base64EncodedImageData}" : CreateUpdateDoctorInfo.DoctorInfo.ImageUrl)" Style="width: 100%; max-width:250px; max-height:350px" />
+                                    <RZBR></RZBR>
+                                    <RZInputFile Icon="upload"
+                                             Accept="image/png, image/jpeg, image/gif" Text="@L["UploadImage"]"
+                                             Style="display: flex;align-items: center;min-width:123px;max-width: 150px;margin-top: 0;cursor: pointer;background-color:var(--rz-on-info-lighter)"
+                                             Event="async (e) => { await OnChangeImageFile(e); }">
+                                    </RZInputFile>
+                                </RadzenCard>
+                            </RadzenColumn>
+                            <RadzenColumn Size="9">
+                                <RadzenRow>
+                                    <RadzenColumn Size="3">
+                                        <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3">@L["User.UserCode"] </RadzenText>
+                                        <RadzenTextBox Class="w-100" @bind-Value="CreateUser.UserCode" />
+                                        <ValidationMessage For="@(() => CreateUser.UserCode)" />
+                                    </RadzenColumn>
+                                     <RadzenColumn Size="3">
+                                         <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3">@L["User.FirstName"]</RadzenText>
+                            <RadzenTextBox Class="w-100" @bind-Value="@CreateUser.FirstName" />
+                            <ValidationMessage For="@(() => CreateUser.FirstName)" />
+                                    </RadzenColumn>
+                                     <RadzenColumn Size="3">
+                                        <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3"> @L["User.LastName"] </RadzenText>
+                                        <RadzenTextBox Class="w-100" @bind-Value="CreateUser.LastName" />
+                                        <ValidationMessage For="@(() => CreateUser.LastName)" />
+                                    </RadzenColumn>
+                                     <RadzenColumn Size="3">
+                                        <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3">@L["User.PhoneNumber"] </RadzenText>
+                                        <RadzenTextBox Class="w-100" @bind-Value="CreateUser.PhoneNumber" />
+                                        <ValidationMessage For="@(() => CreateUser.PhoneNumber)" />
+                                    </RadzenColumn>
+                                     <RadzenColumn Size="2">
+                                        <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3">@L["User.DOB"]</RadzenText>
+                                        <RadzenDatePicker @bind-Value=@CreateUser.DOB DateFormat="dd/MM/yyyy" Class="w-100" />
+                                        <ValidationMessage For="@(() => CreateUser.DOB)" />
+                                    </RadzenColumn>
+                                     <RadzenColumn Size="3">
+                                         <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3">@L["User.Email"]</RadzenText>
+                            <RadzenTextBox Class="w-100" @bind-Value="CreateUser.Email" />
+                            <ValidationMessage For="@(() => CreateUser.Email)" />
+                                    </RadzenColumn>
+                                     <RadzenColumn Size="3">
+                                          <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3">@L["User.Position"]</RadzenText>
+                            <RadzenDropDown AllowClear="true" AllowFiltering="true" FilterCaseSensitivity="FilterCaseSensitivity.CaseInsensitive"
+                                        @bind-Value=@CreateUser.PositionId
+                                        TextProperty="Name"
+                                        ValueProperty="Id"
+                                        Multiple="false" Placeholder="Select..." Data=@Positions
+                                            Class="w-100" />
+                                    </RadzenColumn>
+                                    <RadzenColumn Size="4">
+                                        <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3">@L["User.Gender"]</RadzenText>
+                                        <RadzenRadioButtonList @bind-Value="CreateUser.Gender" Style="display:flex;margin-bottom: 10px">
+                                            <Items>
+                                                @foreach (var item in (Gender[])Enum.GetValues(typeof(Gender)))
+                                                {
+                                                    <RadzenRadioButtonListItem Text="@L[$"Enum:Gender:{(int)item}"]" Value="item" />
+                                                }
+                                            </Items>
+                                        </RadzenRadioButtonList>
+                                    </RadzenColumn>
+
+                                    <RadzenColumn Size="3">
+                                        <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3">@L["ODX"]</RadzenText>
+                                        <RadzenNumeric ShowUpDown="false" TValue="int" @bind-Value=@CreateUpdateDoctorInfo.DoctorInfo.ODX Placeholder="0" />
+                                    </RadzenColumn>
+
+
+                                     <RadzenColumn Size="3">
+                                           <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3">@L["User.Password"]</RadzenText>
+                            <RadzenPassword Class="w-100" @bind-Value="CreateUser.Password" />
+                            <ValidationMessage For="@(() => CreateUser.Password)" />
+                                    </RadzenColumn>
+                                    <RadzenColumn Size="3">
+                                         <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3">@L["User.PasswordConfirmation"]</RadzenText>
+                            <RadzenPassword Class="w-100" @bind-Value="CreateUser.PasswordConfirm" />
+                            <ValidationMessage For="@(() => CreateUser.PasswordConfirm)" />
+                                    </RadzenColumn>
+                                     <RadzenColumn Size="3" class="d-flex gap-2 flex-nowrap align-items-end">
+                                        <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3">@L["User.IsActive"]</RadzenText>
+                            <RadzenSwitch @bind-Value=@CreateUser.IsActive />
+                            <ValidationMessage For="@(() => CreateUser.IsActive)" />
+                                    </RadzenColumn>
+                                </RadzenRow>
+                            </RadzenColumn>
+                        </RadzenRow>                      
+                    }
+                </RadzenRow>
+                <RadzenRow>
+                    <RadzenColumn Size="12">
+                        <RadzenTabs RenderMode="TabRenderMode.Client">
+                            <Tabs>
+                                <RadzenTabsItem Text="@L["User.DoctorInfo"]">
+                                    <Blazorise.Row>
+                                        <Blazorise.Column ColumnSize="ColumnSize.Is12.OnDesktop" Class="mt-2">
+                                            <Blazorise.Row>
+                                                <Blazorise.Column ColumnSize="ColumnSize.Is12.OnDesktop">
+
+                                                </Blazorise.Column>
+                                            </Blazorise.Row>
+
+                                        </Blazorise.Column>
+
+                                        <Blazorise.Column ColumnSize="ColumnSize.Is6.OnDesktop" Class="mt-2">
+                                            <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3">@L["Doctor.Skills"]</RadzenText>
+                                                <RadzenHtmlEditor @bind-Value=@CreateUpdateDoctorInfo.DoctorInfo.Skills style="height: 300px;" UploadUrl=@(AppSetting.API_Base_ADRESS + "upload/save-post-image") Execute=@OnExecute>
+                                                    <RadzenHtmlEditorUndo />
+                                                    <RadzenHtmlEditorRedo />
+                                                    <RadzenHtmlEditorSeparator />
+                                                    <RadzenHtmlEditorBold />
+                                                    <RadzenHtmlEditorItalic />
+                                                    <RadzenHtmlEditorUnderline />
+                                                    <RadzenHtmlEditorStrikeThrough />
+                                                    <RadzenHtmlEditorSeparator />
+                                                    <RadzenHtmlEditorAlignLeft />
+                                                    <RadzenHtmlEditorAlignCenter />
+                                                    <RadzenHtmlEditorAlignRight />
+                                                    <RadzenHtmlEditorJustify />
+                                                    <RadzenHtmlEditorSeparator />
+                                                    <RadzenHtmlEditorIndent />
+                                                    <RadzenHtmlEditorOutdent />
+                                                    <RadzenHtmlEditorUnorderedList />
+                                                    <RadzenHtmlEditorOrderedList />
+                                                    <RadzenHtmlEditorSeparator />
+                                                    <RadzenHtmlEditorColor />
+                                                    <RadzenHtmlEditorBackground />
+                                                    <RadzenHtmlEditorRemoveFormat />
+                                                    <RadzenHtmlEditorSeparator />
+                                                    <RadzenHtmlEditorSubscript />
+                                                    <RadzenHtmlEditorSuperscript />
+                                                    <RadzenHtmlEditorSeparator />
+                                                    <RadzenHtmlEditorLink />
+                                                    <RadzenHtmlEditorUnlink />
+                                                    <RadzenHtmlEditorImage />
+                                                    <RadzenHtmlEditorFontName />
+                                                    <RadzenHtmlEditorFontSize />
+                                                    <RadzenHtmlEditorFormatBlock />
+                                                    <RadzenHtmlEditorSeparator />
+                                                    <RadzenHtmlEditorCustomTool CommandName="UploadVideo" Icon="smart_display" Title="Upload video" />
+                                                    <RadzenHtmlEditorCustomTool CommandName="UploadPDF" Icon="picture_as_pdf" Title="Upload pdf file" />
+                                                    <RadzenHtmlEditorSeparator />
+                                                    <RadzenHtmlEditorSource />
+                                                </RadzenHtmlEditor>
+                                            <ValidationMessage For="@(() => CreateUpdateDoctorInfo.DoctorInfo.Skills)" />
+                                        </Blazorise.Column>
+
+                                        <Blazorise.Column ColumnSize="ColumnSize.Is6.OnDesktop" Class="mt-2">
+                                            <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3">@L["Doctor.Profile"]</RadzenText>
+                                                <RadzenHtmlEditor @bind-Value=@CreateUpdateDoctorInfo.DoctorInfo.Profile style="height: 300px;" UploadUrl=@(AppSetting.API_Base_ADRESS + "upload/save-post-image") Execute=@OnExecute>
+                                                    <RadzenHtmlEditorUndo />
+                                                    <RadzenHtmlEditorRedo />
+                                                    <RadzenHtmlEditorSeparator />
+                                                    <RadzenHtmlEditorBold />
+                                                    <RadzenHtmlEditorItalic />
+                                                    <RadzenHtmlEditorUnderline />
+                                                    <RadzenHtmlEditorStrikeThrough />
+                                                    <RadzenHtmlEditorSeparator />
+                                                    <RadzenHtmlEditorAlignLeft />
+                                                    <RadzenHtmlEditorAlignCenter />
+                                                    <RadzenHtmlEditorAlignRight />
+                                                    <RadzenHtmlEditorJustify />
+                                                    <RadzenHtmlEditorSeparator />
+                                                    <RadzenHtmlEditorIndent />
+                                                    <RadzenHtmlEditorOutdent />
+                                                    <RadzenHtmlEditorUnorderedList />
+                                                    <RadzenHtmlEditorOrderedList />
+                                                    <RadzenHtmlEditorSeparator />
+                                                    <RadzenHtmlEditorColor />
+                                                    <RadzenHtmlEditorBackground />
+                                                    <RadzenHtmlEditorRemoveFormat />
+                                                    <RadzenHtmlEditorSeparator />
+                                                    <RadzenHtmlEditorSubscript />
+                                                    <RadzenHtmlEditorSuperscript />
+                                                    <RadzenHtmlEditorSeparator />
+                                                    <RadzenHtmlEditorLink />
+                                                    <RadzenHtmlEditorUnlink />
+                                                    <RadzenHtmlEditorImage />
+                                                    <RadzenHtmlEditorFontName />
+                                                    <RadzenHtmlEditorFontSize />
+                                                    <RadzenHtmlEditorFormatBlock />
+                                                    <RadzenHtmlEditorSeparator />
+                                                    <RadzenHtmlEditorCustomTool CommandName="UploadVideo" Icon="smart_display" Title="Upload video" />
+                                                    <RadzenHtmlEditorCustomTool CommandName="UploadPDF" Icon="picture_as_pdf" Title="Upload pdf file" />
+                                                    <RadzenHtmlEditorSeparator />
+                                                    <RadzenHtmlEditorSource />
+                                                </RadzenHtmlEditor>
+                                            <ValidationMessage For="@(() => CreateUpdateDoctorInfo.DoctorInfo.Profile)" />
+                                        </Blazorise.Column>
+
+                                        <Blazorise.Column ColumnSize="ColumnSize.Is6.OnDesktop" Class="mt-2">
+                                            <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3">@L["Doctor.Biography"]</RadzenText>
+                                                <RadzenHtmlEditor @bind-Value=@CreateUpdateDoctorInfo.DoctorInfo.Biography style="height: 300px;" UploadUrl=@(AppSetting.API_Base_ADRESS + "upload/save-post-image") Execute=@OnExecute>
+                                                    <RadzenHtmlEditorUndo />
+                                                    <RadzenHtmlEditorRedo />
+                                                    <RadzenHtmlEditorSeparator />
+                                                    <RadzenHtmlEditorBold />
+                                                    <RadzenHtmlEditorItalic />
+                                                    <RadzenHtmlEditorUnderline />
+                                                    <RadzenHtmlEditorStrikeThrough />
+                                                    <RadzenHtmlEditorSeparator />
+                                                    <RadzenHtmlEditorAlignLeft />
+                                                    <RadzenHtmlEditorAlignCenter />
+                                                    <RadzenHtmlEditorAlignRight />
+                                                    <RadzenHtmlEditorJustify />
+                                                    <RadzenHtmlEditorSeparator />
+                                                    <RadzenHtmlEditorIndent />
+                                                    <RadzenHtmlEditorOutdent />
+                                                    <RadzenHtmlEditorUnorderedList />
+                                                    <RadzenHtmlEditorOrderedList />
+                                                    <RadzenHtmlEditorSeparator />
+                                                    <RadzenHtmlEditorColor />
+                                                    <RadzenHtmlEditorBackground />
+                                                    <RadzenHtmlEditorRemoveFormat />
+                                                    <RadzenHtmlEditorSeparator />
+                                                    <RadzenHtmlEditorSubscript />
+                                                    <RadzenHtmlEditorSuperscript />
+                                                    <RadzenHtmlEditorSeparator />
+                                                    <RadzenHtmlEditorLink />
+                                                    <RadzenHtmlEditorUnlink />
+                                                    <RadzenHtmlEditorImage />
+                                                    <RadzenHtmlEditorFontName />
+                                                    <RadzenHtmlEditorFontSize />
+                                                    <RadzenHtmlEditorFormatBlock />
+                                                    <RadzenHtmlEditorSeparator />
+                                                    <RadzenHtmlEditorCustomTool CommandName="UploadVideo" Icon="smart_display" Title="Upload video" />
+                                                    <RadzenHtmlEditorCustomTool CommandName="UploadPDF" Icon="picture_as_pdf" Title="Upload pdf file" />
+                                                    <RadzenHtmlEditorSeparator />
+                                                    <RadzenHtmlEditorSource />
+                                                </RadzenHtmlEditor>
+                                            <ValidationMessage For="@(() => CreateUpdateDoctorInfo.DoctorInfo.Biography)" />
+                                        </Blazorise.Column>
+
+                                        <Blazorise.Column ColumnSize="ColumnSize.Is6.OnDesktop" Class="mt-2">
+                                            <RadzenStack Gap="0.25rem">
+
+
+                                                <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3">@L["User.Specialty"]</RadzenText>
+                                                <RadzenDropDown AllowClear="true" AllowFiltering="true" FilterCaseSensitivity="FilterCaseSensitivity.CaseInsensitive"
+                                                                @bind-Value=@CreateUpdateDoctorInfo.SpecialtyIds Multiple="true" Placeholder="Select..." Data=@Specialties TextProperty="Name" ValueProperty="Id"
+                                                                Change="OnEditSelectedSpecialties" Class="w-100" />
+
+                                                <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3">@L["User.Service"]</RadzenText>
+                                                <RadzenDropDown AllowClear="true" AllowFiltering="true" FilterCaseSensitivity="FilterCaseSensitivity.CaseInsensitive"
+                                                                @bind-Value=@CreateUpdateDoctorInfo.ServiceIds Multiple="true" Placeholder="Select..." Data=@Services TextProperty="Name" ValueProperty="Id"
+                                                                Change="OnEditSelectedServices" Class="w-100" />
+                                                <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3" Style="display: inline">@L["IsVisibled"]</RadzenText>
+                                                <RadzenSwitch @bind-Value=@CreateUpdateDoctorInfo.DoctorInfo.IsVisibled />
+                                                <ValidationMessage For="@(() => CreateUpdateDoctorInfo.DoctorInfo.IsVisibled)" />
+                                            </RadzenStack>
+                                        </Blazorise.Column>
+                                    </Blazorise.Row>
+                                </RadzenTabsItem>
+
+                                <RadzenTabsItem Text="@L["User.WorkHour"]">
+                                    <RadzenDataGrid Data=@EditDoctorWorkHours
+                                                    TItem="DoctorWorkHourDto"
+                                                    Style="width: 100%"
+                                                    class="mt-4">
+                                        <Columns>
+                                            <RadzenDataGridColumn TItem="DoctorWorkHourDto" Property="DaysOfWeek" Title="@L["WorkHour.DaysOfWeek"]" Frozen="true" Width="100px" />
+                                            <RadzenDataGridColumn TItem="DoctorWorkHourDto" Property="StartTime" TextAlign="TextAlign.Center" Title="@L["WorkHour.StartTime"]">
+                                                <Template Context="data">
+                                                    <RadzenDatePicker @bind-Value=@data.StartTime Name=@(data.DaysOfWeekDecs + "StartTime") ShowTime="true" TimeOnly="true" DateFormat="HH:mm" />
+                                                </Template>
+                                            </RadzenDataGridColumn>
+                                            <RadzenDataGridColumn TItem="DoctorWorkHourDto" Property="EndTime" TextAlign="TextAlign.Center" Title="@L["WorkHour.EndTime"]">
+                                                <Template Context="data">
+                                                    <RadzenDatePicker @bind-Value=@data.EndTime Name=@(data.DaysOfWeekDecs + "EndTime") ShowTime="true" TimeOnly="true" DateFormat="HH:mm" Style=@(data.EndTime < data.StartTime ? "border-color: red; border-width: 2px;" : "") />
+                                                </Template>
+                                            </RadzenDataGridColumn>
+                                            <RadzenDataGridColumn TItem="DoctorWorkHourDto" Property="Slot" TextAlign="TextAlign.Center" Title="@L["WorkHour.Slot"]">
+                                                <Template Context="data">
+                                                    <RadzenNumeric ShowUpDown="false" TValue="int" @bind-Value=@data.Slot Placeholder="0" />
+                                                </Template>
+                                            </RadzenDataGridColumn>
+                                            <RadzenDataGridColumn TItem="DoctorWorkHourDto" Property="ODX" TextAlign="TextAlign.Center" Title="@L["ODX"]">
+                                                <Template Context="data">
+                                                    <RadzenNumeric ShowUpDown="false" TValue="int" @bind-Value=@data.ODX Placeholder="0" />
+                                                </Template>
+                                            </RadzenDataGridColumn>
+                                            <RadzenDataGridColumn TItem="DoctorWorkHourDto" Property="IsDeleted" FormatString="{0:d}" TextAlign="TextAlign.Center" Title="@L["IsVisibled"]">
+                                                <Template Context="data">
+                                                    <RadzenSwitch @bind-Value=@data.IsDeleted />
+                                                </Template>
+                                            </RadzenDataGridColumn>
+                                        </Columns>
+                                    </RadzenDataGrid>
+                                </RadzenTabsItem>
+                            </Tabs>
+                        </RadzenTabs>
+                    </RadzenColumn>
+                </RadzenRow>
+            </RadzenStack>
+        </RadzenFieldset>
+
+        <RadzenStack Orientation="Radzen.Orientation.Horizontal" JustifyContent="Radzen.JustifyContent.End" Gap="2" class="mt-5">
+            <RadzenButton ButtonStyle="ButtonStyle.Light" Icon="cancel" Click="@(() => NavManager.NavigateTo($"/doctor-infos"))" Text="@L["Cancel"]" />
+            <RadzenButton ButtonStyle="ButtonStyle.Danger" Icon="delete" Click="async () => { await ShowConfirmMessage(EditUserId); }" Text="@L["Delete"]" Visible=@(EditUserId != Guid.Empty) />
+            <RadzenButton Text="@L["SaveChanges"]" Icon="save" ButtonType="ButtonType.Submit" Disabled="IsDisable" />
+        </RadzenStack>
+    </EditForm>
+</RadzenCard>
+
+
+    @code {
+
+    async Task OnExecute(HtmlEditorExecuteEventArgs args)
+    {
+        switch (args.CommandName)
+        {
+            case "UploadVideo":
+                await UploadDocument(args.Editor, HtmlEditorUploadFileShowTypeEnum.IFrame, "video/*");
+                break;
+
+            case "UploadPDF":
+                await UploadDocument(args.Editor, HtmlEditorUploadFileShowTypeEnum.Link, "application/pdf");
+                break;
+        }
+    }
+
+    async Task UploadDocument(RadzenHtmlEditor editor, HtmlEditorUploadFileShowTypeEnum showType, string fileType = "")
+    {
+        await editor.SaveSelectionAsync();
+
+        var result = await DialogService.OpenAsync<HtmlEditorUploadFileCustomDialog>("Select image file", new Dictionary<string, object>() { { "AcceptFileType", fileType } });
+
+        await editor.RestoreSelectionAsync();
+
+        if (result != null)
+        {
+            HtmlEditorUploadFileCustomDialogModel fileUpload = (HtmlEditorUploadFileCustomDialogModel)result;
+
+            string htmlContent = string.Empty;
+
+            switch (showType)
+            {
+                case HtmlEditorUploadFileShowTypeEnum.IFrame:
+                    htmlContent += $"<iframe src=\"{fileUpload.File?.Url ?? fileUpload.Url}\" width=\"{(fileUpload.ContainerWidth > 0 ? fileUpload.ContainerWidth : 560)}\" height=\"{(fileUpload.ContainerHeight > 0 ? fileUpload.ContainerHeight : 315)}\" frameborder=\"0\" allow=\"encrypted-media; gyroscope; web-share\" allowfullscreen alt=\"{fileUpload.AlternativeText}\"></iframe>";
+                    break;
+                case HtmlEditorUploadFileShowTypeEnum.Link:
+                    htmlContent += $"<a href=\"{fileUpload.File?.Url ?? fileUpload.Url}\">{fileUpload.File?.FileName ?? fileUpload.AlternativeText ?? "Tệp"}</a>";
+                    break;
+            };
+
+            await editor.ExecuteCommandAsync(HtmlEditorCommands.InsertHtml, htmlContent);
+        }
+    }
+}

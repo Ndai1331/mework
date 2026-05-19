@@ -1,0 +1,162 @@
+﻿@page "/company-result-examinations"
+@attribute [Authorize(Roles = "ADMIN,MEDICALAGENCY")]
+@inherits BaseBlazorPage
+@inject XML_KQ_KSKService _kqKSKService;
+@inject PatientService _patientService;
+@inject AuthenticationStateProvider GetAuthenticationStateAsync;
+@inject IJSRuntime JS
+
+
+@using Color = MudBlazor.Color
+@using Contract.Identity.UserManager;
+@using Contract.QLDH_XML.XML_KQ_KSKs;
+@using Core.Const;
+@using Domain.QLDH_Entities;
+@using Variant = Radzen.Variant
+@using Size = MudBlazor.Size
+@using WebClient.Service.Patients;
+@using WebClient.Service.QLDH_XML;
+@inject NavigationManager _navigationManager;
+@code {
+    private async Task NavigateBack()
+    {
+        await JS.InvokeVoidAsync("history.back"); // Điều hướng quay lại trang trước
+    }
+
+}
+<RadzenRow>
+    <RadzenColumn class="mn-home-breadcrumb rz-col-12">
+        <RadzenColumn Class="rz-col-6">
+            <RadzenBreadCrumb>
+                <RadzenBreadCrumbItem Path="/" Icon="home" Style="font-size: 20px" />
+                <RadzenBreadCrumbItem Text="@HeaderTitle" Style="font-weight: 300" />
+            </RadzenBreadCrumb>
+        </RadzenColumn>
+        <RadzenColumn Class="rz-col-6" Style="display:flex;align-items: center; gap:5px">
+            <RadzenButton class="rz-border-radius-1" Click="@(() => NavigateBack())" Icon="arrow_back" Text="Quay lại" ButtonStyle="ButtonStyle.Danger" />
+        <RadzenButton class="rz-border-radius-1" Text="@L["Export"]" Click="async () => { await ExportToExcel(); }" Icon="file_download" />
+        </RadzenColumn>
+    </RadzenColumn>
+</RadzenRow>
+
+<RadzenCard class="rz-border-radius-2">
+    <Blazorise.Row Style="display:flex;align-items: center">
+
+        <Blazorise.Column ColumnSize="ColumnSize.Is2" Style="display:flex;align-items: center">
+            <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3"> Phân loại sức khỏe </RadzenText>
+        </Blazorise.Column>
+        <Blazorise.Column ColumnSize="ColumnSize.Is3" Style="display:flex;align-items: center">
+          
+            <RadzenDropDown AllowClear="true" AllowFiltering="true"
+                            FilterCaseSensitivity="FilterCaseSensitivity.CaseInsensitive"
+                            @bind-Value=@Filter.PHANLOAISUCKHOE Multiple="false"
+                            Change="OnChangeSelectedPhanLoaiSucKhoe"
+                            TextProperty="Text"
+                            ValueProperty="Text"
+                            Placeholder="Phân loại sức khỏe"
+                            Data=@PhanLoaiSucKhoes
+                            Class="w-100"></RadzenDropDown>
+        </Blazorise.Column>
+    </Blazorise.Row>
+</RadzenCard>
+
+
+<RZBR></RZBR>
+
+<RadzenPanel AllowCollapse="true" Collapsed="false" Class="rz-col-12 rz-col-md-6 rz-col-lg-4 rz-mx-auto">
+    <HeaderTemplate>
+        <Blazorise.Row Style="display:flex;align-items: center">
+            <Blazorise.Column ColumnSize="ColumnSize.Is2" Style="display:flex;align-items: center">
+                <RadzenIcon Icon="calendar_today" Style="margin-right: 7px;font-size: 28px;color: deeppink" />
+                <DateRangePicker @bind-StartDate="Timeline.StartDay" @bind-EndDate="Timeline.EndDay" Ranges="DateRanges" DateFormat="@DateFormatType.DateFormat" OnClosed="OnChangedDate" class="form-control form-control-md" placeholder="Select Date..." style="width:220px">
+                </DateRangePicker>
+            </Blazorise.Column>
+            <RZBR></RZBR>
+        </Blazorise.Row>
+    </HeaderTemplate>
+
+    <ChildContent>
+        <RadzenCard>
+
+            <RadzenDataGrid AllowFiltering="true"
+                            AllowColumnResize="true"
+                            AllowAlternatingRows="false"
+                            AllowSorting="true"
+                            PageSize="@DefaultPageSize"
+                            AllowPaging="true"
+                            PagerHorizontalAlign="HorizontalAlign.Left"
+                            ShowPagingSummary="true"
+                            Count="@TotalItem"
+                            Data="@Patients"
+                            LoadData="@GetPatients"
+                            TItem="UserDto"
+                            ColumnWidth="300px"
+                            AllowColumnPicking="true"
+                            FilterMode="FilterMode.Simple"
+                            PageSizeOptions="PageSizeOptions"
+                            IsLoading="IsLoading"
+                            Style="width: 100%">
+                <Columns>
+
+                    <RadzenDataGridColumn TItem="UserDto" Property="UserCode" TextAlign="TextAlign.Left" Title="@L["User.UserCode"]" Frozen="true" Width="130px" />
+                    <RadzenDataGridColumn TItem="UserDto" Property="FullName" TextAlign="TextAlign.Left" Title="@L["FullName"]" Frozen="true" Width="180px" />
+                    <RadzenDataGridColumn TItem="UserDto" Property="DOBString" TextAlign="TextAlign.Left" Title="@L["User.DOB"]" Filterable="false" Frozen="true" Width="100px">
+                    </RadzenDataGridColumn>
+
+                    <RadzenDataGridColumn TItem="UserDto" Property="Gender" TextAlign="TextAlign.Left" Title="@L["User.Gender"]" Frozen="true" Width="80px" />
+
+                    <RadzenDataGridColumn TItem="UserDto" Property="UserExaminationBMI" TextAlign="TextAlign.Left" Title="@L["User.UserExaminationBMI"]" Filterable="false" Frozen="false" Width="180px">
+                        <Template Context="data">
+                            <p style="white-space:pre-wrap">@((MarkupString)data.UserExaminationBMI)</p>
+                            
+                        </Template>
+                    </RadzenDataGridColumn>
+                    <RadzenDataGridColumn TItem="UserDto" Property="UserExaminationChiSo" TextAlign="TextAlign.Left" Title="@L["User.UserExaminationChiSo"]" Filterable="false"  Frozen="false" Width="250px">
+                        <Template Context="data">
+                            <p style="white-space:pre-wrap">@((MarkupString)data.UserExaminationChiSo)</p>
+                        </Template>
+                    </RadzenDataGridColumn>
+
+                    <RadzenDataGridColumn TItem="UserDto" Property="UserExaminationCDHA_TDCN" TextAlign="TextAlign.Left" Title="@L["User.UserExaminationCDHA_TDCN"]" Frozen="false" Width="250px">
+                        <Template Context="data">
+                            <p style="white-space:pre-wrap">@((MarkupString)data.UserExaminationCDHA_TDCN)</p>
+                        </Template>
+                    </RadzenDataGridColumn>
+
+                    <RadzenDataGridColumn TItem="UserDto" Property="UserExaminationXNMAU" TextAlign="TextAlign.Left" Title="@L["User.UserExaminationXNMAU"]" Frozen="false" Width="250px">
+                        <Template Context="data">
+                            @((MarkupString)data.UserExaminationXNMAU)
+                        </Template>
+                    </RadzenDataGridColumn>
+
+                    <RadzenDataGridColumn TItem="UserDto" Property="UserExaminationXNNT" TextAlign="TextAlign.Left" Title="@L["User.UserExaminationXNNT"]" Frozen="false" Width="250px">
+                        <Template Context="data">
+                            @((MarkupString)data.UserExaminationXNNT)
+                        </Template>
+                    </RadzenDataGridColumn>
+
+                    <RadzenDataGridColumn TItem="UserDto" Property="UserExaminationBenhTat" TextAlign="TextAlign.Left" Title="@L["User.UserExaminationBenhTat"]" Frozen="false" Width="250px">
+                        <Template Context="data">
+                            @((MarkupString)data.UserExaminationBenhTat)
+                        </Template>
+                    </RadzenDataGridColumn>
+
+                    <RadzenDataGridColumn TItem="UserDto" Property="UserExaminationShortSumary" TextAlign="TextAlign.Left" Title="@L["User.UserExaminationShortSumary"]" Filterable="false" Frozen="false" Width="250px">
+                        <Template Context="data">
+                            @((MarkupString)data.UserExaminationShortSumary)
+                        </Template>
+                    </RadzenDataGridColumn>
+
+                    
+                    <RadzenDataGridColumn TItem="UserDto" Property="Name" Title="@L["Action"]" TextAlign="TextAlign.Center" Frozen="true" Width="160px" Filterable="false">
+                        <Template Context="data">
+                            <RadzenButton Click="async () => { await ShowDetailByMALK(data.UserCode); }" ButtonStyle="ButtonStyle.Danger" Icon="visibility" Variant="Variant.Flat" Shade="Shade.Lighter" Size="ButtonSize.Medium" Class="my-1 ms-1">
+                            </RadzenButton>
+                        </Template>
+                    </RadzenDataGridColumn>
+                </Columns>
+            </RadzenDataGrid>
+        </RadzenCard>
+    </ChildContent>
+
+</RadzenPanel>

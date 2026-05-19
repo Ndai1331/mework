@@ -1,0 +1,152 @@
+﻿@page "/company-result-examinations/THUOC/{MalK}"
+@layout ExaminationLayout
+@inherits BaseBlazorPage
+@inject XML_THUOCService _xmlThuocService;
+@inject XML_CHECKINService _checkinService;
+@using WebClient.Service.QLDH_XML;
+@inject NavigationManager _navigationManager
+<div class="lichsu-kcb">
+    <div class="card">
+        <menu class="qldh_menu">
+            <div class="row">
+                <div class="col-md-4 align-items-start">
+                </div>
+                <div class="col-md-8">
+                    <button type="button" onclick="history.back()" class="btn btn-light  btn-sm">TRỞ LẠI</button>
+                    <button type="button" onclick="printDiv('pdf','Title')" class="btn btn-light btn-sm">IN</button>
+                    <button type="button" onclick="saveDiv('pdf','Title')" class="btn btn-light btn-sm">TẢI PDF</button>
+                </div>
+            </div>
+        </menu>
+        <div class="card-header p-4">
+            <a class="pt-2 d-inline-block" href="index.html" data-abc="true">
+                <img width="200" src="https://api-qldh.benhvien199.vn/StaticFiles/Images/14-10-2023/60aae219-492a-4d25-980d-0f995c208a4220231014163006_logo199.png" data-holder-rendered="true">
+            </a>
+            <div class="float-right">
+                <h4 class="mb-0">Bệnh viện 199</h4>
+                <div>216 Nguyễn Công Trứ, An Hải Đông, Sơn Trà, TP Đà Nẵng</div>
+                <div>Email: cskh@benhvien199.vn - Hotline: 1900986568</div>
+
+            </div>
+        </div>
+        <div class="card-body">
+            <div class="row mb-4">
+                <div class="col-sm-8">
+                    <h2 class="mb-3">ĐƠN THUỐC</h2>
+                    <h5 class="text-dark mb-1">Họ và tên: @Checkin.HO_TEN </h5>
+                    <div>Năm sinh:  @Checkin.NGAY_SINH - Giới tính: @Checkin.GIOI_TINH </div>
+                    <div>CCCD: @Checkin.SO_CCCD </div>
+                    <div>Điện thoại: </div>
+                    <div>Địa chỉ: </div>
+                </div>
+                <div class="col-sm-4 float-right">
+                    <h3 class="text-dark mb-1">Mã BN: @Checkin.MA_BN </h3>
+                    <h3 class="text-dark mb-1">Mã lượt khám: @Checkin.MA_LK </h3>
+                    <div>
+                        Ngày khám: @Checkin.NGAY_VAO
+                    </div>
+
+                </div>
+            </div>
+
+            <div class="table-responsive-sm">
+
+                <div class="col-sm-12 float-center">
+                    <h5 class="text-dark mb-1">ĐƠN THUỐC</h5>
+                </div>
+                <table class="table table-striped">
+                    <thead>
+                        <tr>
+                            <th class="center">#</th>
+                            <th>Mã thuốc</th>
+                            <th class="left">Tên thuốc</th>
+                            <th class="right">Đơn vị tính</th>
+                            <th class="left">Đường dùng</th>
+                            <th class="left">Liều dùng</th>
+                            <th class="left">Cách dùng</th>
+                            <th class="right">File</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var item in Thuocs)
+                        {
+                            <tr>
+                                <td class="center">@item.STT</td>
+                                <td class="center"> @item.MA_THUOC</td>
+                                <td class="center">@item.TEN_THUOC</td>
+                                <td class="center">@item.DON_VI_TINH</td>
+                                <td class="center">@item.DUONG_DUNG</td>
+                                <td class="center">@item.LIEU_DUNG</td>
+                                <td class="center">@item.CACH_DUNG</td>
+                                <td class="center">@item.FILE_URL</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        <div class="card-footer bg-white">
+            <div class="row mb-4">
+                <div class="col-sm-8">
+                </div>
+                <div class="col-sm-4 float-center chu-ky-199">
+                    <h5 class="text-dark mb-1">Đà Nẵng ngày @*@TongHops[0].NGAY_RA*@</h5>
+                    <h2 class="mb-3">BỆNH VIỆN 199</h2>
+                    <i> (Đã ký và đóng dấu)</i>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+
+
+@*@foreach (var item in Thuocs)
+{
+    <RadzenRow>
+        <RadzenColumn Size="12">
+            <RadzenText TextStyle="TextStyle.Subtitle2">STT: @item.STT</RadzenText> <br>
+            <RadzenText TextStyle="TextStyle.Subtitle2">Mã LK: @item.MA_LK</RadzenText> <br>
+            <RadzenText TextStyle="TextStyle.Subtitle2">Mã thuốc: @item.MA_THUOC</RadzenText> <br>
+            <RadzenText TextStyle="TextStyle.Subtitle2">Mã phương pháp chế biến: @item.MA_PP_CHEBIEN</RadzenText> <br>
+            <RadzenText TextStyle="TextStyle.Subtitle2">Mã CSKCB: @item.MA_CSKCB_THUOC</RadzenText> <br>
+            <RadzenText TextStyle="TextStyle.Subtitle2">Mã nhóm: @item.MA_NHOM</RadzenText> <br>
+            <RadzenText TextStyle="TextStyle.Subtitle2">Tên thuốc: @item.TEN_THUOC</RadzenText> <br>
+            <RadzenText TextStyle="TextStyle.Subtitle2">Đơn vị tính: @item.DON_VI_TINH</RadzenText> <br>
+            <RadzenText TextStyle="TextStyle.Subtitle2">Hàm lượng: @item.HAM_LUONG</RadzenText> <br>
+            <RadzenText TextStyle="TextStyle.Subtitle2">Đường dùng: @item.DUONG_DUNG</RadzenText> <br>
+            <RadzenText TextStyle="TextStyle.Subtitle2">Dạng bào chế: @item.DANG_BAO_CHE</RadzenText> <br>
+            <RadzenText TextStyle="TextStyle.Subtitle2">Liều dùng: @item.LIEU_DUNG</RadzenText> <br>
+            <RadzenText TextStyle="TextStyle.Subtitle2">Cách dùng: @item.CACH_DUNG</RadzenText> <br>
+            <RadzenText TextStyle="TextStyle.Subtitle2">Số đăng ký: @item.SO_DANG_KY</RadzenText> <br>
+            <RadzenText TextStyle="TextStyle.Subtitle2">TT THAU: @item.TT_THAU</RadzenText> <br>
+            <RadzenText TextStyle="TextStyle.Subtitle2">Phạm vi: @item.PHAM_VI</RadzenText> <br>
+            <RadzenText TextStyle="TextStyle.Subtitle2">Tỷ lệ thanh toán BH: @item.TYLE_TT_BH</RadzenText> <br>
+            <RadzenText TextStyle="TextStyle.Subtitle2">Số lượng: @item.SO_LUONG</RadzenText> <br>
+            <RadzenText TextStyle="TextStyle.Subtitle2">Đơn giá: @item.DON_GIA</RadzenText> <br>
+            <RadzenText TextStyle="TextStyle.Subtitle2">Thành tiền BV: @item.THANH_TIEN_BV</RadzenText> <br>
+            <RadzenText TextStyle="TextStyle.Subtitle2">Thành tiền BH: @item.THANH_TIEN_BH</RadzenText> <br>
+            <RadzenText TextStyle="TextStyle.Subtitle2">T_NGUONKHAC_NSNN: @item.T_NGUONKHAC_NSNN</RadzenText> <br>
+            <RadzenText TextStyle="TextStyle.Subtitle2">T_NGUONKHAC_VTNN: @item.T_NGUONKHAC_VTNN</RadzenText> <br>
+            <RadzenText TextStyle="TextStyle.Subtitle2">T_NGUONKHAC_VTTN: @item.T_NGUONKHAC_VTTN</RadzenText> <br>
+            <RadzenText TextStyle="TextStyle.Subtitle2">T_NGUONKHAC_CL: @item.T_NGUONKHAC_CL</RadzenText> <br>
+            <RadzenText TextStyle="TextStyle.Subtitle2">T_NGUONKHAC: @item.T_NGUONKHAC</RadzenText> <br>
+            <RadzenText TextStyle="TextStyle.Subtitle2">Mức hưởng: @item.MUC_HUONG</RadzenText> <br>
+            <RadzenText TextStyle="TextStyle.Subtitle2">T_BNTT: @item.T_BNTT</RadzenText> <br>
+            <RadzenText TextStyle="TextStyle.Subtitle2">T_BNCCT: @item.T_BNCCT</RadzenText> <br>
+            <RadzenText TextStyle="TextStyle.Subtitle2">T_BHTT: @item.T_BHTT</RadzenText> <br>
+            <RadzenText TextStyle="TextStyle.Subtitle2">Mã khoa: @item.MA_KHOA</RadzenText> <br>
+            <RadzenText TextStyle="TextStyle.Subtitle2">Mã bác sĩ: @item.MA_BAC_SI</RadzenText> <br>
+            <RadzenText TextStyle="TextStyle.Subtitle2">Mã dịch vụ: @item.MA_DICH_VU</RadzenText> <br>
+            <RadzenText TextStyle="TextStyle.Subtitle2">Ngày YL: @item.NGAY_YL</RadzenText> <br>
+            <RadzenText TextStyle="TextStyle.Subtitle2">Mã PTTT: @item.MA_PTTT</RadzenText> <br>
+            <RadzenText TextStyle="TextStyle.Subtitle2">Nguồn chi trả: @item.NGUON_CTRA</RadzenText> <br>
+            <RadzenText TextStyle="TextStyle.Subtitle2">VET_THUONG_TP: @item.VET_THUONG_TP</RadzenText> <br>
+            <RadzenText TextStyle="TextStyle.Subtitle2">Dự phòng: @item.DU_PHONG</RadzenText> <br>
+            <RadzenText TextStyle="TextStyle.Subtitle2">File: @item.FILE_URL</RadzenText> <br>
+        </RadzenColumn>
+    </RadzenRow>
+
+}
+*@
+

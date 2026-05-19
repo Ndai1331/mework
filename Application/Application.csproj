@@ -1,0 +1,52 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+    <PropertyGroup>
+        <TargetFramework>net8.0</TargetFramework>
+        <ImplicitUsings>enable</ImplicitUsings>
+        <Nullable>enable</Nullable>
+    </PropertyGroup>
+
+    <ItemGroup>
+      <Compile Remove="Agoras\**" />
+      <EmbeddedResource Remove="Agoras\**" />
+      <None Remove="Agoras\**" />
+      <None Remove="MyFiles\" />
+      <None Remove="Firebases\Models\" />
+      <None Remove="TemplateSignFiles\" />
+      <None Remove="PushNotifications\" />
+      <Compile Remove="SignServices\SignWithText\CertStore.cs" />
+      <Compile Remove="SignServices\SignWithText\MyExtensions.cs" />
+      <Compile Remove="SignServices\AWS4SignerBase.cs" />
+      <Compile Remove="SignServices\ByteSigner.cs" />
+      <Compile Remove="SignServices\AWS4SignerForChunkedUpload.cs" />
+      <Compile Remove="SignServices\CertStore.cs" />
+      <Compile Remove="SignServices\SignClient.cs" />
+      <Compile Remove="SignServices\PdfHash.cs" />
+      <Compile Remove="SignServices\SignHMacException.cs" />
+    </ItemGroup>
+
+    <ItemGroup>
+      <ProjectReference Include="..\Contract\Contract.csproj" />
+      <ProjectReference Include="..\Core\Core.csproj" />
+      <ProjectReference Include="..\Domain\Domain.csproj" />
+      <ProjectReference Include="..\SqlServ4r\SqlServ4r.csproj" />
+      
+      <ProjectReference Include="..\SignClass\SignClass.csproj" />
+    </ItemGroup>
+
+    <ItemGroup>
+      <PackageReference Include="AutoMapper" Version="13.0.1" />
+      <PackageReference Include="CorePush" Version="3.1.1" />
+      <PackageReference Include="EPPlus" Version="6.1.2" />
+      <PackageReference Include="Google.Apis.Auth" Version="1.68.0" />
+    </ItemGroup>
+
+    <ItemGroup>
+      <Folder Include="UserTasks" />
+      <Folder Include="MyFiles\" />
+      <Folder Include="Firebases\Models\" />
+      <Folder Include="TemplateSignFiles\" />
+      <Folder Include="PushNotifications\" />
+    </ItemGroup>
+
+</Project>

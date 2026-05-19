@@ -1,0 +1,248 @@
+﻿@page "/my-file-detail/{id}"
+@attribute [Authorize]
+@inherits BaseBlazorPage
+@using Microsoft.AspNetCore.Components
+@using WebClient.Service.MyFiles
+@using WebClient.Service.DocumentFiles
+@using Contract.DocumentFiles;
+@using Contract.FileFolders
+@using WebClient.Service.Departments
+@using WebClient.Service.FileFolders
+@using WebClient.Service.IssuingAgencys
+@using WebClient.Service.SigningFiles
+@using WebClient.Service.Upload
+@using DialogService = Radzen.DialogService
+@using Core.Enum
+@using WebClient.Service.DocumentTypes
+@using WebClient.Service.JS
+@using WebClient.Service.SendingFiles
+@using WebClient.Service.TaskComments
+@using WebClient.Service.Users
+@using Color = MudBlazor.Color
+@using Syncfusion.Blazor.DocumentEditor;
+@inject MyFileService _myFileService;
+@inject DocumentFileService _documentFileService;
+@inject FileFolderService _fileFolderService;
+@inject IssuingAgencyService _issuingAgencyService;
+@inject DocumentTypeService _documentTypeService;
+@inject UploadService _uploadService;
+@inject IJSRuntime JS
+@inject NavigationManager _navigationManager;
+@inject DialogService DialogService
+@inject DepartmentService _departmentService;
+@inject UserManagerService _userManagerService;
+@inject SendingFileService _sendingFileService;
+@inject SigningFileService _signingFileService;
+@inject DownloadFileService _downloadFileService;
+@inject CommentService _commentService;
+@code {
+    private async Task NavigateBack()
+    {
+        await JS.InvokeVoidAsync("history.back"); // Điều hướng quay lại trang trước
+    }
+
+}
+<RadzenRow>
+    <RadzenColumn class="mn-home-breadcrumb rz-col-12">
+        <RadzenColumn Class="rz-col-6">
+            <RadzenBreadCrumb>
+                <RadzenBreadCrumbItem Path="/" Icon="home" Style="font-size: 20px" />
+                <RadzenBreadCrumbItem Text="@HeaderTitle" Style="font-weight: 300" />
+            </RadzenBreadCrumb>
+        </RadzenColumn>
+        <RadzenColumn Class="rz-col-6" Style="display:flex;align-items: center; gap:5px">
+            <RadzenButton class="rz-border-radius-1" Click="@(() => NavigateBack())" Icon="arrow_back" Text="Quay lại" ButtonStyle="ButtonStyle.Danger" />
+        </RadzenColumn>
+    </RadzenColumn>
+</RadzenRow>
+
+@if (IsLoading)
+{
+    <MudProgressLinear Color="Color.Primary" Indeterminate="true" Class="my-7" />
+}
+<RadzenTabs Change=@OnChange TabPosition="@tabPosition" RenderMode="TabRenderMode.Client" class="rz-border-radius-2">
+    <Tabs>
+        <RadzenTabsItem Text="TRÌNH KÝ">
+            <div style="display: flex;justify-content:space-between;padding: 5px;align-items: center">
+
+                <div style="display: flex;gap: 10px">
+                    @if (!DocumentFileDto.SentSign)
+                    {
+                        <RadzenButton Text="Thêm người ký" Icon="add" Click="AddMorePersonToSign" />
+
+                    }
+                    else
+                    {
+                        if (DocumentFileDto.SignedHistories != null && DocumentFileDto.SignedHistories.Count > 0)
+                        {
+
+                            foreach (var signedFile in DocumentFileDto.SignedHistories)
+                            {
+                                <div style="display: flex;align-items: center;gap: 10px;font-size: 24px;">
+                                    <p>Người ký : @signedFile.ReceiverFullName  - Ngày ký : @((signedFile.SignedDate.HasValue ? $"{signedFile.SignedDate.Value:dd/MM/yyyy}" : ""))</p>
+                                </div>
+                            }
+                        }
+                    }
+
+
+                    @if (ViewDocumentFile.AllowDownloadAndPrint)
+                    {
+                        <div>
+                            <RadzenButton Text="Download" Click="async () => { await ViewDownloadFile(ViewDocumentFile.URL, ViewDocumentFile.Id); }" Icon="download" />
+                            @if (ViewDocumentFile.Extentions?.Contains("pdf") == true)
+                            {
+                                <RadzenButton Text="Print" Icon="local_printshop" Click="async () => { await PrintFile(ViewDocumentFile.Id); }" />
+                            }
+
+                        </div>
+                    }
+                </div>
+
+                <div style="display: flex;align-items: center;gap: 10px;font-size: 24px;">
+                    <div style="display: flex;align-items: center;gap:5px;color: blueviolet">
+                        <RadzenIcon Icon="cloud_download" style="font-size: 40px"></RadzenIcon><span style="font-size: 18px">@ViewDocumentFile.DownloadCount</span>
+                    </div>
+                    <div style="display: flex;align-items: center;gap: 5px;color: blue">
+                        <RadzenIcon Icon="print" style="font-size: 40px"></RadzenIcon><span style="font-size: 18px">@ViewDocumentFile.PrintCount</span>
+                    </div>
+                </div>
+            </div>
+            <RZBR></RZBR>
+
+
+            @if (DocumentFileDto.Extentions?.Contains("docx") == true)
+            {
+                if (!DocumentFileDto.SentSign)
+                {
+                    foreach (var requestSign in ListRequestSign)
+                    {
+                        <div style="display: flex;padding: 5px;">
+                            <div style="display: flex;align-items: center;gap: 10px;font-size: 24px;">
+                                <div style="display: flex;align-items: center;gap:5px;">
+                                    <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3">Người ký @(requestSign.Order)</RadzenText>
+                                </div>
+                                <div style="display: flex;align-items: center;gap:5px;">
+                                    <RadzenDropDownDataGrid Multiple="false" Style="width: 100%" AllowClear="true"
+                                                            AllowFiltering="true" FilterCaseSensitivity="FilterCaseSensitivity.CaseInsensitive"
+                                                            TextProperty="FullName" ValueProperty="Id" @bind-Value="requestSign.ReceiverId" Data=@Users>
+                                        <Columns>
+                                            <RadzenDropDownDataGridColumn Property="FullName" Title="Full Name" Width="200px" />
+                                        </Columns>
+                                    </RadzenDropDownDataGrid>
+                                </div>
+
+                                @*
+                                    <div style="display: flex;align-items: center;gap: 10px;font-size: 24px;">
+                                        <RadzenStack Orientation="Radzen.Orientation.Horizontal" AlignItems="Radzen.AlignItems.Center"
+                                                        JustifyContent="Radzen.JustifyContent.Center" Gap="0.5rem">
+                                            <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3">Ký số</RadzenText>
+                                            <RadzenDropDown @bind-Value=@requestSign.SignType Data=@SignTypes Style="width: 100%;" Name="DropDownBindValue" />
+                                        </RadzenStack>
+                                    </div>
+                                *@
+                                <div style="display: flex;align-items: center;gap: 10px;font-size: 24px;">
+                                    <RadzenButton Text="Xóa" Icon="remove"
+                                                  Click="async () => { await RemovePersonToSign(requestSign.Order); }" />
+                                </div>
+                            </div>
+                        </div>
+                        <RZBR></RZBR>
+                    }
+                    if (ListRequestSign != null && ListRequestSign.Count > 0)
+                    {
+                        <RZBR></RZBR>
+                        <div style="display: flex;padding: 5px;">
+                            <div style="display: flex;align-items: center;gap: 10px;font-size: 24px;">
+                                <RadzenButton Text="Gửi ký" Icon="send" Click="async () => { await SendRequestSign(); }" />
+                            </div>
+                        </div>
+                    }
+                }
+
+                if (string.IsNullOrEmpty(DocumentFileDto.SignURL) && DocumentFileDto.GuidUserSignId == UserId)
+                {
+                    <RZBR></RZBR>
+                    <div style="display: flex;padding: 5px;">
+                        <div style="display: flex;align-items: center;gap: 10px;font-size: 24px;">
+                            <RadzenButton Text="Ký file" Icon="edit" Click="async () => { await Sign(); }" />
+                        </div>
+                    </div>
+                }
+                <RZBR></RZBR>
+
+                <div style="position: relative">
+                    <WebViewer />
+                </div>
+
+            }
+            else
+            {
+                <RadzenCard Style="background-color: #e8e8fa">
+                    <RadzenText TextStyle="TextStyle.H4" Style="color: #6f42c1">
+                        <b>File Infomation</b>
+                    </RadzenText>
+                    <RadzenText TextStyle="TextStyle.Body1">
+                        <span Style="color: #6f42c1">File Name:</span>@ViewDocumentFile.Name
+                    </RadzenText>
+                    <RadzenText TextStyle="TextStyle.Body1">
+                        <span Style="color: #6f42c1">File Type:</span>@ViewDocumentFile.Extentions
+                    </RadzenText>
+                </RadzenCard>
+            }
+
+
+        </RadzenTabsItem>
+
+        <RadzenTabsItem Text="BÌNH LUẬN">
+            <div class="project-task-comment">
+                <div style="flex-basis: 85%">
+                    <div style="flex-basis: 15%;">
+                        <MudTextField T="string" Adornment="Adornment.End" AdornmentIcon="@Icons.Material.Filled.Send" AdornmentColor="MudBlazor.Color.Primary" OnAdornmentClick="SendComment" Label="Comment" Variant="MudBlazor.Variant.Outlined" @bind-Value="@NewComment.Content" Text="@NewComment.Content" Lines="2" />
+                    </div>
+                    <br>
+                    @foreach (var item in CommentsDto)
+                    {
+                        if (item.Comment.ContentType == CommentContentType.Note)
+                        {
+                            <div>
+                                <RadzenCard Style="border-radius: 10px;flex: none;padding: 5px;padding-left: 9px">
+                                    <RadzenRow>
+                                        <RadzenColumn Size="2" AlignItems="Center" JustifyContent="Left">
+                                            <MudAvatar Color="MudBlazor.Color.Primary">@item.User.FullName.FirstOrDefault()</MudAvatar>
+                                        </RadzenColumn>
+                                        <RadzenColumn Size="10">
+                                            <RadzenText TextStyle="TextStyle.Overline">
+                                                <b>@item.User.FullName</b>
+                                            </RadzenText>
+                                            <div>
+                                                @item.Comment.Content
+                                            </div>
+                                            <div>
+                                                <RadzenText TextStyle="TextStyle.Caption">
+                                                    @item.Comment.CreationDate
+                                                </RadzenText>
+                                            </div>
+                                        </RadzenColumn>
+
+                                    </RadzenRow>
+                                </RadzenCard>
+                            </div>
+                        }
+                        else
+                        {
+                            <RadzenText TextStyle="TextStyle.Overline"> @((MarkupString)L[$"{item.Comment.Content}", true].Value)</RadzenText>
+                        }
+                        <br>
+                    }
+                </div>
+            </div>
+        </RadzenTabsItem>
+    </Tabs>
+</RadzenTabs>
+
+
+
+<MudOverlay Visible="IsVisible" DarkBackground="true" Absolute="true">
+    <MudProgressCircular Color="MudBlazor.Color.Primary" Indeterminate="true" />
+</MudOverlay>

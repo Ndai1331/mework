@@ -1,0 +1,64 @@
+﻿@inject NavigationManager _navigationManager;
+@using Variant = MudBlazor.Variant
+@using Color = MudBlazor.Color
+
+<CascadingAuthenticationState>
+    <Router AppAssembly="@typeof(App).Assembly">
+        <Found Context="routeData">
+            <AuthorizeRouteView RouteData="@routeData" DefaultLayout="@typeof(MainLayout)">
+                <NotAuthorized>
+                    @if (context.User.Identity.IsAuthenticated)
+                    {
+                        @if (context.User.IsInRole("PATIENT"))
+                        {
+                            <h1>You can't access</h1>
+                        }
+                        <div class="access-denied-container">
+                            <MudPaper Elevation="3" Class="access-denied-card">
+                                <MudIcon Icon="Icons.Material.Filled.Warning" Color="Color.Error" />
+                                <h1>Access Denied</h1>
+                                <p>Oops! You don’t have permission to view this page.</p>
+                                <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="GoBack">Go Back</MudButton>
+                            </MudPaper>
+                        </div>
+                    }
+                    else
+                    {
+                        <LoginRedirect NavigateTo="@_navigationManager.Uri"></LoginRedirect>
+                    }
+                </NotAuthorized>
+                <Authorizing>
+
+                    Authorizing in process...
+                </Authorizing>
+
+
+            </AuthorizeRouteView>
+
+            <FocusOnNavigate RouteData="@routeData" Selector="h1" />
+        </Found>
+        <NotFound>
+            <PageTitle>Not found</PageTitle>
+            <LayoutView Layout="@typeof(MainLayout)">
+                 <div class="access-denied-container">
+                            <MudPaper Elevation="3" Class="access-denied-card">
+                                <MudIcon Icon="Icons.Material.Filled.Warning" Color="Color.Error" />
+                        <h3 class="text-uppercase">401 page not found</h3>
+                        <p>Sorry, there's nothing at this address.</p>
+                                <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="GoBack">Go Back</MudButton>
+                            </MudPaper>
+                        </div>
+            </LayoutView>
+        </NotFound>
+
+    </Router>
+    <NotificationProvider />
+    <MessageProvider />
+
+</CascadingAuthenticationState>
+@code {
+    private void GoBack()
+    {
+        _navigationManager.NavigateTo("/", true);
+    }
+}

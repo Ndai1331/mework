@@ -1,0 +1,153 @@
+﻿@page "/create-update-task-template/{id}"
+@attribute [Authorize]
+@using ButtonType = Radzen.ButtonType
+@inherits BaseBlazorPage
+@using Core.Const
+@using Core.Enum
+@using WebClient.Service.ProjectTemplates
+@using WebClient.Service.TaskTemplates
+@using WebClient.Service.Users
+@using Variant = Radzen.Variant
+@using Contract.ProjectTemplates;
+@using WebClient.Service.Upload
+@inject ProjectTemplateService _projectTemplateService;
+@inject TaskTemplateService _taskTemplateService;
+@inject UserManagerService _userManagerService;
+@inject IJSRuntime JS
+@inject UploadService _uploadService;
+@inject NavigationManager _navigationManager;
+@using Color = MudBlazor.Color
+
+<header class="bg-surface-primary pt-6 mb-5">
+    <div class="container-fluid">
+        <div class="mb-npx">
+            <div class="row align-items-center">
+                <div class="col-sm-6 col-12 mb-4 mb-sm-0">
+                    <!-- Title -->
+                    <RadzenBreadCrumb>
+                        <RadzenBreadCrumbItem Path="/" Icon="home" Style="font-size: 20px" />
+                        <RadzenBreadCrumbItem Path="/my-project-template" Text="@L["ProjectTemplate"]" Style="font-weight: 300" />
+                        <RadzenBreadCrumbItem Text="@HeaderTitle" Style="font-weight: 300" />
+                    </RadzenBreadCrumb>
+                 
+                </div>
+            </div>
+        </div>
+    </div>
+</header>
+
+@if (IsLoading)
+{
+    <MudProgressLinear Color="Color.Primary" Indeterminate="true" Class="my-7" />
+}
+  <RadzenCard>
+                <EditForm Model="CreateOrUpdateTaskTemplateReq" OnValidSubmit="async () => { await CreateOrUpdateTask(); }">
+                    <DataAnnotationsValidator />
+                    <RadzenFieldset Text="@L["TaskTemplate"]">
+                        <RadzenStack Gap="1rem">
+                            <RadzenRow>
+
+                                <RadzenColumn Size="4">
+                                  <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3">@L["Project"]</RadzenText>
+                                    <RadzenDropDown @bind-Value=@CreateOrUpdateTaskTemplateReq.ProjectTemplateId 
+                                                    Data=@ProjectTemplates  
+                                                    TextProperty="ProjectName" 
+                                                    ValueProperty="Id" 
+                                                    Style="width: 100%">
+                                    </RadzenDropDown>
+                                    <ValidationMessage For="@(() => CreateOrUpdateTaskTemplateReq.ProjectTemplateId)"/>
+                                </RadzenColumn>
+
+                                <RadzenColumn Size="4">
+                                    <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3">@L["TaskName"]</RadzenText>
+                                    <RadzenTextBox Class="w-100" @bind-Value="CreateOrUpdateTaskTemplateReq.TaskName" />
+                                    <ValidationMessage For="@(() => CreateOrUpdateTaskTemplateReq.TaskName)" />
+                                </RadzenColumn>
+
+                                <RadzenColumn Size="3">
+                                    <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3">@L["UploadFile"]</RadzenText>
+                                    <RZInputFile Icon="upload_file"
+                                                    IsMultiple="true"
+                                                Accept=".pdf,.xlsx,.doc,.docx, .rar, .zip, .xlsb, .pptx, .ppt"
+                                                    Style="display: flex;align-items: center;min-width:123px;max-width: 205px;margin: 0;cursor: pointer;background-color: #3e2cdd"
+                                                    Text="@L["Attachments.Add"]" Event="async (e) => { await OnChangeFile(e); }">
+                                    </RZInputFile>
+                                </RadzenColumn>
+                                <RadzenColumn Size="5">
+                                    <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3">@L["FileName"]</RadzenText>
+                                    <RadzenLabel Class="w-100" Text="@CreateOrUpdateTaskTemplateReq.FileName" />
+                                </RadzenColumn>
+
+                                <RadzenColumn Size="12">
+                                    <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3">@L["Note"]</RadzenText>
+                                    <RadzenTextArea Placeholder="Nhập vào đây..." @bind-Value="CreateOrUpdateTaskTemplateReq.Note" Rows="10" Cols="30" Class="w-100"/>
+                                    <ValidationMessage For="@(() => CreateOrUpdateTaskTemplateReq.Note)" />
+                                </RadzenColumn>
+                            
+                                <RadzenColumn Size="4">
+                                    <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3">@L["TotalDay"]</RadzenText>
+                                    <RadzenNumeric Class="w-100" @bind-Value="CreateOrUpdateTaskTemplateReq.TotalDay" />
+                                    <ValidationMessage For="@(() => CreateOrUpdateTaskTemplateReq.TotalDay)" />
+                                </RadzenColumn>
+                                <RadzenColumn Size="4">
+                                    <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3">@L["Project.Status"]
+                                    </RadzenText>
+
+                                    <RadzenDropDown class="w-100"  @bind-Value=@CreateOrUpdateTaskTemplateReq.TaskStatusType
+                                        Data=@(Enum.GetValues(typeof(ProjectStatusType)))>
+                                        <Template Context="data">
+                                            <MudIcon Icon="@Icons.Material.Filled.Stop" Title="ProjectStatusType"
+                                                Color="SetColorByStatus(data)" /> @L[$"Enum:ProjectStatusType:{(int)data}"]
+                                        </Template>
+                                        <ValueTemplate Context="data">
+                                            @L[$"Enum:ProjectStatusType:{(int)data}"]
+                                        </ValueTemplate>
+                                    </RadzenDropDown>
+
+                                </RadzenColumn>
+
+                                <RadzenColumn Size="4">
+                                    <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3">@L["Project.PriorityType"]
+                                    </RadzenText>
+                                    <RadzenDropDown class="w-100" @bind-Value=@CreateOrUpdateTaskTemplateReq.Priority Data=@(Enum.GetValues(typeof(PriorityType)))>
+                                        <Template Context="data">
+                                            <MudIcon Icon="@Icons.Material.Filled.Stop" Title="Priority"
+                                                Color="SetColorByPriority(data)" /> @L[$"Enum:PriorityType:{(int)data}"]
+                                        </Template>
+                                        <ValueTemplate Context="data">
+                                            @L[$"Enum:PriorityType:{(int)data}"]
+                                        </ValueTemplate>
+                                    </RadzenDropDown>
+                                </RadzenColumn>
+
+                                <RadzenColumn Size="12">
+                                    <RadzenText>@L["Project.AssignedUser"]</RadzenText>
+                                        <RadzenDropDownDataGrid Multiple="true"
+                                                                Style="width: 100%"
+                                                                AllowClear="true" AllowFiltering="true"
+                                                                FilterCaseSensitivity="FilterCaseSensitivity.CaseInsensitive"
+                                                                TextProperty="FullName"
+                                                                ValueProperty="Id"
+                                                                @bind-Value="CreateOrUpdateTaskTemplateReq.TaskTemplateMemberGuids"
+                                                                Data=@Users>
+
+                                            <Columns>
+                                                <RadzenDropDownDataGridColumn Property="FullName" Title="Full Name" Width="200px"/>
+                                                <RadzenDropDownDataGridColumn Property="PhoneNumber" Title="@L["PhoneNumber"]" Width="200px"/>
+                                                <RadzenDropDownDataGridColumn Property="UserCode" Title="@L["User.UserCode"]" Width="200px"/>
+                                            </Columns>
+                                        </RadzenDropDownDataGrid>
+                                </RadzenColumn>
+                            </RadzenRow>
+                        </RadzenStack>
+
+                    </RadzenFieldset>
+
+                    <RadzenRow>
+                        <RadzenColumn Size="12">
+                            <RadzenButton ButtonStyle="ButtonStyle.Light" Icon="list" Click="@BackToView" Text="@L["BackToList"]" />
+                            <RadzenButton Text="@L["SaveChanges"]" Icon="save" ButtonType="ButtonType.Submit" />
+                        </RadzenColumn>
+                    </RadzenRow>
+                </EditForm>
+            </RadzenCard>

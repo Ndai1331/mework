@@ -1,0 +1,146 @@
+﻿@page "/company-result-examinations/TH/{MalK}"
+@layout ExaminationLayout
+@inherits BaseBlazorPage
+@inject XML_TONGHOPService _xmlTongHopService;
+@inject XML_CHECKINService _checkinService;
+@inject XML_THUOCService _xmlThuocService;
+@inject XML_DVCLSService _xmlDVCLSService;
+@using WebClient.Service.QLDH_XML;
+@inject NavigationManager _navigationManager
+
+<div class="lichsu-kcb">
+    <div class="card">
+        <menu class="qldh_menu">
+            <div class="row">
+                <div class="col-md-4 align-items-start">
+                </div>
+                <div class="col-md-8">
+                    <button type="button" onclick="history.back()" class="btn btn-light  btn-sm">TRỞ LẠI</button>
+                    <button type="button" onclick="printDiv('pdf','Title')" class="btn btn-light btn-sm">IN</button>
+                    <button type="button" onclick="saveDiv('pdf','Title')" class="btn btn-light btn-sm">TẢI PDF</button>
+                </div>
+            </div>
+        </menu>
+        <div class="card-header p-4">
+            <a class="pt-2 d-inline-block" href="index.html" data-abc="true">
+                <img class="logo" width="200" src="https://api-qldh.benhvien199.vn/StaticFiles/Images/14-10-2023/60aae219-492a-4d25-980d-0f995c208a4220231014163006_logo199.png" data-holder-rendered="true">
+            </a>
+            <div class="float-right">
+                <h4 class="mb-0">Bệnh viện 199</h4>
+                <div>216 Nguyễn Công Trứ, An Hải Đông, Sơn Trà, TP Đà Nẵng</div>
+                <div>Email: cskh@benhvien199.vn - Hotline: 1900986568</div>
+
+            </div>
+        </div>
+        <div class="card-body">
+            <div class="row mb-4">
+                <div class="col-sm-8">
+                    <h2 class="mb-3">BẢNG TỔNG HỢP KHÁM CHỮA BỆNH</h2>
+                    <h5 class="text-dark mb-1">Họ và tên: @TongHop.HO_TEN</h5>
+                    <div>Năm sinh:  - Giới tính: </div>
+                    <div>CCCD:  @TongHop.SO_CCCD</div>
+                    <div>Điện thoại: @TongHop.DIEN_THOAI</div>
+                    <div>Địa chỉ: @TongHop.DIA_CHI</div>
+                </div>
+                <div class="col-sm-4 float-right">
+                    <h3 class="text-dark mb-1">Mã BN: @TongHop.MA_BN</h3>
+                    <h3 class="text-dark mb-1">Mã lượt khám: @TongHop.MA_LK</h3>
+                    <div>
+                        <div> Ngày khám: @TongHop.NGAY_VAO</div>
+                        <div>Ngày vào: @TongHop.NGAY_VAO  - Ngày ra:  @TongHop.NGAY_RA</div>
+                        <div>Ngày tái khám:  @TongHop.NGAY_TAI_KHAM</div>
+                </div>
+            </div>
+            <div class="row mb-4">
+                <div class="col-sm-8">
+                        <h5>Phương pháp điều trị:  @TongHop.PP_DIEU_TRI</h5>
+                        <h5>Kết quả điều trị:  @TongHop.KET_QUA_DTRI</h5>
+                        <i>Ghi chú:  @TongHop.GHI_CHU</i>
+
+                </div>
+                <div class="col-sm-4 float-center">
+                    <h5 class="text-dark mb-1">FILE ĐÍNH KÈM</h5>
+                    <a href="@TongHop.FILE_URL">TẢI FILE</a>
+                </div>
+            </div>
+            <div class="table-responsive-sm">
+                <div class="col-sm-12 float-center">
+                    <h5 class="text-dark mb-1">THÔNG TIN THUỐC</h5>
+                </div>
+                <table class="table table-striped">
+                    <thead>
+                        <tr>
+                            <th class="center">#</th>
+                            <th>Mã thuốc</th>
+                            <th class="right">Tên thuốc</th>
+                            <th class="center">Hàm lượng</th>
+                            <th class="right">Đơn vị tính</th>
+                            <th class="right">Đường dùng</th>
+                            <th class="right">Ghi chú (Liều dùng, cách dùng)</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                            @foreach (var item in Thuocs)
+                            {
+                                <tr>
+                                    <td class="center">@item.STT</td>
+                                    <td class="center"> @item.MA_THUOC</td>
+                                    <td class="center">@item.TEN_THUOC</td>
+                                    <td class="center">@item.HAM_LUONG</td>
+                                    <td class="center">@item.DON_VI_TINH</td>
+                                    <td class="center">@item.DUONG_DUNG</td>
+                                    <td class="center">Liều dùng: @item.LIEU_DUNG <br /> Cách dùng: @item.CACH_DUNG</td>
+                                    <td class="center">@item.FILE_URL</td>
+                                </tr>
+                            }
+                    </tbody>
+                </table>
+                <div class="col-sm-12 float-center">
+                    <h5 class="text-dark mb-1">CẬN LÂM SÀNG</h5>
+                </div>
+                <table class="table table-striped">
+                    <thead>
+                        <tr>
+                            <th class="center">#</th>
+                            <th>Mã DV</th>
+                            <th class="right">Tên Dịch vụ</th>
+                            <th class="right">Ngày kết quả</th>
+                            <th class="center">Mô tả</th>
+                            <th class="right">Kết luận</th>
+                            <th class="right">File</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                            @foreach (var item in DVCLSs)
+                            {
+                                <tr>
+                                    <td class="center">@item.MA_LK</td>
+                                    <td class="center"> @item.MA_DICH_VU</td>
+                                    <td class="center">@item.TEN_DICH_VU</td>
+                                    <td class="center">@item.NGAY_KQ</td>
+                                    <td class="center">@item.MO_TA</td>
+                                    <td class="center">@item.KET_LUAN</td>
+                                    <td class="center">@item.FILE_URL</td>
+                                </tr>
+                            }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        <div class="card-footer bg-white">
+            <div class="row mb-4">
+                <div class="col-sm-8">
+                </div>
+                <div class="col-sm-4 float-center chu-ky-199">
+                    <h5 class="text-dark mb-1">Đà Nẵng ngày @*@TongHops[0].NGAY_RA*@</h5>
+                    <h2 class="mb-3">BỆNH VIỆN 199</h2>
+                    <i> (Đã ký và đóng dấu)</i>
+
+
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+</div>

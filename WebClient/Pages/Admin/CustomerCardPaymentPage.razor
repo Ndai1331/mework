@@ -1,0 +1,233 @@
+﻿@page "/customer-card-payments"
+@attribute [Authorize(Roles = "ADMIN,CASHIER")]
+@inject CustomerCardPaymentService _customerCardPaymentService;
+@inject CustomerCardService _customerCardService;
+@inject AttachFileService _attachFileService;
+@inject Radzen.DialogService DialogService
+@inject IJSRuntime JS
+@inherits BaseBlazorPage
+@using ButtonType = Radzen.ButtonType
+@using Core.Const
+@using WebClient.Service.TheKhachHangs
+@using Contract.TheKhachHang;
+@using Variant = Radzen.Variant
+@code {
+    private async Task NavigateBack()
+    {
+        await JS.InvokeVoidAsync("history.back"); // Điều hướng quay lại trang trước
+    }
+
+}
+<RadzenRow>
+    <RadzenColumn class="mn-home-breadcrumb rz-col-12">
+        <RadzenColumn Class="rz-col-6">
+            <RadzenBreadCrumb>
+                <RadzenBreadCrumbItem Path="/" Icon="home" Style="font-size: 20px" />
+                <RadzenBreadCrumbItem Text="@HeaderTitle" Style="font-weight: 300" />
+            </RadzenBreadCrumb>
+        </RadzenColumn>
+        <RadzenColumn Class="rz-col-6" Style="display:flex;align-items: center; gap:5px">
+            <RadzenButton class="rz-border-radius-1" Click="@(() => NavigateBack())" Icon="arrow_back" Text="Quay lại" ButtonStyle="ButtonStyle.Danger" />
+            <DateRangePicker @bind-StartDate="Timeline.StartDay" @bind-EndDate="Timeline.EndDay" Ranges="DateRanges"
+                             DateFormat="@DateFormatType.DateFormat" OnClosed="OnChangedDate"
+                             class="form-control form-control-md" placeholder="Select Date..." style="width:220px">
+            </DateRangePicker>
+            <RadzenButton class="rz-border-radius-1" Text="@L["Create"]" Click="@(async () => await ShowModal(0))" Icon="post_add" />
+            <RadzenButton class="rz-border-radius-1" Text="@L["Export"]" Click="@ExportToExcel" Icon="download" />
+        </RadzenColumn>
+    </RadzenColumn>
+</RadzenRow>
+<RadzenCard class="rz-border-radius-2">
+    <RadzenDataGrid AllowFiltering="true" AllowColumnResize="true" AllowAlternatingRows="false" AllowSorting="true"
+        PageSize="@DefaultPageSize" AllowPaging="true" PagerHorizontalAlign="HorizontalAlign.Left"
+        ShowPagingSummary="true" Count="@TotalItem" Data="@CustomerCardPaymentList" LoadData="@GetCustomerCardPaymentList"
+        TItem="CustomerCardPaymentDto" ColumnWidth="300px" AllowColumnPicking="true" FilterMode="FilterMode.Simple"
+        PageSizeOptions="PageSizeOptions" IsLoading="@IsLoading" Style="width: 100%">
+        <Columns>
+
+            <RadzenDataGridColumn TItem="CustomerCardPaymentDto" Property="InvoiceNo" TextAlign="TextAlign.Center" Title="@L["InvoiceNo"]"  Width="150px"/>
+            <RadzenDataGridColumn TItem="CustomerCardPaymentDto" Property="CustomerCardNo" TextAlign="TextAlign.Center"
+                Title="@L["CustomerCardNo"]" Width="150px"/>
+
+            <RadzenDataGridColumn TItem="CustomerCardPaymentDto" Property="UserFullName" TextAlign="TextAlign.Center"
+                Title="@L["FullName"]"  Width="200px"/>
+
+            <RadzenDataGridColumn TItem="CustomerCardPaymentDto" Property="CompanyName" TextAlign="TextAlign.Center"
+                Title="Tên công ty" Width="150px" Filterable="false"/>
+
+            <RadzenDataGridColumn TItem="CustomerCardPaymentDto" Property="PaymentDate" TextAlign="TextAlign.Center"
+                Filterable="false" Title="@L["PaymentDate"]" Width="150px">
+                <Template Context="data">
+                    @data.PaymentDate.ToString("dd/MM/yyyy")
+                </Template>
+            </RadzenDataGridColumn>
+            @* <RadzenDataGridColumn TItem="CustomerCardPaymentDto" Property="PaymentAmount" TextAlign="TextAlign.Center"
+                Filterable="false" Title="@L["PaymentAmount"]" Width="150px"/> *@
+                 <RadzenDataGridColumn TItem="CustomerCardPaymentDto" Property="Name" Title="@L["PaymentAmount"]" TextAlign="TextAlign.Center"
+                                  Frozen="true" Width="160px" Filterable="false">
+                <Template Context="data">
+                    @string.Format("{0:N0}", data.PaymentAmount)
+                </Template>
+            </RadzenDataGridColumn>
+            <RadzenDataGridColumn TItem="CustomerCardPaymentDto" Property="Name" Title="@L["CardBalanceAmount"]" TextAlign="TextAlign.Center"
+                                  Frozen="true" Width="160px" Filterable="false">
+                <Template Context="data">
+                    @string.Format("{0:N0}", data.CardBalanceAmount)
+                </Template>
+            </RadzenDataGridColumn>
+
+            <RadzenDataGridColumn TItem="CustomerCardPaymentDto" Property="CashierName" TextAlign="TextAlign.Center"
+                Filterable="false" Title="@L["CashierName"]" Width="150px"/>
+
+            <RadzenDataGridColumn TItem="CustomerCardPaymentDto" Property="Description" TextAlign="TextAlign.Center"
+                Filterable="false" Title="@L["Description"]" Width="150px"/>
+            <RadzenDataGridColumn TItem="CustomerCardPaymentDto" Property="AttachFileUrls" TextAlign="TextAlign.Center"
+                Filterable="false" Title="@L["File"]" Width="150px">
+                <Template Context="data">
+                    @foreach (var file in data.AttachFiles)
+                    {
+                        <a href="@file.Key" target="_blank">@file.Value</a>
+                    }
+                </Template>
+            </RadzenDataGridColumn>
+            <RadzenDataGridColumn TItem="CustomerCardPaymentDto" Property="Name" Title="@L["Action"]"
+            TextAlign="TextAlign.Center"  Filterable="false" Width="150px">
+                <Template Context="data">
+                    <RadzenButton Click="async () => { await ShowModal(data.Id); }" Icon="edit"
+                    ButtonStyle="ButtonStyle.Light" Variant="Variant.Flat" Size="ButtonSize.Medium">
+                    </RadzenButton>
+
+                    <RadzenButton Click="async () => { await ShowConfirmMessage(data.Id); }"
+                    ButtonStyle="ButtonStyle.Danger" Icon="delete" Variant="Variant.Flat" Shade="Shade.Lighter"
+                    Size="ButtonSize.Medium" Class="my-1 ms-1">
+                    </RadzenButton>
+                </Template>
+            </RadzenDataGridColumn>
+        </Columns>
+    </RadzenDataGrid>
+</RadzenCard>
+
+
+<Modal @ref="CreateOrUpdateModal">
+    <ModalContent Size="ModalSize.Large" Centered="true">
+        <ModalHeader>
+            <ModalTitle>@L["CustomerCardPayment"]</ModalTitle>
+        </ModalHeader>
+        <EditForm Model="CustomerCardPaymentModel" OnValidSubmit="async () => { await CreateOrUpdateCustomerCardPayment(); }">
+            <ModalBody>
+                <DataAnnotationsValidator />
+                <RadzenRow Gap="5">
+
+
+                     <RadzenColumn Size="12">
+                        <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3">Quét vạch/Mã nhân viên</RadzenText>
+                        <RadzenTextBox Class="w-100" @oninput=@(async (args) => await OnUserCodeChange(args.Value.ToString()))  />
+                    </RadzenColumn>
+
+
+                    <RadzenColumn Size="12">
+                        <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3">@L["CustomerCard"]</RadzenText>
+                        <RadzenDropDownDataGrid Multiple="false"
+                        Style="width: 100%"
+                        AllowClear="true" AllowFiltering="true"
+                        FilterCaseSensitivity="FilterCaseSensitivity.CaseInsensitive"
+                        TextProperty="No"
+                        ValueProperty="Id"
+                         Change=@(args => OnCustomerCardChange())
+                        LoadData=@GetCustomerCards
+                        @bind-Value="CustomerCardPaymentModel.CustomerCardId"
+                        Data=@CustomerCards>
+                            <Columns>
+                                <RadzenDropDownDataGridColumn Property="No" Title="No" Width="50px"/>
+                                <RadzenDropDownDataGridColumn Property="Code" Title="@L["Code"]" Width="100px" />
+                                <RadzenDropDownDataGridColumn Property="UserFullName" Title="@L["FullName"]" Width="100px" />
+                            </Columns>
+                        </RadzenDropDownDataGrid>
+                    </RadzenColumn>
+
+                    <RadzenColumn Size="6">
+                        <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3">@L["CompanyName"]</RadzenText>
+                        <RadzenTextBox Class="w-100" Disabled="true" @bind-Value="CustomerCardPaymentModel.CompanyName" />
+                    </RadzenColumn>
+
+                    <RadzenColumn Size="6">
+                        <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3">@L["ContractNo"]</RadzenText>
+                            <RadzenTextBox Disabled="true" Class="w-100"  @bind-Value="CustomerCardPaymentModel.CompanyContractNo" />
+                    </RadzenColumn>
+
+
+                    <RadzenColumn Size="6">
+                        <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3">@L["InvoiceNo"]</RadzenText>
+                        <RadzenTextBox Class="w-100" @bind-Value="CustomerCardPaymentModel.InvoiceNo" />
+                        <ValidationMessage For="@(() => CustomerCardPaymentModel.InvoiceNo)" />
+                    </RadzenColumn>
+
+                    <RadzenColumn Size="6">
+                        <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3">@L["PaymentDate"]</RadzenText>
+                            <RadzenDatePicker Class="w-100" DateFormat="dd/MM/yyyy" @bind-Value="CustomerCardPaymentModel.PaymentDate" />
+                        <ValidationMessage For="@(() => CustomerCardPaymentModel.PaymentDate)" />
+                    </RadzenColumn>
+                    <RadzenColumn Size="6">
+                        <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3">@L["AmountPresent"]</RadzenText>
+                            <RadzenNumeric @oninput="@(e => CustomerCardPaymentModel.AmountPresent = Convert.ToDecimal(e.Value))" Disabled="true" Class="w-100" Format="N0" @bind-Value="CustomerCardPaymentModel.AmountPresent" />
+                        <ValidationMessage For="@(() => CustomerCardPaymentModel.AmountPresent)" />
+                    </RadzenColumn>
+                    <RadzenColumn Size="6">
+                        <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3">@L["PaymentAmount"]</RadzenText>
+                            <RadzenNumeric @oninput="@(e => OnPaymentAmountChange(Convert.ToDecimal(e.Value)))"
+                             TValue="decimal" Format="N0" Value=@CustomerCardPaymentModel.PaymentAmount Change=@( (args) => OnPaymentAmountChange(args)) Class="w-100" />
+                        <ValidationMessage For="@(() => CustomerCardPaymentModel.PaymentAmount)" />
+                    </RadzenColumn>
+
+                    <RadzenColumn Size="6">
+                        <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3">@L["CardBalanceAmount"]</RadzenText>
+                            <RadzenNumeric Disabled Class="w-100" Format="N0" @bind-Value="CustomerCardPaymentModel.CardBalanceAmount" />
+                        <ValidationMessage For="@(() => CustomerCardPaymentModel.CardBalanceAmount)" />
+                    </RadzenColumn>
+
+                    <RadzenColumn Size="6">
+                        <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3">@L["CashierName"]</RadzenText>
+                        <RadzenTextBox Class="w-100" @bind-Value="CustomerCardPaymentModel.CashierName" />
+                        <ValidationMessage For="@(() => CustomerCardPaymentModel.CashierName)" />
+                    </RadzenColumn>
+
+                    <RadzenColumn Size="6">
+                        <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3">@L["Description"]</RadzenText>
+                        <RadzenTextArea Placeholder="Nhập vào đây..." @bind-Value="CustomerCardPaymentModel.Description" Rows="3"  Class="w-100" />
+                        <ValidationMessage For="@(() => CustomerCardPaymentModel.Description)" />
+                    </RadzenColumn> 
+
+                    <RadzenColumn Size="12">
+                        <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3">@L["File"]</RadzenText>
+                        <RZInputFile Icon="upload_file"
+                        Accept=".pdf,.xlsx,.doc,.docx, .rar, .zip, .xlsb, .pptx, .ppt"
+                        Style="display: flex;align-items: center;min-width:123px;max-width: 205px;margin: 0;cursor: pointer;background-color: #dc3545"
+                        Text="@L["UploadFile"]" Event="async (e) => { await OnChangeFileAtEditingModal(e); }">
+                        </RZInputFile>
+
+                        @if (AttachFile != null)
+                        { 
+                            <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3">
+                                @AttachFile.Name
+                            </RadzenText>
+                        }
+                        else if (CustomerCardPaymentModel.Id != null && CustomerCardPaymentModel.Id > 0 && CustomerCardPaymentModel.AttachFiles != null)
+                        {
+                            @foreach (var file in CustomerCardPaymentModel.AttachFiles)
+                            {
+                                <a href="@file.Key" target="_blank">@file.Value</a>
+                            }
+                        }
+                        
+                    </RadzenColumn> 
+                </RadzenRow>
+            </ModalBody>
+            <ModalFooter>
+                <RadzenButton ButtonStyle="ButtonStyle.Light" Icon="cancel" Click="@HideModal" Text="@L["Cancel"]"
+                    Disabled="IsDisable" />
+                <RadzenButton Text="@L["SaveChanges"]" Icon="save" ButtonType="ButtonType.Submit"
+                    Disabled="IsDisable" />
+            </ModalFooter>
+        </EditForm>
+    </ModalContent>
+</Modal>

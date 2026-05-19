@@ -1,0 +1,155 @@
+@using WebClient.Data.Chats.Conversation
+@using WebClient.Data.Chats.Message
+@using Contract.Identity.UserManager
+@using WebClient.Data.Chats.Groups
+@using WebClient.Models.Enums
+@using WebClient.Helper
+@using Microsoft.AspNetCore.Components.Forms
+@inject IJSRuntime JS
+<!-- Start add group Modal -->
+<div class="modal fade" id="addgroup-exampleModal" tabindex="-1" role="dialog"
+    aria-labelledby="addgroup-exampleModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
+        <div class="modal-content modal-header-colored border-0">
+            <div class="modal-header">
+                <h5 class="modal-title text-white fs-16" id="addgroup-exampleModalLabel">Tạo nhóm hội thoại</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close">
+                </button>
+            </div>
+            <div class="modal-body p-4">
+                <form>
+                    <div class="mb-4">
+                        <label for="addgroupname-input" class="form-label">Tên nhóm</label>
+                        <input type="text" class="form-control" id="addgroupname-input"
+                            @bind-value="@NewGroupChat.title"
+                            placeholder="Nhập tên nhóm">
+                    </div>
+                    <div class="mb-4">
+                        <label class="form-label">Thành viên nhóm</label>
+                        <div class="mb-3">
+                            <button class="btn btn-light btn-sm" type="button" data-bs-toggle="collapse"
+                                data-bs-target="#groupmembercollapse" aria-expanded="false"
+                                aria-controls="groupmembercollapse">
+                                Chọn thành viên
+                            </button>
+                        </div>
+
+                        <div class="input-group mb-4">
+                            <input type="text" class="form-control" placeholder="Tìm kiếm" id="searchContactGroupModal"
+                                @bind-value="@SearchQuery"
+                                @bind-value:event="oninput"
+                                @onkeydown="@OnEnterSearchContact"
+                                aria-label="Example text with button"
+                                aria-describedby="contactSearchbtn-addon">
+                            <button class="btn btn-danger" type="button" id="contactSearchbtn-addon"><i
+                                    class='bx bx-search align-middle'></i></button>
+                        </div>
+
+                        <div class="collapse" id="groupmembercollapse">
+                            <div class="card border">
+                                <div class="card-header">
+                                    <h5 class="fs-15 mb-0">Thành viên</h5>
+                                </div>
+                                <div class="card-body py-2 px-0">
+                                    <div data-simplebar style="max-height: 180px;">
+                                        <div>
+                                            <ul class="list-unstyled contact-list">
+                                                @foreach (var user in UsersFiltered)
+                                                {
+                                                    <li>
+                                                        <div class="form-check">
+                                                            <input type="checkbox" class="form-check-input"
+                                                            id="@("memberCheck" + user.Id)" 
+                                                            @onchange="async (e) => await CheckedUsers(e, user)" 
+                                                            checked="@(NewGroupChat.userIds.Contains(user.Id.ToString()))">
+                                                            <label class="form-check-label" for="@("memberCheck" + user.Id)">@user.FullName</label>
+                                                        </div>
+                                                    </li>
+                                                }
+                                            </ul>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer border-top-dashed">
+                <button type="button" id="closeGroupContactModal" class="btn btn-link link-danger m-0" data-bs-dismiss="modal"><i
+                        class="ri-close-line"></i> Đóng</button>
+                <button type="button" class="btn btn-primary m-0" 
+                    disabled="@(NewGroupChat.userIds.Count == 0)"
+                 @onclick="CreateGroupChat">Tạo nhóm</button>
+            </div>
+        </div>
+    </div>
+</div>
+<!-- End add group Modal -->
+
+
+@code {
+    [Parameter]
+    public string UserLoginId { get; set; }
+    [Parameter]
+    public IEnumerable<UserIdentityDto> Users { get; set; } = default!;
+
+    [Parameter]
+    public CreateGroupRequest NewGroupChat { get; set; } = new CreateGroupRequest();
+    [Parameter]
+    public EventCallback OnCreateGroupChat { get; set; }
+
+    private IEnumerable<UserIdentityDto> _previousUsers;
+    public string SearchQuery { get; set; } = string.Empty;
+    public List<UserIdentityDto> UsersFiltered { get; set; } = new List<UserIdentityDto>();
+
+    protected override async Task OnInitializedAsync()
+    {
+        await base.OnInitializedAsync();
+    }
+    protected override async Task OnParametersSetAsync()
+    {
+        bool usersChanged = !Enumerable.SequenceEqual(
+            _previousUsers?.Select(u => u.Id) ?? Enumerable.Empty<Guid>(), 
+            Users?.Select(u => u.Id) ?? Enumerable.Empty<Guid>());
+
+        if (usersChanged)
+        {
+            _previousUsers = Users;
+            UsersFiltered = Users.ToList();
+        }
+    }
+
+    private async Task CheckedUsers(ChangeEventArgs e, UserIdentityDto user)
+    {
+        if((bool)e.Value == true) 
+        {
+            if(!NewGroupChat.userIds.Contains(user.Id.ToString()))
+            {
+                NewGroupChat.userIds.Add(user.Id.ToString());
+            }
+        }
+        else
+        {
+            NewGroupChat.userIds.Remove(user.Id.ToString());
+        }
+    }
+
+    private async Task CreateGroupChat()
+    {
+
+        NewGroupChat.loginUserId = UserLoginId;
+        await OnCreateGroupChat.InvokeAsync();
+        //close modal
+        await JS.InvokeVoidAsync("triggerButtonCloseModalById", "closeGroupContactModal");
+    }
+
+    private async Task OnEnterSearchContact(KeyboardEventArgs e)
+    {
+        if (e.Key != "Enter")
+        {
+            await JS.InvokeVoidAsync("preventEnterKeyDefault", "searchContactGroupModal");
+            UsersFiltered = Users.Where(x => x.FullName.ToLower().Contains(SearchQuery.ToLower())).ToList();
+        }
+    }
+}

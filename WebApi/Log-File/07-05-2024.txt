@@ -1,0 +1,105 @@
+----------------------------------------
+Time:07-05-2024-->16/02
+Error:Object reference not set to an instance of an object.
+   at Application.MyFiles.MyFileService.GetStorageCodeFromConfigCode(String configCode) in /Users/ndai/Documents/Projects/DRCARE_Me-Work/Application/MyFiles/MyFileService.cs:line 131
+   at Application.MyFiles.MyFileService.CreateAsync(CreateUpdateMyFileDto input) in /Users/ndai/Documents/Projects/DRCARE_Me-Work/Application/MyFiles/MyFileService.cs:line 115
+   at WebApi.Controllers.MyFileController.CreateAsync(CreateUpdateMyFileDto input) in /Users/ndai/Documents/Projects/DRCARE_Me-Work/WebApi/Controllers/MyFileController.cs:line 32
+   at lambda_method3040(Closure , Object )
+   at Microsoft.AspNetCore.Mvc.Infrastructure.ActionMethodExecutor.AwaitableObjectResultExecutor.Execute(IActionResultTypeMapper mapper, ObjectMethodExecutor executor, Object controller, Object[] arguments)
+   at Microsoft.AspNetCore.Mvc.Infrastructure.ControllerActionInvoker.<InvokeActionMethodAsync>g__Awaited|12_0(ControllerActionInvoker invoker, ValueTask`1 actionResultValueTask)
+   at Microsoft.AspNetCore.Mvc.Infrastructure.ControllerActionInvoker.<InvokeNextActionFilterAsync>g__Awaited|10_0(ControllerActionInvoker invoker, Task lastTask, State next, Scope scope, Object state, Boolean isCompleted)
+   at Microsoft.AspNetCore.Mvc.Infrastructure.ControllerActionInvoker.Rethrow(ActionExecutedContextSealed context)
+   at Microsoft.AspNetCore.Mvc.Infrastructure.ControllerActionInvoker.Next(State& next, Scope& scope, Object& state, Boolean& isCompleted)
+   at Microsoft.AspNetCore.Mvc.Infrastructure.ControllerActionInvoker.<InvokeInnerFilterAsync>g__Awaited|13_0(ControllerActionInvoker invoker, Task lastTask, State next, Scope scope, Object state, Boolean isCompleted)
+   at Microsoft.AspNetCore.Mvc.Infrastructure.ResourceInvoker.<InvokeFilterPipelineAsync>g__Awaited|20_0(ResourceInvoker invoker, Task lastTask, State next, Scope scope, Object state, Boolean isCompleted)
+   at Microsoft.AspNetCore.Mvc.Infrastructure.ResourceInvoker.<InvokeAsync>g__Awaited|17_0(ResourceInvoker invoker, Task task, IDisposable scope)
+   at Microsoft.AspNetCore.Mvc.Infrastructure.ResourceInvoker.<InvokeAsync>g__Awaited|17_0(ResourceInvoker invoker, Task task, IDisposable scope)
+   at Microsoft.AspNetCore.Routing.EndpointMiddleware.<Invoke>g__AwaitRequestTask|6_0(Endpoint endpoint, Task requestTask, ILogger logger)
+   at WebApi.Middlewares.AppHistoryMiddleware.Invoke(HttpContext context) in /Users/ndai/Documents/Projects/DRCARE_Me-Work/WebApi/Middlewares/AppHistoryMiddleware.cs:line 18
+   at Microsoft.AspNetCore.Authorization.Policy.AuthorizationMiddlewareResultHandler.HandleAsync(RequestDelegate next, HttpContext context, AuthorizationPolicy policy, PolicyAuthorizationResult authorizeResult)
+   at Microsoft.AspNetCore.Authorization.AuthorizationMiddleware.Invoke(HttpContext context)
+   at Microsoft.AspNetCore.Authentication.AuthenticationMiddleware.Invoke(HttpContext context)
+   at WebApi.Middlewares.GlobalErrorHandlingMiddleware.Invoke(HttpContext context) in /Users/ndai/Documents/Projects/DRCARE_Me-Work/WebApi/Middlewares/GlobalErrorHandlingMiddleware.cs:line 29
+----------------------------------------
+----------------------------------------
+Time:07-05-2024-->16/08
+Error:Error mapping types.
+
+Mapping types:
+List`1 -> List`1
+System.Collections.Generic.List`1[[Domain.MyFiles.MyFileWithNavProperties, Domain, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]] -> System.Collections.Generic.List`1[[Contract.MyFiles.MyFileWithNavPropertiesDto, Contract, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]
+   at lambda_method1938(Closure , List`1 , List`1 , ResolutionContext )
+   at Application.MyFiles.MyFileService.GetListWithNavPropertiesAsync(MyFileFilter filter) in /Users/ndai/Documents/Projects/DRCARE_Me-Work/Application/MyFiles/MyFileService.cs:line 66
+   at WebApi.Controllers.MyFileController.GetListWithNavPropertiesAsync(MyFileFilter filter) in /Users/ndai/Documents/Projects/DRCARE_Me-Work/WebApi/Controllers/MyFileController.cs:line 76
+   at lambda_method1869(Closure , Object )
+   at Microsoft.AspNetCore.Mvc.Infrastructure.ActionMethodExecutor.AwaitableObjectResultExecutor.Execute(IActionResultTypeMapper mapper, ObjectMethodExecutor executor, Object controller, Object[] arguments)
+   at Microsoft.AspNetCore.Mvc.Infrastructure.ControllerActionInvoker.<InvokeActionMethodAsync>g__Awaited|12_0(ControllerActionInvoker invoker, ValueTask`1 actionResultValueTask)
+   at Microsoft.AspNetCore.Mvc.Infrastructure.ControllerActionInvoker.<InvokeNextActionFilterAsync>g__Awaited|10_0(ControllerActionInvoker invoker, Task lastTask, State next, Scope scope, Object state, Boolean isCompleted)
+   at Microsoft.AspNetCore.Mvc.Infrastructure.ControllerActionInvoker.Rethrow(ActionExecutedContextSealed context)
+   at Microsoft.AspNetCore.Mvc.Infrastructure.ControllerActionInvoker.Next(State& next, Scope& scope, Object& state, Boolean& isCompleted)
+   at Microsoft.AspNetCore.Mvc.Infrastructure.ControllerActionInvoker.<InvokeInnerFilterAsync>g__Awaited|13_0(ControllerActionInvoker invoker, Task lastTask, State next, Scope scope, Object state, Boolean isCompleted)
+   at Microsoft.AspNetCore.Mvc.Infrastructure.ResourceInvoker.<InvokeFilterPipelineAsync>g__Awaited|20_0(ResourceInvoker invoker, Task lastTask, State next, Scope scope, Object state, Boolean isCompleted)
+   at Microsoft.AspNetCore.Mvc.Infrastructure.ResourceInvoker.<InvokeAsync>g__Awaited|17_0(ResourceInvoker invoker, Task task, IDisposable scope)
+   at Microsoft.AspNetCore.Mvc.Infrastructure.ResourceInvoker.<InvokeAsync>g__Awaited|17_0(ResourceInvoker invoker, Task task, IDisposable scope)
+   at Microsoft.AspNetCore.Routing.EndpointMiddleware.<Invoke>g__AwaitRequestTask|6_0(Endpoint endpoint, Task requestTask, ILogger logger)
+   at WebApi.Middlewares.AppHistoryMiddleware.Invoke(HttpContext context) in /Users/ndai/Documents/Projects/DRCARE_Me-Work/WebApi/Middlewares/AppHistoryMiddleware.cs:line 18
+   at Microsoft.AspNetCore.Authorization.Policy.AuthorizationMiddlewareResultHandler.HandleAsync(RequestDelegate next, HttpContext context, AuthorizationPolicy policy, PolicyAuthorizationResult authorizeResult)
+   at Microsoft.AspNetCore.Authorization.AuthorizationMiddleware.Invoke(HttpContext context)
+   at Microsoft.AspNetCore.Authentication.AuthenticationMiddleware.Invoke(HttpContext context)
+   at WebApi.Middlewares.GlobalErrorHandlingMiddleware.Invoke(HttpContext context) in /Users/ndai/Documents/Projects/DRCARE_Me-Work/WebApi/Middlewares/GlobalErrorHandlingMiddleware.cs:line 29
+----------------------------------------
+----------------------------------------
+Time:07-05-2024-->16/09
+Error:Error mapping types.
+
+Mapping types:
+List`1 -> List`1
+System.Collections.Generic.List`1[[Domain.MyFiles.MyFileWithNavProperties, Domain, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]] -> System.Collections.Generic.List`1[[Contract.MyFiles.MyFileWithNavPropertiesDto, Contract, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]
+   at lambda_method2410(Closure , List`1 , List`1 , ResolutionContext )
+   at Application.MyFiles.MyFileService.GetListWithNavPropertiesAsync(MyFileFilter filter) in /Users/ndai/Documents/Projects/DRCARE_Me-Work/Application/MyFiles/MyFileService.cs:line 66
+   at WebApi.Controllers.MyFileController.GetListWithNavPropertiesAsync(MyFileFilter filter) in /Users/ndai/Documents/Projects/DRCARE_Me-Work/WebApi/Controllers/MyFileController.cs:line 76
+   at lambda_method1869(Closure , Object )
+   at Microsoft.AspNetCore.Mvc.Infrastructure.ActionMethodExecutor.AwaitableObjectResultExecutor.Execute(IActionResultTypeMapper mapper, ObjectMethodExecutor executor, Object controller, Object[] arguments)
+   at Microsoft.AspNetCore.Mvc.Infrastructure.ControllerActionInvoker.<InvokeActionMethodAsync>g__Awaited|12_0(ControllerActionInvoker invoker, ValueTask`1 actionResultValueTask)
+   at Microsoft.AspNetCore.Mvc.Infrastructure.ControllerActionInvoker.<InvokeNextActionFilterAsync>g__Awaited|10_0(ControllerActionInvoker invoker, Task lastTask, State next, Scope scope, Object state, Boolean isCompleted)
+   at Microsoft.AspNetCore.Mvc.Infrastructure.ControllerActionInvoker.Rethrow(ActionExecutedContextSealed context)
+   at Microsoft.AspNetCore.Mvc.Infrastructure.ControllerActionInvoker.Next(State& next, Scope& scope, Object& state, Boolean& isCompleted)
+   at Microsoft.AspNetCore.Mvc.Infrastructure.ControllerActionInvoker.<InvokeInnerFilterAsync>g__Awaited|13_0(ControllerActionInvoker invoker, Task lastTask, State next, Scope scope, Object state, Boolean isCompleted)
+   at Microsoft.AspNetCore.Mvc.Infrastructure.ResourceInvoker.<InvokeFilterPipelineAsync>g__Awaited|20_0(ResourceInvoker invoker, Task lastTask, State next, Scope scope, Object state, Boolean isCompleted)
+   at Microsoft.AspNetCore.Mvc.Infrastructure.ResourceInvoker.<InvokeAsync>g__Awaited|17_0(ResourceInvoker invoker, Task task, IDisposable scope)
+   at Microsoft.AspNetCore.Mvc.Infrastructure.ResourceInvoker.<InvokeAsync>g__Awaited|17_0(ResourceInvoker invoker, Task task, IDisposable scope)
+   at Microsoft.AspNetCore.Routing.EndpointMiddleware.<Invoke>g__AwaitRequestTask|6_0(Endpoint endpoint, Task requestTask, ILogger logger)
+   at WebApi.Middlewares.AppHistoryMiddleware.Invoke(HttpContext context) in /Users/ndai/Documents/Projects/DRCARE_Me-Work/WebApi/Middlewares/AppHistoryMiddleware.cs:line 18
+   at Microsoft.AspNetCore.Authorization.Policy.AuthorizationMiddlewareResultHandler.HandleAsync(RequestDelegate next, HttpContext context, AuthorizationPolicy policy, PolicyAuthorizationResult authorizeResult)
+   at Microsoft.AspNetCore.Authorization.AuthorizationMiddleware.Invoke(HttpContext context)
+   at Microsoft.AspNetCore.Authentication.AuthenticationMiddleware.Invoke(HttpContext context)
+   at WebApi.Middlewares.GlobalErrorHandlingMiddleware.Invoke(HttpContext context) in /Users/ndai/Documents/Projects/DRCARE_Me-Work/WebApi/Middlewares/GlobalErrorHandlingMiddleware.cs:line 29
+----------------------------------------
+----------------------------------------
+Time:07-05-2024-->16/13
+Error:Error mapping types.
+
+Mapping types:
+List`1 -> List`1
+System.Collections.Generic.List`1[[Domain.MyFiles.MyFileWithNavProperties, Domain, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]] -> System.Collections.Generic.List`1[[Contract.MyFiles.MyFileWithNavPropertiesDto, Contract, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]
+   at lambda_method2424(Closure , List`1 , List`1 , ResolutionContext )
+   at Application.MyFiles.MyFileService.GetListWithNavPropertiesAsync(MyFileFilter filter) in /Users/ndai/Documents/Projects/DRCARE_Me-Work/Application/MyFiles/MyFileService.cs:line 66
+   at WebApi.Controllers.MyFileController.GetListWithNavPropertiesAsync(MyFileFilter filter) in /Users/ndai/Documents/Projects/DRCARE_Me-Work/WebApi/Controllers/MyFileController.cs:line 76
+   at lambda_method1869(Closure , Object )
+   at Microsoft.AspNetCore.Mvc.Infrastructure.ActionMethodExecutor.AwaitableObjectResultExecutor.Execute(IActionResultTypeMapper mapper, ObjectMethodExecutor executor, Object controller, Object[] arguments)
+   at Microsoft.AspNetCore.Mvc.Infrastructure.ControllerActionInvoker.<InvokeActionMethodAsync>g__Awaited|12_0(ControllerActionInvoker invoker, ValueTask`1 actionResultValueTask)
+   at Microsoft.AspNetCore.Mvc.Infrastructure.ControllerActionInvoker.<InvokeNextActionFilterAsync>g__Awaited|10_0(ControllerActionInvoker invoker, Task lastTask, State next, Scope scope, Object state, Boolean isCompleted)
+   at Microsoft.AspNetCore.Mvc.Infrastructure.ControllerActionInvoker.Rethrow(ActionExecutedContextSealed context)
+   at Microsoft.AspNetCore.Mvc.Infrastructure.ControllerActionInvoker.Next(State& next, Scope& scope, Object& state, Boolean& isCompleted)
+   at Microsoft.AspNetCore.Mvc.Infrastructure.ControllerActionInvoker.InvokeInnerFilterAsync()
+--- End of stack trace from previous location ---
+   at Microsoft.AspNetCore.Mvc.Infrastructure.ResourceInvoker.<InvokeFilterPipelineAsync>g__Awaited|20_0(ResourceInvoker invoker, Task lastTask, State next, Scope scope, Object state, Boolean isCompleted)
+   at Microsoft.AspNetCore.Mvc.Infrastructure.ResourceInvoker.<InvokeAsync>g__Awaited|17_0(ResourceInvoker invoker, Task task, IDisposable scope)
+   at Microsoft.AspNetCore.Mvc.Infrastructure.ResourceInvoker.<InvokeAsync>g__Awaited|17_0(ResourceInvoker invoker, Task task, IDisposable scope)
+   at Microsoft.AspNetCore.Routing.EndpointMiddleware.<Invoke>g__AwaitRequestTask|6_0(Endpoint endpoint, Task requestTask, ILogger logger)
+   at WebApi.Middlewares.AppHistoryMiddleware.Invoke(HttpContext context) in /Users/ndai/Documents/Projects/DRCARE_Me-Work/WebApi/Middlewares/AppHistoryMiddleware.cs:line 18
+   at Microsoft.AspNetCore.Authorization.Policy.AuthorizationMiddlewareResultHandler.HandleAsync(RequestDelegate next, HttpContext context, AuthorizationPolicy policy, PolicyAuthorizationResult authorizeResult)
+   at Microsoft.AspNetCore.Authorization.AuthorizationMiddleware.Invoke(HttpContext context)
+   at Microsoft.AspNetCore.Authentication.AuthenticationMiddleware.Invoke(HttpContext context)
+   at WebApi.Middlewares.GlobalErrorHandlingMiddleware.Invoke(HttpContext context) in /Users/ndai/Documents/Projects/DRCARE_Me-Work/WebApi/Middlewares/GlobalErrorHandlingMiddleware.cs:line 29
+----------------------------------------

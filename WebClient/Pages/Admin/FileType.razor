@@ -1,0 +1,176 @@
+﻿@page "/file-types"
+@attribute [Authorize(Roles = "ADMIN,DOCUMENTMANAGER")]
+@using ButtonType = Radzen.ButtonType
+@inject DocumentTypeService _documentTypeService;
+@inherits BaseBlazorPage
+@using Variant = Radzen.Variant
+@using Contract.DocumentTypes
+@using WebClient.Service.DocumentTypes
+
+@inject IJSRuntime JS
+@code {
+    private async Task NavigateBack()
+    {
+        await JS.InvokeVoidAsync("history.back"); // Điều hướng quay lại trang trước
+    }
+
+}
+<RadzenRow>
+    <RadzenColumn class="mn-home-breadcrumb rz-col-12">
+        <RadzenColumn Class="rz-col-6">
+            <RadzenBreadCrumb>
+                <RadzenBreadCrumbItem Path="/" Icon="home" Style="font-size: 20px" />
+                <RadzenBreadCrumbItem Text="@HeaderTitle" Style="font-weight: 300" />
+            </RadzenBreadCrumb>
+        </RadzenColumn>
+        <RadzenColumn Class="rz-col-6" Style="display:flex;align-items: center; gap:5px">
+            <RadzenButton class="rz-border-radius-1" Click="@(() => NavigateBack())" Icon="arrow_back" Text="Quay lại" ButtonStyle="ButtonStyle.Danger" />
+            <RadzenButton class="rz-border-radius-1" Text="@L["Create"]" Icon="post_add" Click="@ShowNewModal" />
+        </RadzenColumn>
+    </RadzenColumn>
+</RadzenRow>
+
+
+
+
+<RadzenCard class="rz-border-radius-2">
+    <RadzenTree Data=@HierarchicalTypes Style="width:100%">
+        <RadzenTreeLevel TextProperty="Name" ChildrenProperty="ChildTypes"
+                         HasChildren=@(e => (e as DocumentTypeDto).ChildTypes.Any())
+                         Expanded="@(value => true)">
+            <Template >
+                <div style="display: flex;width:100%;justify-content: space-between;align-items: center">
+                    <div style="display: flex">
+                        <RadzenIcon Icon="dns" />
+                        <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3" Style="margin-bottom: 0">@context.Text</RadzenText>
+                    </div>
+
+                    <div>
+                        <RadzenButton Icon="edit" Click="async () => { await ShowEditingModal(context.Value); }" ButtonStyle="ButtonStyle.Light" Variant="Variant.Flat" Size="ButtonSize.Medium">
+                        </RadzenButton>
+                        <RadzenButton Click="async () => { await ShowConfirmMessage(context.Value); }" ButtonStyle="ButtonStyle.Danger" Icon="delete" Variant="Variant.Flat" Shade="Shade.Lighter" Size="ButtonSize.Medium" Class="my-1 ms-1">
+                        </RadzenButton>
+                    </div>
+                </div>
+
+            </Template>
+        </RadzenTreeLevel>
+    </RadzenTree>
+</RadzenCard>
+
+
+<Modal @ref="CreateModal">
+    <ModalContent Size="ModalSize.Large" Centered="true">
+        <ModalHeader>
+            <ModalTitle>File Type</ModalTitle>
+        </ModalHeader>
+        <EditForm Model="NewDocumentType" OnValidSubmit="async () => { await CreateFileType(); }">
+
+
+            <ModalBody>
+
+                <RadzenTabs RenderMode="TabRenderMode.Client">
+                    <Tabs>
+                        <RadzenTabsItem Text="@L["FileType.Information"]">
+                            <DataAnnotationsValidator/>
+                            <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3">@L["Name"]</RadzenText>
+                            <RadzenTextBox Class="w-100" @bind-Value="NewDocumentType.Name"/>
+                            <ValidationMessage For="@(() => NewDocumentType.Name)"/>
+
+                            <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3">@L["Code"]</RadzenText>
+                            <RadzenTextBox Class="w-100" @bind-Value="NewDocumentType.Code"/>
+                            <ValidationMessage For="@(() => NewDocumentType.Code)"/>
+
+                            <RZBR></RZBR>
+                           <RZBR></RZBR>
+                            <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3">@L["ODX"]</RadzenText>
+                            <RadzenNumeric Class="w-100" @bind-Value="NewDocumentType.ODX"/>
+                            <ValidationMessage For="@(() => NewDocumentType.ODX)"/>
+                        </RadzenTabsItem>
+
+                        <RadzenTabsItem Text="@L["FileType"]">
+                            <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3">Parent File Type</RadzenText>
+                            <RadzenTree Data=@HierarchicalTypes Style="width:100%" Change="OnChangeNewFileType">
+                                <RadzenTreeLevel TextProperty="Name" ChildrenProperty="ChildTypes"
+                                                 Expanded="(value) => true"
+                                                 HasChildren=@(e => (e as DocumentTypeDto).ChildTypes.Any())>
+                                    <Template Context="data">
+                                        <div style="display: flex;width:100%;justify-content: space-between;align-items: center">
+                                            <div style="display: flex">
+                                                <RadzenIcon Icon="dns" />
+                                                <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3" Style="margin-bottom: 0">@data.Text</RadzenText>
+                                            </div>
+                                        </div>
+
+                                    </Template>
+                                </RadzenTreeLevel>
+                            </RadzenTree>
+
+                        </RadzenTabsItem>
+                    </Tabs>
+                </RadzenTabs>
+
+
+            </ModalBody>
+            <ModalFooter>
+                <RadzenButton ButtonStyle="ButtonStyle.Light" Icon="cancel" Click="@HideNewModal" Text="Cancel" Disabled="IsDisable"/>
+                <RadzenButton Text="Save Changes" Icon="save" ButtonType="ButtonType.Submit" Disabled="IsDisable"/>
+            </ModalFooter>
+        </EditForm>
+    </ModalContent>
+</Modal>
+
+<Modal @ref="EditingModal">
+    <ModalContent Size="ModalSize.Large" Centered="true">
+        <ModalHeader>
+            <ModalTitle>@L["FileType"]</ModalTitle>
+        </ModalHeader>
+        <EditForm Model="EditingDocumentType" OnValidSubmit="async () => { await UpdateFileType(); }">
+
+            <ModalBody>
+
+                <RadzenTabs RenderMode="TabRenderMode.Client">
+                    <Tabs>
+                        <RadzenTabsItem Text="@L["FileType.Information"]">
+                            <DataAnnotationsValidator/>
+                            <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3">@L["Name"]</RadzenText>
+                            <RadzenTextBox Class="w-100" @bind-Value="EditingDocumentType.Name"/>
+                            <ValidationMessage For="@(() => EditingDocumentType.Name)"/>
+
+                            <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3">@L["Code"]</RadzenText>
+                            <RadzenTextBox Class="w-100" @bind-Value="EditingDocumentType.Code"/>
+                            <ValidationMessage For="@(() => EditingDocumentType.Code)"/>
+                            <RZBR></RZBR>
+                            <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3">@L["ODX"]</RadzenText>
+                            <RadzenNumeric Class="w-100" @bind-Value="EditingDocumentType.ODX"/>
+                            <ValidationMessage For="@(() => EditingDocumentType.ODX)"/>
+
+                        </RadzenTabsItem>
+                        <RadzenTabsItem Text="@L["FileType"]">
+                            <RadzenTree Data=@HierarchicalTypes Style="width:100%" Change="OnChangeUpdateFileType">
+                                <RadzenTreeLevel TextProperty="Name" ChildrenProperty="ChildTypes"
+                                                 HasChildren=@(e => (e as DocumentTypeDto).ChildTypes.Any())
+                                                 Selected="(value) => (value as DocumentTypeDto).Id == EditingFileTypeId"
+                                                 Expanded="(value) => true">
+                                    <Template Context="data">
+                                        <div style="display: flex;width:100%;justify-content: space-between;align-items: center">
+                                            <div style="display: flex">
+                                                <RadzenIcon Icon="dns" />
+                                                <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3" Style="margin-bottom: 0">@data.Text</RadzenText>
+                                            </div>
+                                        </div>
+
+                                    </Template>
+                                </RadzenTreeLevel>
+                            </RadzenTree>
+                        </RadzenTabsItem>
+                    </Tabs>
+                </RadzenTabs>
+            </ModalBody>
+            <ModalFooter>
+                <RadzenButton ButtonStyle="ButtonStyle.Light" Icon="cancel" Click="@HideEditModal" Text="@L["Cancel"]" Disabled="IsDisable"/>
+                <RadzenButton Text="@L["SaveChanges"]" Icon="save" ButtonType="ButtonType.Submit" Disabled="IsDisable"/>
+            </ModalFooter>
+        </EditForm>
+    </ModalContent>
+</Modal>

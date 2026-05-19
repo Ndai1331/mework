@@ -1,0 +1,643 @@
+﻿@page "/document-file/{FileUrl?}"
+@attribute [Authorize(Roles = "ADMIN,DOCUMENTMANAGER")]
+@using ButtonType = Radzen.ButtonType
+@inherits BaseBlazorPage
+@using Core.Const
+@using Microsoft.AspNetCore.Components
+@using WebClient.Service.DocumentFiles
+@using Contract.DocumentFiles;
+@using Contract.FileFolders
+@using WebClient.Service.Departments
+@using WebClient.Service.FileFolders
+@using WebClient.Service.IssuingAgencys
+@using WebClient.Service.Upload
+@using Variant = Radzen.Variant
+@using DialogOptions = Radzen.DialogOptions
+@using DialogService = Radzen.DialogService
+@using Contract.Departments
+@using Contract.Identity.UserManager
+@using Core.Enum
+@using WebClient.Service.DocumentTypes
+@using WebClient.Service.JS
+@using WebClient.Service.SendingFiles
+@using WebClient.Service.TaskComments
+@using WebClient.Service.Users
+@using WebClient.Setting
+@using Color = System.Drawing.Color
+@inject DocumentFileService _documentFileService;
+@inject FileFolderService _fileFolderService;
+@inject IssuingAgencyService _issuingAgencyService;
+@inject DocumentTypeService _documentTypeService;
+@inject UploadService _uploadService;
+@inject IJSRuntime JS
+@inject NavigationManager _navigationManager;
+@inject DialogService DialogService
+@inject DepartmentService _departmentService;
+@inject UserManagerService _userManagerService;
+@inject SendingFileService _sendingFileService;
+@inject DownloadFileService _downloadFileService;
+@inject CommentService _commentService;
+
+@code {
+    [Parameter]
+    public string? FileUrl { get; set; } = default;
+
+    private async Task NavigateBack()
+    {
+        await JS.InvokeVoidAsync("history.back"); // Điều hướng quay lại trang trước
+    }
+}
+
+@if (IsLoading)
+{
+    <MudProgressLinear Color="MudBlazor.Color.Primary" Indeterminate="true" Class="my-7" />
+}
+else
+{
+    <RadzenRow>
+        <RadzenColumn class="mn-home-breadcrumb rz-col-12">
+            <RadzenColumn Class="rz-col-6">
+                <RadzenBreadCrumb>
+                    <RadzenBreadCrumbItem Path="/" Icon="home" Style="font-size: 20px" />
+                    <RadzenBreadCrumbItem Text="@HeaderTitle" Style="font-weight: 300" />
+                </RadzenBreadCrumb>
+            </RadzenColumn>
+            <RadzenColumn Class="rz-col-6" Style="display:flex;align-items: center; gap:5px">
+
+                <RadzenButton class="rz-border-radius-1" Click="@(() => NavigateBack())" Icon="arrow_back" Text="Quay lại" ButtonStyle="ButtonStyle.Danger" />
+                <RadzenButton class="rz-border-radius-1" Text="@L["Export"]" ButtonStyle="ButtonStyle.Success" Click="@ExportData" Icon="download" />
+                <RadzenButton class="rz-border-radius-1" Text="@L["Create"]" Click="@ShowNewModal" Icon="post_add" />
+            </RadzenColumn>
+        </RadzenColumn>
+    </RadzenRow>
+    <RadzenCard class="rz-border-radius-2">
+        <Blazorise.Row Style="display:flex;align-items: center">
+            <Blazorise.Column ColumnSize="ColumnSize.Is2" Style="display:flex;align-items: center">
+                <RadzenIcon Icon="calendar_today" Style="margin-right: 7px;font-size: 28px;color: deeppink" />
+                <DateRangePicker @bind-StartDate="Timeline.StartDay"
+                                 @bind-EndDate="Timeline.EndDay" Ranges="DateRanges" DateFormat="@DateFormatType.DateFormat" OnClosed="OnChangedDate" class="form-control form-control-md" placeholder="Select Date...">
+                </DateRangePicker>
+            </Blazorise.Column>
+            <Blazorise.Column ColumnSize="ColumnSize.Is2" Style="display:flex;align-items: center">
+                <RadzenDropDown AllowClear="true" AllowFiltering="true" FilterCaseSensitivity="FilterCaseSensitivity.CaseInsensitive"
+                                @bind-Value=@Filter.IssuingAgencyId Multiple="false"
+                                Change="OnChangeSelectedAgency"
+                                TextProperty="Name"
+                                ValueProperty="Id"
+                                Placeholder="@L["SelectAgency"]"
+                                Data=@HierarchicalIssuingAgencies
+                                Class="w-100" />
+            </Blazorise.Column>
+            <Blazorise.Column ColumnSize="ColumnSize.Is2" Style="display:flex;align-items: center">
+                <RadzenDropDown AllowClear="true" AllowFiltering="true" FilterCaseSensitivity="FilterCaseSensitivity.CaseInsensitive"
+                                @bind-Value=@Filter.FileTypeId Multiple="false"
+                                TextProperty="Name"
+                                Change="OnChangeSelectedType"
+                                ValueProperty="Id"
+                                Placeholder="@L["SelectType"]"
+                                Data=@FileTypes
+                                Class="w-100" />
+            </Blazorise.Column>
+            <Blazorise.Column ColumnSize="ColumnSize.Is6" Style="display:flex;align-items: center">
+                <div class="search-input">
+                    <RadzenTextBox Trim="true" Placeholder="Search..." @onkeyup="async (ars) => await OnEnterKeyPressed(ars)" @bind-Value="Filter.Text" class="w-100" Style="border: none;outline: none" />
+                </div>
+                <RadzenButton Click="@GetDocumentFiles" Icon="search" Style="border-radius: 0" />
+            </Blazorise.Column>
+        </Blazorise.Row>
+        <RZBR></RZBR>
+        <Blazorise.Row>
+            <Blazorise.Column ColumnSize="ColumnSize.Is2">
+                <RadzenTree Data=@FolderTree Change="async (e) => { await OnChangeSelectedFolder(e); }" Style="width:100%">
+                    <RadzenTreeLevel TextProperty="Name" ChildrenProperty="ChildFolders"
+                                     HasChildren=@(e => (e as FileFolderDto).ChildFolders.Any())
+                                     Expanded="@(value => true)">
+                        <Template>
+                            <div style="display: flex;width:100%;justify-content: space-between;align-items: center">
+                                <div style="display: flex">
+                                    <RadzenIcon Icon="folder" />
+                                    <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3" Style="margin-bottom: 0">@context.Text</RadzenText>
+                                </div>
+                            </div>
+
+                        </Template>
+                    </RadzenTreeLevel>
+                </RadzenTree>
+
+            </Blazorise.Column>
+            <Blazorise.Column ColumnSize="ColumnSize.Is10">
+                <RadzenDataGrid AllowFiltering="true" AllowColumnResize="true" AllowAlternatingBlazorise.Rows="false" AllowSorting="true" PageSize="20" AllowPaging="true" PagerHorizontalAlign="HorizontalAlign.Left" ShowPagingSummary="true"
+                                Data="@DocumentFileWithNavProperties" TItem="DocumentFileWithNavPropertiesDto" ColumnWidth="350px"
+                                AllowColumnPicking="true"
+                                PageSizeOptions="PageSizeOptions"
+                                IsLoading="IsLoading"
+                                Style="width: 100%">
+                    <Columns>
+                        <RadzenDataGridColumn TItem="DocumentFileWithNavPropertiesDto" Property="File.Name" Title="Action" TextAlign="TextAlign.Center" Filterable="false" Width="225px">
+                            <Template Context="data">
+
+                                <RadzenButton ButtonStyle="ButtonStyle.Primary" Icon="send" Click="async () => { await ShowSendingFile(data.File); }" Variant="Variant.Flat" Shade="Shade.Lighter" Size="ButtonSize.Medium" Class="my-1 ms-1">
+                                </RadzenButton>
+                                <RadzenButton ButtonStyle="ButtonStyle.Success" Icon="edit_note" Click="() => { GotoSignDocumentFile(data.File); }" Variant="Variant.Flat" Shade="Shade.Default" Size="ButtonSize.Medium" Class="my-1 ms-1">
+                                </RadzenButton>
+                                <RadzenButton ButtonStyle="ButtonStyle.Light" Icon="remove_red_eye" Click="() => { GotoViewDocumentFile(data.File); }" Variant="Variant.Flat" Shade="Shade.Default" Size="ButtonSize.Medium" Class="my-1 ms-1">
+                                </RadzenButton>
+
+                                <RadzenButton Icon="edit" Click="async () => { await ShowEditingModal(data.File); }" ButtonStyle="ButtonStyle.Light" Variant="Variant.Flat" Size="ButtonSize.Medium">
+                                </RadzenButton>
+                                <RadzenButton ButtonStyle="ButtonStyle.Danger" Click="() => { ShowDeletionModal(data.File.Id); }" Icon="delete" Variant="Variant.Flat" Shade="Shade.Lighter" Size="ButtonSize.Medium" Class="my-1 ms-1">
+                                </RadzenButton>
+                            </Template>
+                        </RadzenDataGridColumn>
+                        <RadzenDataGridColumn TItem="DocumentFileWithNavPropertiesDto" Property="File.Name" TextAlign="TextAlign.Center" Title="@L["DocumentFile.SentFile"]" Width="120px">
+                            <Template Context="data">
+                                @if (@data.IsSentFile)
+                                {
+                                    <RadzenBadge IsPill="true" BadgeStyle="BadgeStyle.Success" Text="Đã gửi" />
+                                }
+                                else
+                                {
+                                    <RadzenBadge IsPill="true" BadgeStyle="BadgeStyle.Danger" Text="Chưa gửi" />
+                                }
+                            </Template>
+                        </RadzenDataGridColumn>
+                        <RadzenDataGridColumn TItem="DocumentFileWithNavPropertiesDto" Property="File.Name" TextAlign="TextAlign.Left" Title="@L["Name"]" Width="350px">
+                            <Template Context="data">
+                                <p style="cursor: pointer" @onclick="() => {GotoViewDocumentFile((data.File)); }">@data.File.Name</p>
+                            </Template>
+
+                        </RadzenDataGridColumn>
+                        <RadzenDataGridColumn TItem="DocumentFileWithNavPropertiesDto" Property="File.PublicationDate" TextAlign="TextAlign.Center" Title="@L["DocumentFile.PublicationDate"]" Width="160px">
+                            <Template Context="data">
+                                @($"{data.File.PublicationDate:dd/MM/yyyy}")
+                            </Template>
+                        </RadzenDataGridColumn>
+                        <RadzenDataGridColumn TItem="DocumentFileWithNavPropertiesDto" Property="File.Code" TextAlign="TextAlign.Center" Title="@L["Code"]" Width="160px" />
+                        <RadzenDataGridColumn TItem="DocumentFileWithNavPropertiesDto" Property="File.StorageCode" TextAlign="TextAlign.Center" Title="@L["DocumentFile.StorageCode"]" Width="160px" />
+                        <RadzenDataGridColumn TItem="DocumentFileWithNavPropertiesDto" Property="IssuingAgency.Name" TextAlign="TextAlign.Center" Title="@L["DocumentFile.IssuingAgency"]" Width="160px" />
+                        <RadzenDataGridColumn TItem="DocumentFileWithNavPropertiesDto" Property="DocumentType.Name" TextAlign="TextAlign.Center" Title="@L["Type"]" Width="160px" />
+                        <RadzenDataGridColumn TItem="DocumentFileWithNavPropertiesDto" Property="File.CreationDate" TextAlign="TextAlign.Center" Title="@L["DocumentFile.CreationDate"]" Width="160px">
+                            <Template Context="data">
+                                @($"{data.File.CreationDate:dd/MM/yyyy}")
+                            </Template>
+                        </RadzenDataGridColumn>
+
+                    </Columns>
+                </RadzenDataGrid>
+            </Blazorise.Column>
+        </Blazorise.Row>
+    </RadzenCard>
+}
+
+<Modal @ref="CreateModal">
+    <ModalContent Size="ModalSize.ExtraLarge" Centered="true">
+        <ModalHeader>
+            <ModalTitle>@L["DocumentFile"]</ModalTitle>
+        </ModalHeader>
+        <EditForm Model="NewDocumentFile" OnValidSubmit="async () => { await CreateDocumentFile(); }">
+            <ModalBody>
+                <Blazorise.Row>
+                    <DataAnnotationsValidator />
+                    <Blazorise.Column ColumnSize="ColumnSize.Is6.OnDesktop">
+                        <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3">@L["Name"]</RadzenText>
+                        <RadzenTextBox Class="w-100" @bind-Value="NewDocumentFile.Name" />
+                        <ValidationMessage For="@(() => NewDocumentFile.Name)" />
+                        <Blazorise.Row>
+                            <Blazorise.Column ColumnSize="ColumnSize.Is6.OnDesktop">
+                                <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3">@L["Code"]</RadzenText>
+                                <RadzenTextBox Class="w-100" @bind-Value="NewDocumentFile.Code" />
+                                <ValidationMessage For="@(() => NewDocumentFile.Code)" />
+                            </Blazorise.Column>
+                            <Blazorise.Column ColumnSize="ColumnSize.Is6.OnDesktop">
+                                <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3">@L["StorageCode"]</RadzenText>
+                                <RadzenTextBox Class="w-100" @bind-Value="NewDocumentFile.StorageCode" />
+                                <ValidationMessage For="@(() => NewDocumentFile.StorageCode)" />
+                            </Blazorise.Column>
+                        </Blazorise.Row>
+
+
+                        <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3">@L["Type"]</RadzenText>
+                        <RadzenDropDown AllowClear="true" AllowFiltering="true" FilterCaseSensitivity="FilterCaseSensitivity.CaseInsensitive"
+                                        @bind-Value=@NewDocumentFile.DocumentTypeId Multiple="false"
+                                        TextProperty="Name"
+                                        ValueProperty="Id"
+                                        Placeholder="Select..."
+                                        Data=@FileTypes
+                                        Class="w-100" />
+                        <ValidationMessage For="@(() => NewDocumentFile.DocumentTypeId)" />
+
+                        <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3">@L["DocumentFile.IssuingAgency"]</RadzenText>
+
+                        <RadzenDropDown AllowClear="true" AllowFiltering="true" FilterCaseSensitivity="FilterCaseSensitivity.CaseInsensitive"
+                                        @bind-Value=@NewDocumentFile.IssuingAgencyId Multiple="false"
+                                        TextProperty="Name"
+                                        ValueProperty="Id"
+                                        Placeholder="Select..."
+                                        Data=@HierarchicalIssuingAgencies
+                                        Class="w-100" />
+                        <ValidationMessage For="@(() => NewDocumentFile.IssuingAgencyId)" />
+
+                        <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3">@L["Folders"]</RadzenText>
+
+                        <RadzenDropDown AllowClear="true" AllowFiltering="true" FilterCaseSensitivity="FilterCaseSensitivity.CaseInsensitive"
+                                        @bind-Value=@NewDocumentFile.DocumentFolderId Multiple="false"
+                                        TextProperty="Name"
+                                        ValueProperty="Id"
+                                        Placeholder="Select..."
+                                        Data=@HierarchicalFileFolders
+                                        Name="@nameof(NewDocumentFile.DocumentFolderId)"
+                                        Class="w-100" />
+
+                        <ValidationMessage For="@(() => NewDocumentFile.DocumentFolderId)" />
+
+
+                        <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3">@L["UploadFile"]</RadzenText>
+                    </Blazorise.Column>
+                    <Blazorise.Column ColumnSize="ColumnSize.Is6.OnDesktop">
+                        <RadzenRow Gap="5px">
+                            <RadzenColumn Size="6">
+                                <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3">@L["DocumentFile.PublicationDate"]</RadzenText>
+                                <RadzenDatePicker @bind-Value=@NewDocumentFile.PublicationDate DateFormat="dd/MM/yyyy" Class="w-100" />
+                                <ValidationMessage For="@(() => NewDocumentFile.PublicationDate)" />
+                            </RadzenColumn>
+                            <RadzenColumn Size="6">
+                                <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3">@L["DocumentFile.CreationDate"]</RadzenText>
+                                <RadzenDatePicker Class="w-100" DateFormat="dd/MM/yyyy" @bind-Value="NewDocumentFile.CreationDate" />
+                                <ValidationMessage For="@(() => NewDocumentFile.CreationDate)" />
+                            </RadzenColumn>
+                        </RadzenRow>
+                        <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3">@L["DocumentFile.AllowPrintAndDownload"]</RadzenText>
+                        <RadzenSwitch @bind-Value="NewDocumentFile.AllowDownloadAndPrint" />
+                        <ValidationMessage For="@(() => NewDocumentFile.AllowDownloadAndPrint)" />
+
+                        <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3">@L["Node"]</RadzenText>
+                        <RadzenTextArea Class="w-100" Placeholder="Nhập vào đây..." @bind-Value="NewDocumentFile.Note" Rows="8" Cols="30" />
+                        <ValidationMessage For="@(() => NewDocumentFile.Note)" />
+                    </Blazorise.Column>
+                </Blazorise.Row>
+                <Blazorise.Row JustifyContent="Radzen.JustifyContent.Center" AlignItems="Radzen.AlignItems.Center" Style="text-align:right">
+                    <Blazorise.Column ColumnSize="ColumnSize.Is6.OnDesktop" JustifyContent="Radzen.JustifyContent.Center" Style="text-align:right;display:flex;align-items: center; gap:5px">
+                        <RZInputFile Icon="upload_file"
+                                     Accept=".pdf,.xlsx,.doc,.docx, .rar, .zip, .xlsb, .pptx, .ppt"
+                                     Style="display: flex;align-items: center;min-width:123px;max-width: 205px;margin: 0;cursor: pointer;background-color: #dc3545"
+                                     Text="@L["UploadFile"]" Event="async (e) => { await OnChangeFileAtNewModal(e); }">
+                        </RZInputFile>
+                        <output id="output"></output>
+                    </Blazorise.Column>
+                    <Blazorise.Column ColumnSize="ColumnSize.Is6.OnDesktop" Style="text-align:right; gap:5px">
+                        <RadzenButton ButtonStyle="ButtonStyle.Light" Icon="cancel" Click="@HideNewModal" Text="@L["Cancel"]" Disabled="IsDisable" />
+                        <RadzenButton Text="@L["SaveChanges"]" Icon="save" ButtonType="ButtonType.Submit" Disabled="IsDisable" />
+
+                    </Blazorise.Column>
+                </Blazorise.Row>
+                <RZBR></RZBR>
+                <Blazorise.Row>
+                    <Blazorise.Column ColumnSize="ColumnSize.Is12.OnDesktop">
+                        @if (!string.IsNullOrEmpty(NewDocumentFile.URL))
+                        {
+                            <iframe id="bv-199" src="@NewDocumentFile.URL#toolbar=1" type="application/pdf" style="width: 100%;height: 80vh;">
+                            </iframe>
+                        }
+                    </Blazorise.Column>
+                </Blazorise.Row>
+
+
+            </ModalBody>
+
+        </EditForm>
+    </ModalContent>
+</Modal>
+
+<Modal @ref="EditingModal">
+    <ModalContent Size="ModalSize.ExtraLarge" Centered="true">
+        <ModalHeader>
+            <ModalTitle>@L["DocumentFile"]</ModalTitle>
+        </ModalHeader>
+        <EditForm Model="EditingDocumentFile" OnValidSubmit="async () => { await UpdateDocumentFile(); }">
+            <ModalBody>
+                <DataAnnotationsValidator />
+                <Blazorise.Row>
+                    <Blazorise.Column ColumnSize="ColumnSize.Is6.OnDesktop">
+                        <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3">@L["Name"]</RadzenText>
+                        <RadzenTextBox Class="w-100" @bind-Value="EditingDocumentFile.Name" />
+                        <ValidationMessage For="@(() => EditingDocumentFile.Name)" />
+
+
+                        <Blazorise.Row>
+                            <Blazorise.Column ColumnSize="ColumnSize.Is6.OnDesktop">
+                                <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3">@L["Code"]</RadzenText>
+                                <RadzenTextBox Class="w-100" @bind-Value="EditingDocumentFile.Code" />
+                                <ValidationMessage For="@(() => EditingDocumentFile.Code)" />
+                            </Blazorise.Column>
+                            <Blazorise.Column ColumnSize="ColumnSize.Is6.OnDesktop">
+                                <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3">@L["StorageCode"]</RadzenText>
+                                <RadzenTextBox Class="w-100" @bind-Value="EditingDocumentFile.StorageCode" />
+                                <ValidationMessage For="@(() => EditingDocumentFile.StorageCode)" />
+                            </Blazorise.Column>
+                        </Blazorise.Row>
+                        <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3">@L["Type"]</RadzenText>
+                        <RadzenDropDown AllowClear="true" AllowFiltering="true" FilterCaseSensitivity="FilterCaseSensitivity.CaseInsensitive"
+                                        @bind-Value=@EditingDocumentFile.DocumentTypeId Multiple="false"
+                                        TextProperty="Name"
+                                        ValueProperty="Id"
+                                        Placeholder="Select..."
+                                        Data=@FileTypes
+                                        Class="w-100" />
+                        <ValidationMessage For="@(() => EditingDocumentFile.DocumentFolderId)" />
+
+                        <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3">@L["DocumentFile.IssuingAgency"]</RadzenText>
+
+                        <RadzenDropDown AllowClear="true" AllowFiltering="true" FilterCaseSensitivity="FilterCaseSensitivity.CaseInsensitive"
+                                        @bind-Value=@EditingDocumentFile.IssuingAgencyId Multiple="false"
+                                        TextProperty="Name"
+                                        ValueProperty="Id"
+                                        Placeholder="Select..."
+                                        Data=@HierarchicalIssuingAgencies
+                                        Class="w-100" />
+                        <ValidationMessage For="@(() => EditingDocumentFile.IssuingAgencyId)" />
+
+                        <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3">@L["Folders"]</RadzenText>
+
+                        <RadzenDropDown AllowClear="true" AllowFiltering="true" FilterCaseSensitivity="FilterCaseSensitivity.CaseInsensitive"
+                                        @bind-Value=@EditingDocumentFile.DocumentFolderId Multiple="false"
+                                        TextProperty="Name"
+                                        ValueProperty="Id"
+                                        Placeholder="Select..."
+                                        Data=@HierarchicalFileFolders
+                                        Class="w-100" />
+
+                        <ValidationMessage For="@(() => EditingDocumentFile.DocumentFolderId)" />
+
+
+                    </Blazorise.Column>
+
+                    <Blazorise.Column ColumnSize="ColumnSize.Is6.OnDesktop">
+
+                        <RadzenRow Gap="5px">
+                            <RadzenColumn Size="6">
+                                <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3">@L["DocumentFile.PublicationDate"]</RadzenText>
+                                <RadzenDatePicker @bind-Value=@EditingDocumentFile.PublicationDate DateFormat="dd/MM/yyyy" Class="w-100" />
+                                <ValidationMessage For="@(() => EditingDocumentFile.PublicationDate)" />
+                            </RadzenColumn>
+                            <RadzenColumn Size="6">
+                                <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3">@L["DocumentFile.CreationDate"]</RadzenText>
+                                <RadzenDatePicker Class="w-100" DateFormat="dd/MM/yyyy" @bind-Value="EditingDocumentFile.CreationDate" />
+                                <ValidationMessage For="@(() => EditingDocumentFile.CreationDate)" />
+                            </RadzenColumn>
+                        </RadzenRow>
+
+
+                        <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3">@L["DocumentFile.AllowPrintAndDownload"]</RadzenText>
+                        <RadzenSwitch @bind-Value="EditingDocumentFile.AllowDownloadAndPrint" />
+                        <ValidationMessage For="@(() => EditingDocumentFile.AllowDownloadAndPrint)" />
+
+                        <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3">@L["Node"]</RadzenText>
+                        <RadzenTextArea Class="w-100" Placeholder="Nhập vào đây..." @bind-Value="EditingDocumentFile.Note" Rows="8" Cols="30" />
+                        <ValidationMessage For="@(() => EditingDocumentFile.Note)" />
+
+                        @if (EditingDocumentFile.Extentions == ".xlsx"
+                        || EditingDocumentFile.Extentions == ".doc")
+                        {
+                            <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3">Download File</RadzenText>
+
+                            <RadzenButton Text="@L["DownloadFile"]" Click="async () => { await DownloadFile(EditingDocumentFile.URL, EditingDocumentFileId); }" Icon="download" />
+                        }
+
+                    </Blazorise.Column>
+
+
+
+                </Blazorise.Row>
+                <Blazorise.Row>
+                    <Blazorise.Column ColumnSize="ColumnSize.Is6.OnDesktop">
+                        <div style="display: flex;justify-content: space-between; text-align:right">
+                            <RZInputFile Icon="upload_file"
+                                         Accept=".pdf,.xlsx,.doc,.docx, .rar, .zip, .xlsb, .pptx, .ppt"
+                                         Style="display: flex;align-items: center;min-width:123px;max-width: 205px;margin: 0;cursor: pointer;background-color: #dc3545"
+                                         Text="@L["UploadFile"]" Event="async (e) => { await OnChangeFileAtEditingModal(e); }">
+                            </RZInputFile>
+
+                        </div>
+                    </Blazorise.Column>
+                    <Blazorise.Column ColumnSize="ColumnSize.Is6.OnDesktop">
+                        <div Style="text-align:right; gap:5px">
+                            <RadzenButton ButtonStyle="ButtonStyle.Light" Icon="cancel" Click="@HideEditingModal" Text="@L["Cancel"]" Disabled="IsDisable" />
+                            <RadzenButton Text="@L["SaveChanges"]" Icon="save" ButtonType="ButtonType.Submit" Disabled="IsDisable" />
+                        </div>
+                    </Blazorise.Column>
+                </Blazorise.Row>
+                <RZBR></RZBR>
+                <Blazorise.Row>
+                    <Blazorise.Column ColumnSize="ColumnSize.Is12.OnDesktop">
+                        @if (!string.IsNullOrEmpty(EditingDocumentFile.URL))
+                        {
+                            <iframe id="bv-199" src="@EditingDocumentFile.URL#toolbar=1" type="application/pdf" style="width: 100%;height: 80vh;">
+                            </iframe>
+                        }
+                    </Blazorise.Column>
+                </Blazorise.Row>
+            </ModalBody>
+
+        </EditForm>
+    </ModalContent>
+</Modal>
+
+<RZModel @ref="@DeletionModal" Width="30vw" Title="@L["Confirmation.Message"]" ShowTitle="true">
+
+
+    <RadzenRadioButtonList @bind-Value=@DeletionRequestDto.Option TValue="FileDeletionOption" class="mb-5">
+        <Items>
+            <RadzenRadioButtonListItem Text="Xóa văn bản" Value="@(FileDeletionOption.File)" />
+            <RadzenRadioButtonListItem Text="Thu hồi văn bản kèm thông báo" Value="@(FileDeletionOption.Revoke)" />
+        </Items>
+    </RadzenRadioButtonList>
+
+    <div class="Row" style="float: right">
+        <div class="col">
+            <RadzenButton Text="Yes" Click="async () => { await DeleteDocumentFile(); }" Disabled="IsDisable" Class="me-1" Style="width: 80px;" />
+            <RadzenButton Text="No" Click="HideDeletionModal" ButtonStyle="ButtonStyle.Light" Disabled="IsDisable" Class="me-1" />
+        </div>
+    </div>
+</RZModel>
+@* Sending - FIle *@
+<RZModel @ref="@SendingFileModel" Width="70vw" Title="Send File" ShowTitle="true">
+    <RadzenAlert AlertStyle="AlertStyle.Success" ShowIcon="true" Variant="Variant.Flat" Shade="Shade.Lighter">
+        Number:@DocumentFileDto.Code|Name:@DocumentFileDto.Name|Storage Number :@DocumentFileDto.StorageCode
+    </RadzenAlert>
+    <RadzenRow Gap="10">
+        <RadzenColumn Size="5">
+            <RadzenText>@L["DocumentFile.SendByDepartment"]</RadzenText>
+            <RadzenTree Data=@HierarchicalDepartments Style="width:100%; height:700px;"
+                        AllowCheckBoxes="true"
+                        @bind-CheckedValues="SelectedDepartments">
+                <RadzenTreeLevel TextProperty="Name" ChildrenProperty="ChildDepartment"
+                                 Expanded="@(value => true)"
+                                 HasChildren=@(e => (e as DepartmentDto).ChildDepartment.Any())>
+                    <Template Context="data">
+                        <div style="display: flex;width:100%;justify-content: space-between;align-items: center">
+                            <div style="display: flex">
+                                <RadzenIcon Icon="home_work" />
+                                <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3" Style="margin-bottom: 0">@data.Text</RadzenText>
+                            </div>
+                        </div>
+
+                    </Template>
+                </RadzenTreeLevel>
+            </RadzenTree>
+        </RadzenColumn>
+        <RadzenColumn Size="7">
+            <RadzenRow Gap="5">
+                <RadzenColumn Size="12">
+                    <RadzenText>@L["Project.AssignedUser"]</RadzenText>
+                    <RadzenDropDownDataGrid Multiple="true"
+                                            Style="width: 100%"
+                                            AllowClear="true" AllowFiltering="true"
+                                            FilterCaseSensitivity="FilterCaseSensitivity.CaseInsensitive"
+                                            TextProperty="FullName"
+                                            ValueProperty="Id"
+                                            @bind-Value="SelectedUserIds"
+                                            Data=@Users>
+
+                        <Columns>
+                            <RadzenDropDownDataGridColumn Property="FullName" Title="Full Name" Width="200px" />
+                            <RadzenDropDownDataGridColumn Property="PhoneNumber" Title="@L["PhoneNumber"]" Width="200px" />
+                            <RadzenDropDownDataGridColumn Property="UserCode" Title="@L["User.UserCode"]" Width="200px" />
+                        </Columns>
+                    </RadzenDropDownDataGrid>
+                </RadzenColumn>
+
+                <RadzenColumn Size="12" style="height: 15vh;border: 1px solid ;overflow: auto">
+                    @if (SelectedUserIds != null)
+                    {
+                        @foreach (var item in Users.Where(x => SelectedUserIds.Contains(x.Id)))
+                        {
+                            <MudChip Color="MudBlazor.Color.Primary" OnClose="(e) => { ClosedChip(item.Id); }">@item.FullName</MudChip>
+                        }
+                    }
+
+                </RadzenColumn>
+            </RadzenRow>
+
+        </RadzenColumn>
+    </RadzenRow>
+
+
+    <div class="Row" style="float: right">
+        <div class="col">
+            <RadzenButton Text="@L["Ok"]" Click="async () => { await CreateSendingFiles(DocumentFileDto.Id); }" Disabled="IsDisable" Class="me-1" Style="width: 80px;" />
+            <RadzenButton Text="@L["Cancel"]" Click="() => SendingFileModel.HideModel()" ButtonStyle="ButtonStyle.Light" Disabled="IsDisable" Class="me-1" />
+        </div>
+    </div>
+</RZModel>
+
+
+<RZModel @ref="ViewModal" Width="80vw" Title="@L["Task"]" ShowTitle="true">
+    <RadzenRow Gap="10">
+
+        <RadzenColumn Size="7">
+            <div style="display: flex;justify-content:space-between;padding: 5px;align-items: center">
+                <div style="display: flex;gap: 10px">
+                    @if (ViewDocumentFile.AllowDownloadAndPrint)
+                    {
+                        <div>
+                            <RadzenButton Text="Download" Click="async () => { await ViewDownloadFile(ViewDocumentFile.URL, ViewDocumentFile.Id); }" Icon="download" />
+                            @if (ViewDocumentFile.Extentions?.Contains("pdf") == true)
+                            {
+                                <RadzenButton Text="Print" Icon="local_printshop" Click="async () => { await PrintFile(ViewDocumentFile.Id); }" />
+
+
+                            }
+
+                        </div>
+                    }
+                </div>
+
+                <div style="display: flex;align-items: center;gap: 10px;font-size: 24px;justify-content: right">
+                    <div style="display: flex;align-items: center;gap:5px;color: blueviolet">
+                        <RadzenIcon Icon="cloud_download" style="font-size: 40px"></RadzenIcon><span style="font-size: 18px">@ViewDocumentFile.DownloadCount</span>
+                    </div>
+                    <div style="display: flex;align-items: center;gap: 5px;color: blue">
+                        <RadzenIcon Icon="print" style="font-size: 40px"></RadzenIcon><span style="font-size: 18px">@ViewDocumentFile.PrintCount</span>
+                    </div>
+                </div>
+
+            </div>
+            <RZBR></RZBR>
+            <div style="position: relative">
+                @if (ViewDocumentFile.Extentions?.Contains("pdf") == true)
+                {
+                    if (!ViewDocumentFile.URL.IsNullOrWhiteSpace())
+                    {
+                        <iframe id="bv-199" src="@ViewDocumentFile.URL#toolbar=1" type="application/pdf" style="width: 100%;height: 80vh;">
+                        </iframe>
+
+                        <div style="position: absolute;right: 1%;top: 0.6%;background-color: #323639;width: 165px;height: 43px">
+                            <img src="how-to-create-pdf-document.png" style="width: 100%;height: 100%" />
+                        </div>
+                    }
+                }
+                else
+                {
+                    <RadzenCard Style="background-color: #e8e8fa">
+                        <RadzenText TextStyle="TextStyle.H4" Style="color: #6f42c1">
+                            <b>File Infomation</b>
+                        </RadzenText>
+                        <RadzenText TextStyle="TextStyle.Body1">
+                            <span Style="color: #6f42c1">File Name:</span>@ViewDocumentFile.Name
+                        </RadzenText>
+                        <RadzenText TextStyle="TextStyle.Body1">
+                            <span Style="color: #6f42c1">File Type:</span>@ViewDocumentFile.Extentions
+                        </RadzenText>
+                    </RadzenCard>
+                }
+            </div>
+        </RadzenColumn>
+        <RadzenColumn Size="5">
+            <div class="project-task-comment">
+                <div style="flex-basis: 85%">
+                    <div style="flex-basis: 15%;">
+                        <MudTextField T="string" Adornment="Adornment.End" AdornmentIcon="@Icons.Material.Filled.Send" AdornmentColor="MudBlazor.Color.Primary" OnAdornmentClick="SendComment" Label="Comment" Variant="MudBlazor.Variant.Outlined" @bind-Value="@NewComment.Content" Text="@NewComment.Content" Lines="2" />
+                    </div>
+                    <br>
+                    @foreach (var item in CommentsDto)
+                    {
+                        if (item.Comment.ContentType == CommentContentType.Note)
+                        {
+                            <div>
+                                <RadzenCard Style="border-radius: 10px;flex: none;padding: 5px;padding-left: 9px">
+                                    <RadzenRow>
+                                        <RadzenColumn Size="2" AlignItems="Center" JustifyContent="Left">
+                                            <MudAvatar Color="MudBlazor.Color.Primary">@item.User.FullName.FirstOrDefault()</MudAvatar>
+                                        </RadzenColumn>
+                                        <RadzenColumn Size="10">
+                                            <RadzenText TextStyle="TextStyle.Overline">
+                                                <b>@item.User.FullName</b>
+                                            </RadzenText>
+                                            <div>
+                                                @item.Comment.Content
+                                            </div>
+                                            <div>
+                                                <RadzenText TextStyle="TextStyle.Caption">
+                                                    @item.Comment.CreationDate
+                                                </RadzenText>
+                                            </div>
+                                        </RadzenColumn>
+
+                                    </RadzenRow>
+                                </RadzenCard>
+                            </div>
+                        }
+                        else
+                        {
+                            <RadzenText TextStyle="TextStyle.Overline"> @((MarkupString)L[$"{item.Comment.Content}", true].Value)</RadzenText>
+                        }
+                        <br>
+                    }
+                </div>
+            </div>
+        </RadzenColumn>
+    </RadzenRow>
+</RZModel>
+<MudOverlay Visible="IsVisible" DarkBackground="true" Absolute="true">
+    <MudProgressCircular Color="MudBlazor.Color.Primary" Indeterminate="true" />
+</MudOverlay>

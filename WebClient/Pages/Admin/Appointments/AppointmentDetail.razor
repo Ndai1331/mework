@@ -1,0 +1,240 @@
+﻿@page "/view-appointment-detail/{id}"
+@attribute [Authorize(Roles = "ADMIN,WEBSITEMANAGER")]
+@inherits BaseBlazorPage
+@inject AppointmentService _appointmentService;
+
+@using Contract.Appointments;
+@using Contract.Services;
+@using Orientation = Radzen.Orientation
+@using JustifyContent = Radzen.JustifyContent
+@using Core.Const
+@using Core.Enum
+@using Color = MudBlazor.Color
+@using Variant = Radzen.Variant
+@using System.Globalization
+@using WebClient.Service.Appointments
+@using Size = MudBlazor.Size
+@using WebClient.Service.DoctorInfos
+@inject DoctorInfoService _doctorInfoService;
+@inject NavigationManager _navigationManager;
+@inject IJSRuntime JS
+@code {
+    private async Task NavigateBack()
+    {
+        await JS.InvokeVoidAsync("history.back"); // Điều hướng quay lại trang trước
+    }
+
+}
+<RadzenRow>
+    <RadzenColumn class="mn-home-breadcrumb rz-col-12">
+        <RadzenColumn Class="rz-col-6">
+            <RadzenBreadCrumb>
+                <RadzenBreadCrumbItem Path="/" Icon="home" Style="font-size: 20px" />
+                <RadzenBreadCrumbItem Text="@HeaderTitle" Style="font-weight: 300" />
+            </RadzenBreadCrumb>
+        </RadzenColumn>
+        <RadzenColumn Class="rz-col-6" Style="display:flex;align-items: center; gap:5px">
+            <RadzenButton class="rz-border-radius-1" Click="@(() => NavigateBack())" Icon="arrow_back" Text="Quay lại" ButtonStyle="ButtonStyle.Danger" />
+          
+        </RadzenColumn>
+    </RadzenColumn>
+</RadzenRow>
+
+@if (IsLoading)
+{
+    <MudProgressLinear Color="Color.Primary" Indeterminate="true" Class="my-7" />
+}
+else
+{
+<RadzenCard class="rz-border-radius-2">
+        <Blazorise.Row>
+            <Blazorise.Column ColumnSize="ColumnSize.Is3">
+                <RadzenText TextStyle="TextStyle.Subtitle2">@L["Appointment.MedicalCheckUpCode"] : @Appointment.MedicalCheckUpCode</RadzenText>
+                <RadzenText TextStyle="TextStyle.Subtitle2">@L["Appointment.CreationDate"] : @Appointment.AppointmentDate.ToString("dd/MM/yyyy HH:mm")</RadzenText>
+            </Blazorise.Column>
+            <Blazorise.Column ColumnSize="ColumnSize.Is2">
+                <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3">@L["Appointment.Doctor"]</RadzenText>
+                <RadzenDropDownDataGrid Multiple="false"
+                                        Style="width: 100%"
+                                        AllowClear="true" AllowFiltering="true"
+                                        FilterCaseSensitivity="FilterCaseSensitivity.CaseInsensitive"
+                                        TextProperty="DoctorInfo.DoctorName"
+                                        ValueProperty="DoctorInfo.DoctorId"
+                @bind-Value=@CreateUpdateAppointmentModel.DoctorId Data=@Doctors>
+
+                    <Columns>
+                        <RadzenDropDownDataGridColumn Property="User.FullName" Title="@L["FullName"]" Width="150px" />
+                        <RadzenDropDownDataGridColumn Property="User.PhoneNumber" Title="@L["PhoneNumber"]" Width="100px" />
+                        <RadzenDropDownDataGridColumn Property="User.UserCode" Title="@L["User.UserCode"]" Width="100px" />
+                    </Columns>
+                </RadzenDropDownDataGrid>
+            </Blazorise.Column>
+            <Blazorise.Column ColumnSize="ColumnSize.Is2">
+                <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3">@L["Appointment.Payment"]</RadzenText>
+                <RadzenDropDown AllowClear="true" AllowFiltering="false" FilterCaseSensitivity="FilterCaseSensitivity.CaseInsensitive"
+                @bind-Value=@SelectedPaymentStatus Multiple="false"
+                                TextProperty="Text"
+                                ValueProperty="Value"
+                                Placeholder="Select..."
+                                Data=@PaymentStatus
+                                Class="w-100">
+                    <Template Context="data">
+                        <MudIcon Icon="@Icons.Material.Filled.Stop" Color="SetColorByPaymentStatus(data.Value)" /> @L[$"Enum:PaymentStatusType:{data.Value}"]
+                    </Template>
+                </RadzenDropDown>
+            </Blazorise.Column>
+            <Blazorise.Column ColumnSize="ColumnSize.Is2">
+                <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3">@L["Appointment.Status"]</RadzenText>
+                <RadzenDropDown AllowClear="true" AllowFiltering="false" FilterCaseSensitivity="FilterCaseSensitivity.CaseInsensitive"
+                @bind-Value=@SelectedStatus Multiple="false"
+                                TextProperty="Text"
+                                ValueProperty="Value"
+                                Placeholder="Select..."
+                                Data=@BookingAppointmentStatusTypes
+                                Class="w-100">
+                    <Template Context="data">
+                        <MudIcon Icon="@Icons.Material.Filled.Stop" Color="SetColorByBookingStatus(data.Value)" />  @L[$"Enum:BookingAppointmentStatusType:{data.Value}"]
+                    </Template>
+                </RadzenDropDown>
+            </Blazorise.Column>
+            <Blazorise.Column ColumnSize="ColumnSize.Is3" TextAlign="TextAlign.End" Style="margin-top: 28px;">
+                <RadzenButton Icon="link" Text="@L["Appointment.HIS"]" ButtonStyle="ButtonStyle.Primary" />
+                <RadzenButton Icon="save" Text="@L["Save"]" ButtonStyle="ButtonStyle.Primary" Click="async () => { await OnUpdateAppointment(); }" />
+                <RadzenButton Icon="print" Click="async () => { await ViewDetailAppointmentInvoice(Appointment.Id); }" Text="@L["Appointment.Invoice"]" ButtonStyle="ButtonStyle.Primary" />
+            </Blazorise.Column>
+        </Blazorise.Row>
+        <Blazorise.Row>
+            <Blazorise.Column ColumnSize="ColumnSize.Is4">
+                <div class="appointment_patient">
+                    <RadzenRow RowGap="0" Gap="1rem">
+                        <RadzenColumn SizeSM="8">
+                            <RadzenText TextStyle="TextStyle.Body1"><strong>@L["Patient.Code"] @Appointment.PatientInfo?.UserCode</strong></RadzenText>
+                        </RadzenColumn>
+                        <RadzenColumn SizeSM="4" TextAlign="TextAlign.End">
+                          @*  <RadzenButton Icon="remove_red_eye" ButtonStyle="ButtonStyle.Primary" Variant="Variant.Flat" Size="ButtonSize.ExtraSmall"></RadzenButton>
+                            <RadzenButton Icon="edit" ButtonStyle="ButtonStyle.Warning" Variant="Variant.Flat" Size="ButtonSize.ExtraSmall"></RadzenButton>*@
+                        </RadzenColumn>
+                    </RadzenRow>
+                    <RadzenRow RowGap="0">
+                        <RadzenColumn SizeSM="6">
+                            <RadzenText TextStyle="TextStyle.Overline" class=" rz-display-flex rz-mt-4 rz-mb-0">Patient Name</RadzenText>
+                            <RadzenText TextStyle="TextStyle.Overline"><b> @Appointment.PatientInfo?.FullName</b></RadzenText>
+
+                        </RadzenColumn>
+                        <RadzenColumn SizeSM="6">
+
+                            <RadzenText TextStyle="TextStyle.Overline" class="rz-display-flex rz-mt-4 rz-mb-0">Phone</RadzenText>
+                            <RadzenText TextStyle="TextStyle.Overline"><b> @Appointment.PatientInfo?.PhoneNumber</b></RadzenText>
+                        </RadzenColumn>
+                    </RadzenRow>
+                    <RadzenRow RowGap="0">
+                        <RadzenColumn SizeSM="12">
+                            <RadzenText TextStyle="TextStyle.Overline" class=" rz-display-flex rz-mt-4 rz-mb-0">Địa chỉ</RadzenText>
+                            <RadzenText TextStyle="TextStyle.Overline"><b>@Appointment.PatientInfo?.Address</b></RadzenText>
+                        </RadzenColumn>
+                    </RadzenRow>
+                </div>
+            </Blazorise.Column>
+            <Blazorise.Column ColumnSize="ColumnSize.Is4">
+                <div class="appointment_doctor">
+                    <RadzenText TextStyle="TextStyle.Body1"><strong>@L["Doctor.Info"]</strong></RadzenText>
+                    <RadzenRow RowGap="0">
+                        <RadzenColumn SizeSM="6">
+                            <RadzenText TextStyle="TextStyle.Overline" class=" rz-display-flex rz-mt-4 rz-mb-0">Doctor Name</RadzenText>
+                            <RadzenText TextStyle="TextStyle.Overline"><b>@Appointment.DoctorInfo?.FullName</b></RadzenText>
+                            <RadzenText TextStyle="TextStyle.Overline" class=" rz-display-flex rz-mt-4 rz-mb-0">Chuyên khoa</RadzenText>
+                            <RadzenText TextStyle="TextStyle.Overline"><b></b></RadzenText>
+                        </RadzenColumn>
+                        <RadzenColumn SizeSM="6">
+                            <RadzenText TextStyle="TextStyle.Overline" class=" rz-display-flex rz-mt-4 rz-mb-0">Phone</RadzenText>
+                            <RadzenText TextStyle="TextStyle.Overline"><b>@Appointment.DoctorInfo?.PhoneNumber</b></RadzenText>
+                            <RadzenText TextStyle="TextStyle.Overline" class="rz-display-flex rz-mt-4 rz-mb-0">Email</RadzenText>
+                            <RadzenText TextStyle="TextStyle.Overline"><b>@Appointment.DoctorInfo?.Email</b></RadzenText>
+                        </RadzenColumn>
+                    </RadzenRow>
+                </div>
+            </Blazorise.Column>
+            <Blazorise.Column ColumnSize="ColumnSize.Is4">
+                <div class="appointment_info">
+                    <RadzenRow RowGap="0" Gap="1rem">
+                        <RadzenColumn SizeSM="8">
+                            <RadzenText TextStyle="TextStyle.Body1"><strong>@L["Appointment.Info"]</strong></RadzenText>
+                        </RadzenColumn>
+                        <RadzenColumn SizeSM="4">
+                          @*  <RadzenButton Icon="remove_red_eye" ButtonStyle="ButtonStyle.Primary" Variant="Variant.Flat" Size="ButtonSize.ExtraSmall"></RadzenButton>
+                            <RadzenButton Icon="edit" ButtonStyle="ButtonStyle.Warning" Variant="Variant.Flat" Size="ButtonSize.ExtraSmall"></RadzenButton>*@
+                        </RadzenColumn>
+                    </RadzenRow>
+
+                    <RadzenRow RowGap="0">
+                        <RadzenColumn SizeSM="6">
+                            <RadzenText TextStyle="TextStyle.Overline" class=" rz-display-flex rz-mt-4 rz-mb-0">Appointment Date</RadzenText>
+                            <RadzenText TextStyle="TextStyle.Body1"><b> @Appointment.AppointmentDate.ToString("dd/MM/yyyy HH:mm")</b></RadzenText>
+                            <RadzenText TextStyle="TextStyle.Overline" class=" rz-display-flex rz-mt-4 rz-mb-0">TotalAmount</RadzenText>
+                            <RadzenText TextStyle="TextStyle.Body1"><b> @Appointment.TotalAmount</b></RadzenText>
+                        </RadzenColumn>
+                        <RadzenColumn SizeSM="6">
+                            <RadzenText TextStyle="TextStyle.Overline" class=" rz-display-flex rz-mt-4 rz-mb-0">PaymentStatus</RadzenText>
+                            <RadzenText TextStyle="TextStyle.Body1"><b>@Appointment.PaymentStatus</b></RadzenText>
+                            <RadzenText TextStyle="TextStyle.Overline" class="rz-display-flex rz-mt-4 rz-mb-0">Status</RadzenText>
+                            <RadzenText TextStyle="TextStyle.Body1"><b>@Appointment.Status</b></RadzenText>
+                        </RadzenColumn>
+                    </RadzenRow>
+
+                </div>
+            </Blazorise.Column>
+
+        </Blazorise.Row>
+        <Blazorise.Row>
+            <Blazorise.Column SizeSM="12">
+                <RZBR></RZBR>
+                <RZBR></RZBR>
+                <div class="appointment_info">
+                    <RadzenRow RowGap="0" Gap="1rem">
+                        <RadzenColumn SizeSM="8">
+                            <RadzenText TextStyle="TextStyle.Body1"><strong>@L["Booking.Summary"]</strong></RadzenText>
+                        </RadzenColumn>
+
+                    </RadzenRow>
+                    <RadzenRow RowGap="0">
+                        <RZBR></RZBR>
+                        <RZBR></RZBR>
+                        <RadzenColumn SizeSM="12">
+                            @if (Appointment.Services != null)
+                            {
+                                <RadzenDataGrid AllowColumnResize="true" AllowAlternatingRows="false" AllowSorting="true" PageSize="20" AllowPaging="true" PagerHorizontalAlign="HorizontalAlign.Left"
+                                                Data="@Appointment.Services" TItem="AppointmentServiceDto" ColumnWidth="300px"
+                                                Style="width: 100%">
+                                    <Columns>
+                                        <RadzenDataGridColumn TItem="AppointmentServiceDto" TextAlign="TextAlign.Left" Property="Service.Name" Title="@L["Name"]" Width="160px" Sortable="false" >
+                                            <FooterTemplate>
+                                                <b>@L["Appointment.TotalAmount"]</b>
+                                         </FooterTemplate>
+                                         </RadzenDataGridColumn>
+                                        <RadzenDataGridColumn TItem="AppointmentServiceDto" TextAlign="TextAlign.Left" Property="Service.Charges" Title="@L["Charges"]" Width="150px" Sortable="false">
+                                             <Template Context="data">
+                                                @String.Format(new System.Globalization.CultureInfo("vi-VN"), "{0:C}", data.Charges)
+                                            </Template>
+                                            <FooterTemplate>
+                                                <b>@String.Format(new System.Globalization.CultureInfo("vi-VN"), "{0:C}", Appointment.Services.Sum(o => o.Charges))</b>
+                                            </FooterTemplate>
+                                        </RadzenDataGridColumn>
+                                        <RadzenDataGridColumn TItem="AppointmentServiceDto" TextAlign="TextAlign.Left" Property="Service.OldCharges" Title="@L["OldCharges"]" Width="150px" Sortable="false">
+                                            <Template Context="data">
+                                                @String.Format(new System.Globalization.CultureInfo("vi-VN"), "{0:C}", data.Charges)
+                                            </Template>
+                                        </RadzenDataGridColumn>
+                                        <RadzenDataGridColumn TItem="AppointmentServiceDto" TextAlign="TextAlign.Left" Property="Service.Description" Title="@L["Description"]" Width="100" Sortable="false" />
+                                    </Columns>
+                                </RadzenDataGrid>
+                            }
+                        </RadzenColumn>
+                    </RadzenRow>
+                </div>
+            </Blazorise.Column>
+        </Blazorise.Row>
+    </RadzenCard>
+}
+
+
+

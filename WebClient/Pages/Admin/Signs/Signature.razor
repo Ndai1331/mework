@@ -1,0 +1,487 @@
+﻿@page "/my-signs"
+@attribute [Authorize(Roles = "ADMIN,STAFF")]
+@using ButtonType = Radzen.ButtonType
+@inject DepartmentService _departmentService;
+@inject UserManagerService _userManagerService;
+@inject NavigationManager _navigationManager
+@inject UploadService _uploadService;
+@inject SignGroupService _signGroupService;
+@inject SignTemplateService _signTemplateService;
+@inject SignTemplateSignerService _signTemplateSignerService;
+@inject SignTemplateDepartmentService _signTemplateDepartmentService;
+@inject SignatureApprovalService _signatureService;
+@inject SignatureApprovalSignerService _signatureSignerService;
+@inject SignatureApprovalReceiverService _signatureReceiverService;
+@inject SignatureApprovalDepartmentService _signatureDepartmentService;
+@inject SignatureApprovalAttachService _signatureAttachService;
+@inherits BaseBlazorPage
+@using Core.Const
+@using Core.Enum;
+@using Contract.Signs.SignTemplates;
+@using Contract.Signs.SignatureApprovals;
+@using Contract.Departments
+@using Variant = Radzen.Variant
+@using WebClient.Models
+@using WebClient.Models.Enums
+@using WebClient.Service.Services;
+@using WebClient.Service.Departments
+@using WebClient.Service.Signs.SignGroups
+@using WebClient.Service.Signs.SignTemplates
+@using WebClient.Service.Signs.SignatureApprovals
+@using WebClient.Service.Upload
+@using WebClient.Service.Users;
+@using DialogService = Radzen.DialogService
+@inject DialogService DialogService
+@inject IJSRuntime JS
+@code {
+    private async Task NavigateBack()
+    {
+        await JS.InvokeVoidAsync("history.back"); // Điều hướng quay lại trang trước
+    }
+}
+<RadzenRow>
+    <RadzenColumn class="mn-home-breadcrumb rz-col-12">
+        <RadzenColumn Class="rz-col-6">
+            <RadzenBreadCrumb>
+                <RadzenBreadCrumbItem Path="/" Icon="home" Style="font-size: 20px" />
+                <RadzenBreadCrumbItem Text="@HeaderTitle" Style="font-weight: 300" />
+            </RadzenBreadCrumb>
+        </RadzenColumn>
+        <RadzenColumn Class="rz-col-6" Style="display:flex;align-items: center; gap:5px">
+            <RadzenButton class="rz-border-radius-1" Click="@NavigateBack" Icon="arrow_back" Text="Quay lại" ButtonStyle="ButtonStyle.Danger" />
+            <RadzenButton class="rz-border-radius-1" Click="async () => {await ShowCreateOrUpdateModal(default);}" Icon="post_add" Text="@L["Create"]" />
+        </RadzenColumn>
+    </RadzenColumn>
+</RadzenRow>
+
+@if (IsLoading)
+{
+    <MudProgressLinear Color="MudBlazor.Color.Primary" Indeterminate="true" Class="my-7" />
+}
+else
+{
+    <RadzenCard class="rz-border-radius-2">
+        <Blazorise.Row Style="display:flex;align-items: center">
+            <Blazorise.Column ColumnSize="ColumnSize.Is12" Style="display:flex;align-items: center">
+                <RadzenDataGrid AllowFiltering="true"
+                                AllowColumnResize="true"
+                                AllowAlternatingRows="false"
+                                AllowSorting="true"
+                                PageSize="@DefaultPageSize"
+                                AllowPaging="true"
+                                PagerHorizontalAlign="HorizontalAlign.Left"
+                                ShowPagingSummary="true"
+                                Count="@TotalItem"
+                                Data="@SignatureApprovalList"
+                                LoadData="@GetSignatures"
+                                TItem="SignatureApprovalDto"
+                                ColumnWidth="300px"
+                                AllowColumnPicking="true"
+                                FilterMode="FilterMode.Simple"
+                                PageSizeOptions="PageSizeOptions"
+                                IsLoading="IsLoading"
+                                LogicalFilterOperator="LogicalFilterOperator.Or"
+                                FilterCaseSensitivity="FilterCaseSensitivity.CaseInsensitive"
+                                Style="width: 100%">
+                    <Columns>
+                        <RadzenDataGridColumn TItem="SignatureApprovalDto" Property="Code" TextAlign="TextAlign.Center" Title="@L["Code"]" Frozen="true" Width="100px" />
+                        <RadzenDataGridColumn TItem="SignatureApprovalDto" Property="Name" Title="@L["Name"]" Width="200px" />
+                        <RadzenDataGridColumn TItem="SignatureApprovalDto" Property="DepartmentName" Title="@L["Department"]" Width="150px" />
+                        <RadzenDataGridColumn TItem="SignatureApprovalDto" Property="ApprovalDate" FormatString="{0:d}" Title="@L["SignatureDate"]" Width="100px" />
+                        <RadzenDataGridColumn TItem="SignatureApprovalDto" Property="Fullname" Title="@L["Signer"]" Width="150px" />
+                        <RadzenDataGridColumn TItem="SignatureApprovalDto" Property="SignedDate" TextAlign="TextAlign.Center" Title="@L["SignedDate"]" Width="200px" />
+                        <RadzenDataGridColumn TItem="SignatureApprovalDto" Property="ApprovalProcess" TextAlign="TextAlign.Center" Title="@L["ApprovalProcess"]" Width="100px">
+                            <Template Context="data">
+                                <Text>@L[$"ApprovalProcess.{data.ApprovalProcess}"]</Text>
+                            </Template>
+                        </RadzenDataGridColumn>
+                        <RadzenDataGridColumn TItem="SignatureApprovalDto" Property="MainContent" Title="@L["Content"]" />
+                        <RadzenDataGridColumn TItem="SignatureApprovalDto" Property="Status" TextAlign="TextAlign.Center" Title="@L["Status"]" Width="150px">
+                            <Template Context="data">
+                                <Text>@L[$"ApprovalStatus.{data.Status}"]</Text>
+                            </Template>
+                        </RadzenDataGridColumn>
+                        <RadzenDataGridColumn TItem="SignatureApprovalDto" Property="Name" Title="@L["Action"]" TextAlign="TextAlign.Center" Frozen="true" Width="160px" Filterable="false">
+                            <Template Context="data">
+                                <RadzenButton Click="async () => {await ShowCreateOrUpdateModal(data.Id, true);}" Icon="visibility" ButtonStyle="ButtonStyle.Secondary" Variant="Variant.Flat" Size="ButtonSize.Medium">
+                                </RadzenButton>
+                                
+                                @if (data.Status == ApprovalStatus.Draft || data.Status == ApprovalStatus.Returned)
+                                {
+                                    <RadzenButton Click="async () => {await ShowCreateOrUpdateModal(data.Id, false);}" Icon="edit" ButtonStyle="ButtonStyle.Light" Variant="Variant.Flat" Size="ButtonSize.Medium">
+                                    </RadzenButton>
+
+                                    if (data.Status != ApprovalStatus.Returned)
+                                    {
+                                        <RadzenButton Click="async () => { await ShowConfirmMessage(data.Id); }" ButtonStyle="ButtonStyle.Danger" Icon="delete" Variant="Variant.Flat" Shade="Shade.Lighter" Size="ButtonSize.Medium" Class="my-1 ms-1">
+                                        </RadzenButton>
+                                    }
+                                }
+                            </Template>
+                        </RadzenDataGridColumn>
+                    </Columns>
+                </RadzenDataGrid>
+            </Blazorise.Column>
+        </Blazorise.Row>
+
+    </RadzenCard>
+}
+
+<Modal @ref="CreateOrUpdateModal">
+    <ModalContent Size="ModalSize.Large" Centered="true">
+        <ModalHeader>
+            <ModalTitle>@CreateUpdateTitle</ModalTitle>
+        </ModalHeader>
+        <EditForm Model="CreateUpdateSignatureApproval" OnValidSubmit="OnSaveSignatureApproval">
+            <ModalBody>
+                <DataAnnotationsValidator />
+                <RadzenTabs RenderMode="TabRenderMode.Client">
+                    <Tabs>
+                        <RadzenTabsItem Text="@L["Signature"]">
+                            <Blazorise.Row>
+                                <Blazorise.Column ColumnSize="ColumnSize.Is6" Margin="Blazorise.Margin.Is2.FromBottom">
+                                    <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3">@L["Code"] <Span TextColor="TextColor.Danger">*</Span></RadzenText>
+                                    <RadzenTextBox Class="w-100" @bind-Value="CreateUpdateSignatureApproval.Code" ReadOnly=IsReadonly />
+                                    <ValidationMessage For="@(() => CreateUpdateSignatureApproval.Code)" />
+                                </Blazorise.Column>
+                                <Blazorise.Column ColumnSize="ColumnSize.Is6" Margin="Blazorise.Margin.Is2.FromBottom">
+                                    <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3">@L["ApprovalCreate"]</RadzenText>
+                                    <RadzenDatePicker Class="w-100" @bind-Value="CreateUpdateSignatureApproval.CreatedDate" DateFormat="dd/MM/yyyy" ReadOnly />
+                                </Blazorise.Column>
+
+                                <Blazorise.Column ColumnSize="ColumnSize.Is12" Margin="Blazorise.Margin.Is2.FromBottom">
+                                    <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3">@L["Name"] <Span TextColor="TextColor.Danger">*</Span></RadzenText>
+                                    <RadzenTextBox Class="w-100" @bind-Value="CreateUpdateSignatureApproval.Name" ReadOnly=IsReadonly />
+                                    <ValidationMessage For="@(() => CreateUpdateSignatureApproval.Name)" />
+                                </Blazorise.Column>
+
+                                <Blazorise.Column ColumnSize="ColumnSize.Is6" Margin="Blazorise.Margin.Is2.FromBottom">
+                                    <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3">@L["SignTemplate"]</RadzenText>
+                                    <RadzenDropDownDataGrid Multiple="false"
+                                                            Style="width: 100%"
+                                                            AllowClear="true" AllowFiltering="true"
+                                                            FilterCaseSensitivity="FilterCaseSensitivity.CaseInsensitive"
+                                                            TextProperty="Name"
+                                                            ValueProperty="Id"
+                                                            LoadData=@GetTemplates
+                                                            @bind-Value="SelectedSignTemplateId"
+                                                            Change=@OnChangeSignTemplate
+                                                            Data=@SignTemplates
+                                                            Disabled=IsReadonly>
+                                        <Columns>
+                                            <RadzenDropDownDataGridColumn Property="Name" Title="@L["Name"]" Width="200px" />
+                                        </Columns>
+                                    </RadzenDropDownDataGrid>
+                                </Blazorise.Column>
+
+                                <Blazorise.Column ColumnSize="ColumnSize.Is6" Margin="Blazorise.Margin.Is2.FromBottom">
+                                    <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3">@L["Signer"] <Span TextColor="TextColor.Danger">*</Span></RadzenText>
+                                    <RadzenDropDownDataGrid Multiple="false"
+                                                            Style="width: 100%"
+                                                            AllowClear="true" AllowFiltering="true"
+                                                            FilterCaseSensitivity="FilterCaseSensitivity.CaseInsensitive"
+                                                            TextProperty="FullName"
+                                                            ValueProperty="Id"
+                                                            LoadData=@GetUserSignByFilters
+                                                            @bind-Value="CreateUpdateSignatureApproval.UserId"
+                                                            Data=@Users
+                                                            Disabled=IsReadonly>
+                                        <Columns>
+                                            <RadzenDropDownDataGridColumn Property="FullName" Title="@L["Name"]" Width="200px" />
+                                        </Columns>
+                                    </RadzenDropDownDataGrid>
+                                    <ValidationMessage For="@(() => CreateUpdateSignatureApproval.UserId)" />
+                                </Blazorise.Column>
+
+                                <Blazorise.Column ColumnSize="ColumnSize.Is12" Margin="Blazorise.Margin.Is2.FromBottom">
+                                    <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3">@L["Describe"]</RadzenText>
+                                    <RadzenTextArea Class="w-100" @bind-Value="CreateUpdateSignatureApproval.Desc" ReadOnly="@(!CreateUpdateSignatureApproval.IsEdit || IsReadonly)" />
+                                </Blazorise.Column>
+
+                                <Blazorise.Column ColumnSize="ColumnSize.Is6" Margin="Blazorise.Margin.Is2.FromBottom">
+                                    <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3">@L["SignatureDateTime"] <Span TextColor="TextColor.Danger">*</Span></RadzenText>
+                                    <RadzenDatePicker Class="w-100" @bind-Value="CreateUpdateSignatureApproval.ApprovalDate" DateFormat="dd/MM/yyyy" ReadOnly=IsReadonly />
+                                    <ValidationMessage For="@(() => CreateUpdateSignatureApproval.ApprovalDate)" />
+                                </Blazorise.Column>
+
+                                <Blazorise.Column ColumnSize="ColumnSize.Is6" Margin="Blazorise.Margin.Is2.FromBottom">
+                                    <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3">@L["ApprovalDateTime"] <Span TextColor="TextColor.Danger">*</Span></RadzenText>
+                                    <RadzenDatePicker Class="w-100" @bind-Value="CreateUpdateSignatureApproval.PreferredDate" DateFormat="dd/MM/yyyy" ReadOnly=IsReadonly />
+                                    <ValidationMessage For="@(() => CreateUpdateSignatureApproval.PreferredDate)" />
+                                </Blazorise.Column>
+
+                                <Blazorise.Column ColumnSize="ColumnSize.Is6" Margin="Blazorise.Margin.Is2.FromBottom">
+                                    <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3">@L["ReceiverType.NotificationRecipient"]</RadzenText>
+                                    <RadzenDropDownDataGrid Multiple="true"
+                                                            Style="width: 100%"
+                                                            AllowClear="true" AllowFiltering="true"
+                                                            FilterCaseSensitivity="FilterCaseSensitivity.CaseInsensitive"
+                                                            TextProperty="FullName"
+                                                            ValueProperty="Id"
+                                                            LoadData=@GetUserByFilters
+                                                            @bind-Value="SelectedNotificationUserIds"
+                                                            Data=@Users
+                                                            Disabled=IsReadonly>
+                                        <Columns>
+                                            <RadzenDropDownDataGridColumn Property="FullName" Title="@L["Name"]" Width="200px" />
+                                        </Columns>
+                                    </RadzenDropDownDataGrid>
+                                </Blazorise.Column>
+
+                                <Blazorise.Column ColumnSize="ColumnSize.Is6" Margin="Blazorise.Margin.Is2.FromBottom">
+                                    <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3">@L["ReceiverType.Processer"]</RadzenText>
+                                    <RadzenDropDownDataGrid Multiple="false"
+                                                            Style="width: 100%"
+                                                            AllowClear="true" AllowFiltering="true"
+                                                            FilterCaseSensitivity="FilterCaseSensitivity.CaseInsensitive"
+                                                            TextProperty="FullName"
+                                                            ValueProperty="Id"
+                                                            LoadData=@GetUserByFilters
+                                                            @bind-Value="SelectedProcesserId"
+                                                            Data=@Users
+                                                            Disabled=IsReadonly>
+                                        <Columns>
+                                            <RadzenDropDownDataGridColumn Property="FullName" Title="@L["Name"]" Width="200px" />
+                                        </Columns>
+                                    </RadzenDropDownDataGrid>
+                                </Blazorise.Column>
+
+                                <Blazorise.Column ColumnSize="ColumnSize.Is12" Margin="Blazorise.Margin.Is2.FromBottom">
+                                    <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3">@L["Content"]</RadzenText>
+                                    <RadzenHtmlEditor @bind-Value=@CreateUpdateSignatureApproval.MainContent
+                                                      Style="height: 300px;"
+                                                      UploadUrl=@(AppSetting.API_Base_ADRESS + "upload/save-post-image")
+                                                      Execute=@OnExecute
+                                                      Disabled=IsReadonly>
+                                        <RadzenHtmlEditorUndo />
+                                        <RadzenHtmlEditorRedo />
+                                        <RadzenHtmlEditorSeparator />
+                                        <RadzenHtmlEditorBold />
+                                        <RadzenHtmlEditorItalic />
+                                        <RadzenHtmlEditorUnderline />
+                                        <RadzenHtmlEditorStrikeThrough />
+                                        <RadzenHtmlEditorSeparator />
+                                        <RadzenHtmlEditorAlignLeft />
+                                        <RadzenHtmlEditorAlignCenter />
+                                        <RadzenHtmlEditorAlignRight />
+                                        <RadzenHtmlEditorJustify />
+                                        <RadzenHtmlEditorSeparator />
+                                        <RadzenHtmlEditorIndent />
+                                        <RadzenHtmlEditorOutdent />
+                                        <RadzenHtmlEditorUnorderedList />
+                                        <RadzenHtmlEditorOrderedList />
+                                        <RadzenHtmlEditorSeparator />
+                                        <RadzenHtmlEditorColor />
+                                        <RadzenHtmlEditorBackground />
+                                        <RadzenHtmlEditorRemoveFormat />
+                                        <RadzenHtmlEditorSeparator />
+                                        <RadzenHtmlEditorSubscript />
+                                        <RadzenHtmlEditorSuperscript />
+                                        <RadzenHtmlEditorSeparator />
+                                        <RadzenHtmlEditorLink />
+                                        <RadzenHtmlEditorUnlink />
+                                        <RadzenHtmlEditorImage />
+                                        <RadzenHtmlEditorFontName />
+                                        <RadzenHtmlEditorFontSize />
+                                        <RadzenHtmlEditorFormatBlock />
+                                        <RadzenHtmlEditorSeparator />
+                                        <RadzenHtmlEditorCustomTool CommandName="UploadVideo" Icon="smart_display" Title="Upload video" />
+                                        <RadzenHtmlEditorCustomTool CommandName="UploadPDF" Icon="picture_as_pdf" Title="Upload pdf file" />
+                                        <RadzenHtmlEditorSeparator />
+                                        <RadzenHtmlEditorSource />
+                                    </RadzenHtmlEditor>
+                                </Blazorise.Column>
+
+                                <Blazorise.Column ColumnSize="ColumnSize.Is6" Margin="Blazorise.Margin.Is2.FromBottom">
+                                    <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3">@L["ApprovalProcess"]</RadzenText>
+                                    <RadzenDropDown @bind-Value=@CreateUpdateSignatureApproval.ApprovalProcess
+                                                    Data=@ApprovalProcesses
+                                                    TextProperty="Text"
+                                                    ValueProperty="Value"
+                                                    Style="width: 100%" Disabled="@(!CreateUpdateSignatureApproval.IsEdit || IsReadonly)" />
+                                </Blazorise.Column>
+
+                                <Blazorise.Column ColumnSize="ColumnSize.Is6" Margin="Blazorise.Margin.Is2.FromBottom">
+                                    <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3">@L["PrintTemplate"]</RadzenText>
+                                    <Div Flex="Flex.Row">
+                                        <RZInputFile Icon="upload_file"
+                                                     Accept=".pdf,.xlsx,.doc,.docx, .rar, .zip, .xlsb, .pptx, .ppt"
+                                                     Style="display: flex;align-items: center;min-width:123px;max-width: 205px;margin: 0;cursor: pointer;background-color: #dc3545"
+                                                     Text="@L["UploadFile"]" Event="async (e) => { await OnChangeFileAtNewModal(e); }"
+                                                     IsDisable="@(!CreateUpdateSignatureApproval.IsEdit || IsReadonly)">
+                                        </RZInputFile>
+                                        <Div Margin="Blazorise.Margin.Is2.FromStart" Flex="Flex.AlignItems.Center">
+                                            <RadzenText TextStyle="TextStyle.Caption">@(UploadFile?.Name ?? CreateUpdateSignatureApproval.FileName)</RadzenText>
+                                        </Div>
+                                    </Div>
+                                </Blazorise.Column>
+
+
+                                <Blazorise.Column ColumnSize="ColumnSize.Is12" Margin="Blazorise.Margin.Is2.FromBottom">
+                                    <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3">@L["Approver"]</RadzenText>
+                                    <RadzenButton Disabled="@(!CreateUpdateSignatureApproval.IsEdit || IsReadonly)" Click=@AddNewApprover Text="@L["AddApprover"]" Icon="send" ButtonStyle="ButtonStyle.Secondary" />
+                                </Blazorise.Column>
+
+                                @foreach (var item in CreateUpdateSignatureApproval.Signers)
+                                {
+                                     <div class="row mb-3">
+                                        <!-- Cột 1: FullName Dropdown & Action (Delete) -->
+                                        <div class="col-md-8 col-sm-12">
+                                            <!-- Nhãn FullName -->
+                                            <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3">
+                                                @L["FullName"]
+                                            </RadzenText>
+                                             <Blazorise.Row>
+                                                    <Blazorise.Column ColumnSize="ColumnSize.Is8" Margin="Blazorise.Margin.Is2.FromBottom">
+                                                        <RadzenDropDownDataGrid Multiple="false"
+                                                                                Style="width: 100%"
+                                                                                AllowClear="true" AllowFiltering="true"
+                                                                                FilterCaseSensitivity="FilterCaseSensitivity.CaseInsensitive"
+                                                                                TextProperty="FullName"
+                                                                                ValueProperty="Id"
+                                                                                LoadData=@GetUserSignByFilters
+                                                                                @bind-Value="item.UserId"
+                                                                            Data=@SignerUsers
+                                                                                Disabled="@(!CreateUpdateSignatureApproval.IsEdit || IsReadonly)">
+                                                            <Columns>
+                                                                <RadzenDropDownDataGridColumn Property="FullName" Title="@L["Name"]" Width="200px" />
+                                                            </Columns>
+                                                        </RadzenDropDownDataGrid>
+                                                    </Blazorise.Column>
+                                                    <Blazorise.Column ColumnSize="ColumnSize.Is4" Margin="Blazorise.Margin.Is2.FromBottom">
+                                                        <RadzenButton Click="() => {RemoveSigner(item.Id);}" Text="@L["Delete"]" Icon="remove" ButtonStyle="ButtonStyle.Danger" Disabled="@(!CreateUpdateSignatureApproval.IsEdit || IsReadonly)" />
+                                                    </Blazorise.Column>
+                                                </Blazorise.Row>
+                                        </div>
+                                        <!-- Cột 2: DigitalSign -->
+                                        <div class="col-md-2 col-sm-6 d-flex flex-column align-items-center justify-content-center">
+                                            <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3">
+                                                @L["DigitalSign"]
+                                            </RadzenText>
+                                            <RadzenCheckBox @bind-Value=@item.IsDigSign Name="IsDigital" ReadOnly="@(!CreateUpdateSignatureApproval.IsEdit || IsReadonly)" />
+                                        </div>
+
+                                        <!-- Cột 3: ApproveDeadline -->
+                                        <div class="col-md-2 col-sm-6 d-flex flex-column align-items-center justify-content-left">
+                                            <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3">
+                                                @L["ApproveDeadline"]
+                                            </RadzenText>
+                                            <RadzenNumeric @bind-Value="item.ApprovalDay" ReadOnly="@(!CreateUpdateSignatureApproval.IsEdit || IsReadonly)" />
+                                        </div>
+                                    </div>                             
+                                }
+
+
+                                <Blazorise.Column ColumnSize="ColumnSize.Is6" Margin="Blazorise.Margin.Is2.FromBottom">
+                                    <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3">@L["Status"]</RadzenText>
+                                    <RadzenDropDown @bind-Value=@CreateUpdateSignatureApproval.Status
+                                                    Data=@SignStatus
+                                                    TextProperty="Text"
+                                                    ValueProperty="Value"
+                                                    Style="width: 100%" Disabled />
+                                </Blazorise.Column>
+
+                                <Blazorise.Column ColumnSize="ColumnSize.Is6" Margin="Blazorise.Margin.Is2.FromBottom">
+                                    <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3">@L["AttachmentDocument"]</RadzenText>
+                                    <Div Flex="Flex.Row">
+                                        <RZInputFile Icon="upload_file"
+                                                     Accept=".pdf,.xlsx,.doc,.docx, .rar, .zip, .xlsb, .pptx, .ppt"
+                                                     Style="display: flex;align-items: center;min-width:123px;max-width: 205px;margin: 0;cursor: pointer;background-color: #dc3545"
+                                                     IsMultiple
+                                                     Text="@L["Attachments"]" Event="async (e) => { await OnChangeFileAttachAtNewModal(e); }"
+                                                     IsDisable="IsReadonly">
+                                        </RZInputFile>
+                                        <Div Margin="Blazorise.Margin.Is2.FromStart" Flex="Flex.Column.JustifyContent.Center.Grow.Is1">
+                                            @if (CreateUpdateSignatureApproval.AttachFiles.Any())
+                                            {
+                                                foreach (var item in CreateUpdateSignatureApproval.AttachFiles)
+                                                {
+                                                    <Div Flex="Flex.JustifyContent.Between">
+                                                        <RadzenText TextStyle="TextStyle.Caption">@item.FileName</RadzenText>
+
+                                                        <RadzenButton Click=@(args => RemoveAttachFile(item.Id)) Icon="close" ButtonStyle="ButtonStyle.Secondary" Size="ButtonSize.ExtraSmall" Disabled="IsReadonly" />
+                                                    </Div>
+                                                }
+                                            }
+                                        </Div>
+                                    </Div>
+                                </Blazorise.Column>
+                            </Blazorise.Row>
+                        </RadzenTabsItem>
+                        <RadzenTabsItem Text="@L["Department"]">
+                            <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3">@L["User.Departments"]</RadzenText>
+                            <RadzenTree AllowCheckBoxes="@(CreateUpdateSignatureApproval.IsEdit || !IsReadonly)"
+                                        @bind-CheckedValues=@SelectedDepartments
+                                        Data=@HierarchicalDepartments
+                                        Style="width:100%">
+                                <RadzenTreeLevel TextProperty="Name" ChildrenProperty="ChildDepartment"
+                                                 Expanded="(value) => true"
+                                                 HasChildren=@(e => (e as DepartmentDto).ChildDepartment.Any())>
+                                    <Template Context="data">
+                                        <div style="display: flex;width:100%;justify-content: space-between;align-items: center">
+                                            <div style="display: flex">
+                                                <RadzenIcon Icon="home_work" />
+                                                <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3" Style="margin-bottom: 0">@data.Text</RadzenText>
+                                            </div>
+                                        </div>
+                                    </Template>
+                                </RadzenTreeLevel>
+                            </RadzenTree>
+                        </RadzenTabsItem>
+                    </Tabs>
+                </RadzenTabs>
+            </ModalBody>
+            <ModalFooter>
+                <RadzenButton ButtonStyle="ButtonStyle.Light" Icon="cancel" Click="@HideCreateOrUpdateModal" Disabled="IsProcessing" Text="@L["Cancel"]" />
+                <RadzenButton Text="@L["SaveChanges"]" Icon="save" Disabled="IsProcessing" ButtonType="ButtonType.Submit" />
+                <RadzenButton ButtonStyle="ButtonStyle.Warning" Icon="edit_note" Click="@OnSaveDraftSignatureApproval" Disabled="IsProcessing" Text="@L["SaveDraft"]" />
+            </ModalFooter>
+        </EditForm>
+    </ModalContent>
+</Modal>
+
+
+@code {
+    async Task OnExecute(HtmlEditorExecuteEventArgs args)
+    {
+        switch (args.CommandName)
+        {
+            case "UploadVideo":
+                await UploadDocument(args.Editor, HtmlEditorUploadFileShowTypeEnum.IFrame, "video/*");
+                break;
+
+            case "UploadPDF":
+                await UploadDocument(args.Editor, HtmlEditorUploadFileShowTypeEnum.Link, "application/pdf");
+                break;
+        }
+    }
+
+    async Task UploadDocument(RadzenHtmlEditor editor, HtmlEditorUploadFileShowTypeEnum showType, string fileType = "")
+    {
+        await editor.SaveSelectionAsync();
+
+        var result = await DialogService.OpenAsync<HtmlEditorUploadFileCustomDialog>("Select image file", new Dictionary<string, object>() { { "AcceptFileType", fileType } });
+
+        await editor.RestoreSelectionAsync();
+
+        if (result != null)
+        {
+            HtmlEditorUploadFileCustomDialogModel fileUpload = (HtmlEditorUploadFileCustomDialogModel)result;
+
+            string htmlContent = string.Empty;
+
+            switch (showType)
+            {
+                case HtmlEditorUploadFileShowTypeEnum.IFrame:
+                    htmlContent += $"<iframe src=\"{fileUpload.File?.Url ?? fileUpload.Url}\" width=\"{(fileUpload.ContainerWidth > 0 ? fileUpload.ContainerWidth : 560)}\" height=\"{(fileUpload.ContainerHeight > 0 ? fileUpload.ContainerHeight : 315)}\" frameborder=\"0\" allow=\"encrypted-media; gyroscope; web-share\" allowfullscreen alt=\"{fileUpload.AlternativeText}\"></iframe>";
+                    break;
+                case HtmlEditorUploadFileShowTypeEnum.Link:
+                    htmlContent += $"<a href=\"{fileUpload.File?.Url ?? fileUpload.Url}\">{fileUpload.File?.FileName ?? fileUpload.AlternativeText ?? "Tệp"}</a>";
+                    break;
+            }
+            ;
+
+            await editor.ExecuteCommandAsync(HtmlEditorCommands.InsertHtml, htmlContent);
+        }
+    }
+}

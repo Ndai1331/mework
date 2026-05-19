@@ -1,0 +1,93 @@
+﻿@page "/notifications"
+@attribute [Authorize]
+@using WebClient.Service.Notications
+@using WebClient.Service.SendingFiles
+@using Color = MudBlazor.Color
+@using Orientation = Radzen.Orientation
+@using WebClient.Service.MissionTasks
+@inject NavigationManager _navigationManager;
+@inherits BaseBlazorPage
+@inject SendingFileService _sendingFileService;
+@inject NotificationnService _notificationService;
+@inject MissionTaskService _missionTaskService;
+@inject IJSRuntime JS
+
+@code {
+    private async Task NavigateBack()
+    {
+        await JS.InvokeVoidAsync("history.back"); // Điều hướng quay lại trang trước
+    }
+
+}
+<RadzenRow>
+    <RadzenColumn class="mn-home-breadcrumb rz-col-12">
+        <RadzenColumn Class="rz-col-6">
+            <RadzenBreadCrumb>
+                <RadzenBreadCrumbItem Path="/" Icon="home" Style="font-size: 20px" />
+                <RadzenBreadCrumbItem Text="@HeaderTitle" Style="font-weight: 300" />
+            </RadzenBreadCrumb>
+        </RadzenColumn>
+        <RadzenColumn Class="rz-col-6" Style="display:flex;align-items: center; gap:5px">
+            <RadzenButton class="rz-border-radius-1" Click="@(() => NavigateBack())" Icon="arrow_back" Text="Quay lại" ButtonStyle="ButtonStyle.Danger" />
+        </RadzenColumn>
+    </RadzenColumn>
+</RadzenRow>
+
+<RadzenCard class="rz-border-radius-2">
+    <div style="display: flex;justify-content: space-between;align-items:center">
+        <div>
+            <RadzenCheckBox TValue="bool" Change="OnSelectAll" Name="CheckBox2"/>
+            <RadzenLabel Text="Select All" Component="CheckBox2" Style="margin-left: 8px; vertical-align: middle;"/>
+        </div>
+        <div>
+            <RadzenButton Text="@L["Notifications.ConfirmRead"]" Click="async () => { await ConfirmRead(); }" Style="float: right" Icon="check" Disabled="IsDisable"/>
+        </div>
+    </div>
+
+    <MudList Clickable="true" Dense="true" DisableGutters="@true">
+
+        @foreach (var item in Notifications)
+        {
+            <div style="display: flex;justify-content: left;align-items: center;gap:5px">
+                <div style="min-width: 25px">
+                    @if (item.Visible)
+                    {
+                        <RadzenCheckBox TValue="bool" @bind-Value="@item.Status" Name="CheckBox1"/>
+                    }
+                </div>
+                <div>
+                    @if (item.Type == Core.Enum.NotificationType.Document)
+                    {
+                    <MudListItem Text="@L[item.Title,true]" OnClick="async () => { await ViewNotification(item); }" Icon="@Icons.Material.Outlined.DocumentScanner" IconColor="Color.Info" />
+
+                    }
+                    else if(item.Type == Core.Enum.NotificationType.Project)
+                    {
+                    <MudListItem Text="@L[item.Title,true]" OnClick="async () => { await ViewNotification(item); }" Icon="@Icons.Material.Filled.Diversity3" IconColor="Color.Info" />
+                    }
+                     else if(item.Type == Core.Enum.NotificationType.Task)
+                     {
+                        <MudListItem Text="@L[item.Title,true]" OnClick="async () => { await ViewNotification(item); }" Icon="@Icons.Material.Filled.Badge" IconColor="Color.Info" />
+                    }
+                    else if (item.Type == Core.Enum.NotificationType.Sign)
+                    {
+                        <MudListItem Text="@L[item.Title,true]" Icon="@Icons.Material.Filled.Draw" IconColor="Color.Info" />
+                    }
+                    else
+                    {
+                        <MudListItem Text="@L[item.Title,true]" Icon="@Icons.Material.Filled.Info" IconColor="Color.Info" />
+                    }
+                    <div>
+                        <span style="font-size: 11px;color: grey;margin-left: 21%">@item.SentDate.ToString("dd/MM/yyyy HH:mm")</span>
+                    </div>
+                </div>
+            </div>
+        }
+
+        <div>
+
+        </div>
+
+    </MudList>
+
+</RadzenCard>

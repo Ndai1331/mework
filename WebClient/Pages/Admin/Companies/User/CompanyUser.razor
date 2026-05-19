@@ -1,0 +1,70 @@
+﻿@page "/company-users"
+@attribute [Authorize(Roles = "ADMIN,MEDICALAGENCY")]
+@inherits BaseBlazorPage
+@inject UserCompanyService _userCompanyService;
+
+@using Contract.Identity.UserManager;
+@using Core.Const
+@using Core.Enum
+@using Color = MudBlazor.Color
+@using Variant = Radzen.Variant
+@using System.Globalization
+@using WebClient.Service.UserCompanies
+@using Size = MudBlazor.Size
+@inject NavigationManager _navigationManager;
+@inject AuthenticationStateProvider _authenticationStateAsync;
+
+
+<div style="display: flex;justify-content: space-between;align-items: center;margin-bottom: 10px">
+    <div>
+        <RadzenBreadCrumb>
+            <RadzenBreadCrumbItem Path="/" Icon="home" Style="font-size: 20px" />
+            <RadzenBreadCrumbItem Text="@HeaderTitle" Style="font-weight: 300" />
+        </RadzenBreadCrumb>
+    </div>
+</div>
+
+<RZBR></RZBR>
+
+
+<RadzenCard>
+    <RadzenDataGrid AllowFiltering="true"
+                    AllowColumnResize="true"
+                    AllowAlternatingRows="false"
+                    AllowSorting="true"
+                    PageSize="@DefaultPageSize"
+                    AllowPaging="true"
+                    PagerHorizontalAlign="HorizontalAlign.Left"
+                    ShowPagingSummary="true"
+                    Count="@TotalItem"
+                    Data="@Users"
+                    LoadData="@GetUsers"
+                    TItem="UserWithNavigationPropertiesDto"
+                    ColumnWidth="300px"
+                    AllowColumnPicking="true"
+                    FilterMode="FilterMode.Simple"
+                    PageSizeOptions="PageSizeOptions"
+                    IsLoading="IsLoading">
+        <Columns>
+            <RadzenDataGridColumn TItem="UserWithNavigationPropertiesDto" Property="User.UserName" TextAlign="TextAlign.Center" Title="@L["User.UserName"]" Width="160px" />
+            <RadzenDataGridColumn TItem="UserWithNavigationPropertiesDto" Property="User.UserCode" TextAlign="TextAlign.Center" Title="@L["User.UserCode"]" Width="160px" />
+            <RadzenDataGridColumn TItem="UserWithNavigationPropertiesDto" Property="User.FirstName" TextAlign="TextAlign.Center" Title="@L["User.FirstName"]" Width="160px" />
+            <RadzenDataGridColumn TItem="UserWithNavigationPropertiesDto" Property="User.LastName" TextAlign="TextAlign.Center" Title="@L["User.LastName"]" Width="160px" />
+            <RadzenDataGridColumn TItem="UserWithNavigationPropertiesDto" Property="User.Gender" Filterable="false" TextAlign="TextAlign.Center" Title="@L["User.Gender"]" Width="160px" />
+            <RadzenDataGridColumn TItem="UserWithNavigationPropertiesDto" Property="User.DOB" Filterable="false" FormatString="{0:d}" TextAlign="TextAlign.Center" Title="@L["User.DOB"]" Width="160px">
+                <Template Context="data">
+                    @($"{data.User.DOB:dd/MM/yyyy}")
+                </Template>
+            </RadzenDataGridColumn>
+            <RadzenDataGridColumn TItem="UserWithNavigationPropertiesDto" Property="User.PhoneNumber" TextAlign="TextAlign.Center" Title="@L["User.PhoneNumber"]" Width="160px" />
+            <RadzenDataGridColumn TItem="UserWithNavigationPropertiesDto" Property="User.Email" TextAlign="TextAlign.Center" Title="@L["User.Email"]" Width="160px" />
+            <RadzenDataGridColumn TItem="UserWithNavigationPropertiesDto" Property="User.UserName" Filterable="false" TextAlign="TextAlign.Center" Title="Action" Width="100px">
+                <Template Context="data">
+                    <RadzenButton Click="() => { GoToDetailPage(data.User.Id); }" Icon="remove_red_eye" ButtonStyle="ButtonStyle.Light" Variant="Variant.Flat" Size="ButtonSize.Medium">
+                    </RadzenButton>
+                </Template>
+            </RadzenDataGridColumn>
+        </Columns>
+    </RadzenDataGrid>
+
+</RadzenCard>

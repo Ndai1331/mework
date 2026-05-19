@@ -1,0 +1,48 @@
+﻿@page "/notification-histories"
+@attribute [Authorize]
+@using Contract.NotificationHistories;
+@using WebClient.Service.NotificationHistories
+@using Color = MudBlazor.Color
+@using Orientation = Radzen.Orientation
+@inject NotificationHistoryService _notificationHistoryService;
+@inherits BaseBlazorPage
+@inject IJSRuntime JS
+@code {
+    private async Task NavigateBack()
+    {
+        await JS.InvokeVoidAsync("history.back"); // Điều hướng quay lại trang trước
+    }
+
+}
+<RadzenRow>
+    <RadzenColumn class="mn-home-breadcrumb rz-col-12">
+        <RadzenColumn Class="rz-col-6">
+            <RadzenBreadCrumb>
+                <RadzenBreadCrumbItem Path="/" Icon="home" Style="font-size: 20px" />
+                <RadzenBreadCrumbItem Text="@HeaderTitle" Style="font-weight: 300" />
+            </RadzenBreadCrumb>
+        </RadzenColumn>
+        <RadzenColumn Class="rz-col-6" Style="display:flex;align-items: center; gap:5px">
+            <RadzenButton class="rz-border-radius-1" Click="@(() => NavigateBack())" Icon="arrow_back" Text="Quay lại" ButtonStyle="ButtonStyle.Danger" />
+        </RadzenColumn>
+    </RadzenColumn>
+</RadzenRow>
+
+<RadzenCard class="rz-border-radius-2">
+    <RadzenDataGrid AllowFiltering="true" AllowColumnResize="true" AllowAlternatingRows="false" AllowSorting="true" PageSize="20" AllowPaging="true" PagerHorizontalAlign="HorizontalAlign.Left" ShowPagingSummary="true"
+                    Data="@NotificationHistories" TItem="NotificationHistoryDto" ColumnWidth="300px"
+                    AllowColumnPicking="true"
+                    FilterMode="FilterMode.Advanced"
+                    PageSizeOptions="PageSizeOptions"
+                    LogicalFilterOperator="LogicalFilterOperator.Or"
+                    FilterCaseSensitivity="FilterCaseSensitivity.CaseInsensitive"
+                    Style="width: 100%">
+        <Columns>
+
+            <RadzenDataGridColumn TItem="NotificationHistoryDto" Property="TemplateTitle" TextAlign="TextAlign.Center" Title="@L["NotificationHistory.TemplateTitle"]" Frozen="true" Width="160px" />
+            <RadzenDataGridColumn TItem="NotificationHistoryDto" Property="UserFullName" TextAlign="TextAlign.Center" Title="@L["FullName"]" Frozen="true" Width="160px" />
+            <RadzenDataGridColumn TItem="NotificationHistoryDto" Property="SendDate" TextAlign="TextAlign.Center" Title="@L["SendDate"]" Frozen="true" Width="160px" />
+            <RadzenDataGridColumn TItem="NotificationHistoryDto" Property="Status" TextAlign="TextAlign.Center" Title="@L["Status"]" Frozen="true" Width="160px" />
+        </Columns>
+    </RadzenDataGrid>
+</RadzenCard>

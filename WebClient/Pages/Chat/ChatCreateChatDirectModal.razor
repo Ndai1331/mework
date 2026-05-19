@@ -1,0 +1,133 @@
+@using WebClient.Data.Chats.Conversation
+@using WebClient.Data.Chats.Message
+@using Contract.Identity.UserManager
+@using WebClient.Data.Chats.Groups
+@using WebClient.Models.Enums
+@using WebClient.Helper
+@using Microsoft.AspNetCore.Components.Forms
+@inject IJSRuntime JS
+
+
+<!-- contactModal -->
+<div class="modal fade contactModal" tabindex="-1" role="dialog" aria-labelledby="pinnedtabModalLabel"
+    aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
+        <div class="modal-content modal-header-colored border-0">
+            <div class="modal-header">
+                <h5 class="modal-title text-white fs-16" id="pinnedtabModalLabel">Người dùng</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close">
+                </button>
+            </div>
+            <div class="modal-body p-4">
+                <div class="input-group mb-4">
+                    <input type="text" class="form-control" placeholder="Tìm kiếm" id="searchContactModal"
+                        @bind-value="@SearchQuery"
+                        @bind-value:event="oninput"
+                        @onkeydown="@OnEnterSearchContact"
+                        aria-label="Example text with button"
+                        aria-describedby="contactSearchbtn-addon">
+                    <button class="btn btn-danger" type="button" id="contactSearchbtn-addon"><i
+                            class='bx bx-search align-middle'></i></button>
+                </div>
+                <div class="d-flex align-items-center px-1">
+                    <div class="flex-grow-1">
+                        <h4 class=" fs-12 text-muted text-uppercase">Người dùng</h4>
+                    </div>
+                </div>
+                <div class="contact-modal-list px-1" data-simplebar style="max-height: 258px;">
+                    <div>
+                        <ul class="list-unstyled contact-list mb-0">
+                            @foreach (var user in UsersFiltered)
+                            {
+                                <li @onclick="async () => await SelectUser(user)" id="contact-id-@user.Id" class="@(NewChatOneToOne != null && NewChatOneToOne.partnerGuidId == user.Id ? "selected" : "")">
+                                    <div class="d-flex align-items-center">
+                                        @if(user.AvatarURL != null)
+                                        {
+                                            <div class="flex-shrink-0">
+                                                <img src="@user.AvatarURL" alt=""
+                                                    class="avatar-sm rounded-circle">
+                                            </div>
+                                        }else{
+                                            <div class="flex-shrink-0 avatar-sm">
+                                                <div class="avatar-title bg-info rounded-circle">
+                                                    @user.FullName.Substring(0, 1)
+                                                </div>
+                                            </div>
+                                        }
+                                        <h5 class="fs-14 mb-0 ms-2">@user.FullName</h5>
+                                    </div>
+                                </li>
+                            }
+                        </ul>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <a href="javascript:void(0);" id="closeDirectContactModal" class="btn btn-link" data-bs-dismiss="modal"><i
+                        class="ri-close-fill align-bottom"></i> Hủy</a>
+                <button type="button" class="btn btn-primary" @onclick="async () => await CreateChatOneToOne()" disabled="@(NewChatOneToOne.partnerGuidId == Guid.Empty)">
+                    <i class="bx bxs-send align-middle"></i>
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+<!-- contactModal -->
+
+
+
+@code {
+    [Parameter]
+    public string UserLoginId { get; set; }
+    [Parameter]
+    public IEnumerable<UserIdentityDto> Users { get; set; } = default!;
+
+    [Parameter]
+    public CreateChatOneToOneRequest NewChatOneToOne { get; set; } = default!;
+    [Parameter]
+    public EventCallback OnCreateChatOneToOne { get; set; }
+
+    private IEnumerable<UserIdentityDto> _previousUsers;
+    public string SearchQuery { get; set; } = string.Empty;
+    public List<UserIdentityDto> UsersFiltered { get; set; } = new List<UserIdentityDto>();
+
+    protected override async Task OnInitializedAsync()
+    {
+        await base.OnInitializedAsync();
+    }
+    protected override async Task OnParametersSetAsync()
+    {
+        bool usersChanged = !Enumerable.SequenceEqual(
+            _previousUsers?.Select(u => u.Id) ?? Enumerable.Empty<Guid>(), 
+            Users?.Select(u => u.Id) ?? Enumerable.Empty<Guid>());
+
+        if (usersChanged)
+        {
+            _previousUsers = Users;
+            UsersFiltered = Users.ToList();
+        }
+    }
+
+    private async Task SelectUser(UserIdentityDto user)
+    {
+        NewChatOneToOne.partnerGuidId = user.Id;
+    }
+
+    private async Task CreateChatOneToOne()
+    {
+
+        NewChatOneToOne.loginUserId = UserLoginId;
+        await OnCreateChatOneToOne.InvokeAsync();
+        //close modal
+        await JS.InvokeVoidAsync("triggerButtonCloseModalById", "closeDirectContactModal");
+    }
+
+    private async Task OnEnterSearchContact(KeyboardEventArgs e)
+    {
+        if (e.Key != "Enter")
+        {
+            await JS.InvokeVoidAsync("preventEnterKeyDefault", "searchContactModal");
+            UsersFiltered = Users.Where(x => x.FullName.ToLower().Contains(SearchQuery.ToLower())).ToList();
+        }
+    }
+}

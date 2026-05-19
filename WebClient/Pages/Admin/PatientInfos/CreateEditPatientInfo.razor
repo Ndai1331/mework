@@ -1,0 +1,632 @@
+@page "/patients/create"
+@page "/patients/{id}"
+@attribute [Authorize(Roles = "ADMIN,WEBSITEMANAGER")]
+@using ButtonType = Radzen.ButtonType
+@using Orientation = Radzen.Orientation
+
+@inject PatientService _patientService;
+@inject PatientBMIService _bMIService;
+@inject PatientBloodPressureService _bloodPressureService;
+@inject PatientGlycemicIndexService _glycemicIndexService;
+@inject MedicalHistoryService _medicalHistoryService;
+@inject CountryService _countryService;
+@inject ProvinceService _provinceService;
+@inject DistrictService _districtService;
+@inject WardService _wardService;
+@inject BloodTypeService _bloodTypeService;
+@inject AuthenticationStateProvider GetAuthenticationStateAsync;
+@inject NavigationManager _navigationManager;
+@inject XML_CHECKINService _checkinService;
+@inherits BaseBlazorPage
+@using Color = MudBlazor.Color
+@using Contract.Identity.UserManager;
+@using Contract.MedicalHistories;
+@using Contract.Patients.PatientBMIs;
+@using Contract.Patients.PatientBloodPressures;
+@using Contract.Patients.PatientGlycemicIndexs;
+@using Core.Const
+@using Core.Enum;
+@using Variant = Radzen.Variant
+@using WebClient.Service.BloodTypes;
+@using WebClient.Service.Countrys;
+@using WebClient.Service.Districts;
+@using WebClient.Service.MedicalHistories;
+@using WebClient.Service.Patients;
+@using WebClient.Service.Provinces;
+@using WebClient.Service.QLDH_XML
+@using WebClient.Service.Upload
+@using WebClient.Service.Wards;
+@inject UploadService _uploadService;
+@inject IJSRuntime JS
+@code {
+    private async Task NavigateBack()
+    {
+        await JS.InvokeVoidAsync("history.back"); // Điều hướng quay lại trang trước
+    }
+
+}
+<RadzenRow>
+    <RadzenColumn class="mn-home-breadcrumb rz-col-12">
+        <RadzenColumn Class="rz-col-6">
+            <RadzenBreadCrumb>
+                <RadzenBreadCrumbItem Path="/" Icon="home" Style="font-size: 20px" />
+                <RadzenBreadCrumbItem Text="@HeaderTitle" Style="font-weight: 300" />
+            </RadzenBreadCrumb>
+        </RadzenColumn>
+        <RadzenColumn Class="rz-col-6" Style="display:flex;align-items: center; gap:5px">
+            <RadzenButton class="rz-border-radius-1" Click="@(() => NavigateBack())" Icon="arrow_back" Text="Quay lại" ButtonStyle="ButtonStyle.Danger" />
+        </RadzenColumn>
+    </RadzenColumn>
+</RadzenRow>
+
+@if (IsLoading)
+{
+    <MudProgressLinear Color="Color.Primary" Indeterminate="true" Class="my-7" />
+}
+<RadzenCard class="rz-border-radius-2">
+    <RadzenFieldset Text="@L["User.Patient"]">
+        <EditForm Model="AddUpdatePatientInfo" OnValidSubmit="async () => { await CreateUpdatePatientInfo(); }">
+            <DataAnnotationsValidator />
+            <RadzenStack Gap="1rem">
+                <RadzenRow>
+                    <RadzenColumn Size="3" Style="max-width:300px">
+                        <RadzenCard Style="border: 2px dotted var(--rz-on-info-lighter); width:250px; height:350">
+                            <RadzenImage Path="@(!string.IsNullOrEmpty(Base64EncodedImageData) ? $"data:image/jpeg;base64,{Base64EncodedImageData}" : AddUpdatePatientInfo.AvatarURL)" Style="width: 100%; max-width:250px; max-height:350px" />
+                            <RZInputFile Icon="upload"
+                            Accept="image/png, image/jpeg, image/gif" Text="@L["UploadImage"]"
+                            Style="display: flex;align-items: center;min-width:123px;max-width: 150px;margin-top: 0;cursor: pointer;background-color:var(--rz-on-info-lighter)"
+                            Event="async (e) => { await OnChangeImageFile(e); }">
+                            </RZInputFile>
+                        </RadzenCard>
+                    </RadzenColumn>
+                    <RadzenColumn Size="9">
+                        <RadzenRow>
+                            <RadzenColumn Size="4">
+                                <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3">@L["User.UserCode"] </RadzenText>
+                                <RadzenTextBox Class="w-100" @bind-Value="AddUpdatePatientInfo.UserCode" />
+                                <ValidationMessage For="@(() => AddUpdatePatientInfo.UserCode)" />
+                            </RadzenColumn>
+                            <RadzenColumn Size="4">
+                                <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3">@L["User.FirstName"]</RadzenText>
+                                <RadzenTextBox Class="w-100" @bind-Value="AddUpdatePatientInfo.FirstName" />
+                                <ValidationMessage For="@(() => AddUpdatePatientInfo.FirstName)" />
+                            </RadzenColumn>
+                            <RadzenColumn Size="4">
+                                <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3"> @L["User.LastName"] </RadzenText>
+                                <RadzenTextBox Class="w-100" @bind-Value="AddUpdatePatientInfo.LastName" />
+                                <ValidationMessage For="@(() => AddUpdatePatientInfo.LastName)" />
+                            </RadzenColumn>
+                            <RadzenColumn Size="3">
+                                <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3">@L["User.PhoneNumber"] </RadzenText>
+                                <RadzenTextBox Class="w-100" @bind-Value="AddUpdatePatientInfo.PhoneNumber" />
+                                <ValidationMessage For="@(() => AddUpdatePatientInfo.PhoneNumber)" />
+                            </RadzenColumn>
+                            <RadzenColumn Size="2">
+                                <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3">@L["User.DOB"]</RadzenText>
+                                <RadzenDatePicker @bind-Value=@AddUpdatePatientInfo.DOB DateFormat="dd/MM/yyyy" Class="w-100" />
+                                <ValidationMessage For="@(() => AddUpdatePatientInfo.DOB)" />
+                            </RadzenColumn>
+                            <RadzenColumn Size="3">
+                                <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3">@L["User.Email"]</RadzenText>
+                                <RadzenTextBox Class="w-100" @bind-Value="AddUpdatePatientInfo.Email" />
+                                <ValidationMessage For="@(() => AddUpdatePatientInfo.Email)" />
+                            </RadzenColumn>
+                            <RadzenColumn Size="3">
+                                <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3">@L["User.Gender"]</RadzenText>
+                                <RadzenRadioButtonList @bind-Value="AddUpdatePatientInfo.Gender" Style="display:flex;margin-bottom: 10px">
+                                    <Items>
+                                        @foreach (var item in (Gender[])Enum.GetValues(typeof(Gender)))
+                                        {
+                                            <RadzenRadioButtonListItem Text="@L[$"Enum:Gender:{(int)item}"]" Value="item" />
+                                        }
+                                    </Items>
+                                </RadzenRadioButtonList>
+                            </RadzenColumn>
+                            <RadzenColumn Size="3">
+                                <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3">@L["User.BloodType"]</RadzenText>
+                                <RadzenDropDown AllowClear="true"
+                                AllowFiltering="true"
+                                FilterCaseSensitivity="FilterCaseSensitivity.CaseInsensitive"
+                                @bind-Value=@AddUpdatePatientInfo.BloodTypeId
+                                TextProperty="Name"
+                                ValueProperty="Id"
+                                Multiple="false"
+                                Placeholder="Select..."
+                                Data=@BloodTypes
+                                Class="w-100" />
+                            </RadzenColumn>
+                            <RadzenColumn Size="3">
+                                <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3">@L["User.CitizenIDNumber"]</RadzenText>
+                                <RadzenTextBox Class="w-100" @bind-Value="AddUpdatePatientInfo.CitizenIDNumber" />
+                                <ValidationMessage For="@(() => AddUpdatePatientInfo.CitizenIDNumber)" />
+                            </RadzenColumn>
+                            <RadzenColumn Size="3">
+                                <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3">@L["User.Country"]</RadzenText>
+                                <RadzenDropDown AllowClear="true"
+                                AllowFiltering="true"
+                                FilterCaseSensitivity="FilterCaseSensitivity.CaseInsensitive"
+                                @bind-Value=@AddUpdatePatientInfo.CountryId
+                                TextProperty="Name"
+                                ValueProperty="Id"
+                                Multiple="false" Placeholder="Select..."
+                                Data=@Countries
+                                Change="async (e) => { await OnChangeCountry(e); }"
+                                Class="w-100"
+                                SearchTextChanged="async (e) => { await OnCountryFilter(e); }" />
+                            </RadzenColumn>
+                            <RadzenColumn Size="3">
+                                <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3">@L["User.Province"]</RadzenText>
+                                <RadzenDropDown AllowClear="true"
+                                AllowFiltering="true"
+                                FilterCaseSensitivity="FilterCaseSensitivity.CaseInsensitive"
+                                @bind-Value=@AddUpdatePatientInfo.ProvinceId
+                                TextProperty="Name"
+                                ValueProperty="Id"
+                                Multiple="false" Placeholder="Select..."
+                                Data=@Provinces
+                                Change="async (e) => { await OnChangeProvince(e); }"
+                                Class="w-100"
+                                SearchTextChanged="async (e) => { await OnProvinceFilter(e); }" />
+                            </RadzenColumn>
+                            <RadzenColumn Size="3">
+                                <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3">@L["User.District"]</RadzenText>
+                                <RadzenDropDown AllowClear="true"
+                                AllowFiltering="true"
+                                FilterCaseSensitivity="FilterCaseSensitivity.CaseInsensitive"
+                                @bind-Value=@AddUpdatePatientInfo.DistrictId
+                                TextProperty="Name"
+                                ValueProperty="Id"
+                                Multiple="false" Placeholder="Select..."
+                                Data=@Districts
+                                Change="async (e) => { await OnChangeDistrict(e); }"
+                                Class="w-100"
+                                SearchTextChanged="async (e) => { await OnDistrictFilter(e); }" />
+                            </RadzenColumn>
+                            <RadzenColumn Size="3">
+                                <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3">@L["User.Ward"]</RadzenText>
+                                <RadzenDropDown AllowClear="true"
+                                AllowFiltering="true"
+                                FilterCaseSensitivity="FilterCaseSensitivity.CaseInsensitive"
+                                @bind-Value=@AddUpdatePatientInfo.WardId
+                                TextProperty="Name"
+                                ValueProperty="Id"
+                                Multiple="false" Placeholder="Select..."
+                                Data=@Wards
+                                Class="w-100"
+                                SearchTextChanged="async (e) => { await OnWardFilter(e); }" />
+                            </RadzenColumn>
+                            <RadzenColumn Size="6">
+                                <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3">@L["User.Address"] </RadzenText>
+                                <RadzenTextBox Class="w-100" @bind-Value="AddUpdatePatientInfo.Address" />
+                                <ValidationMessage For="@(() => AddUpdatePatientInfo.Address)" />
+                            </RadzenColumn>
+                            <RadzenColumn Size="3">
+                                <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3">@L["User.DependPatient"]</RadzenText>
+                                <RadzenDropDown AllowClear="true"
+                                AllowFiltering="true"
+                                FilterCaseSensitivity="FilterCaseSensitivity.CaseInsensitive"
+                                @bind-Value=@AddUpdatePatientInfo.DependsId
+                                TextProperty="FullName"
+                                ValueProperty="Id"
+                                Multiple="false" Placeholder="Select..."
+                                Data=@Patients
+                                Class="w-100" />
+                            </RadzenColumn>
+                            <RadzenColumn Size="3">
+                                <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3">@L["User.Relationship"]</RadzenText>
+                                <RadzenDropDown AllowClear="true" AllowFiltering="true" FilterCaseSensitivity="FilterCaseSensitivity.CaseInsensitive"
+                                @bind-Value=@AddUpdatePatientInfo.Relationship
+                                Multiple="false"
+                                TextProperty="Text"
+                                ValueProperty="Value"
+                                Placeholder="Select..."
+                                Data=@Relationships
+                                Class="w-100" />
+                            </RadzenColumn>
+                            <RadzenColumn Size="3" class="d-flex gap-2 flex-nowrap align-items-end">
+                                <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3">@L["User.ResetPassword"]</RadzenText>
+                                <RadzenSwitch @bind-Value=@AddUpdatePatientInfo.IsSetPassword />
+                            </RadzenColumn>
+                            @if (AddUpdatePatientInfo.IsSetPassword) {
+                                <RadzenColumn Size="3">
+                                    <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3">@L["User.Password"]</RadzenText>
+                                    <RadzenPassword Class="w-100" @bind-Value="AddUpdatePatientInfo.Password" />
+                                    <ValidationMessage For="@(() => AddUpdatePatientInfo.Password)" />
+                                </RadzenColumn>
+                                <RadzenColumn Size="3">
+                                    <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3">@L["User.PasswordConfirmation"]</RadzenText>
+                                    <RadzenPassword Class="w-100" @bind-Value="AddUpdatePatientInfo.PasswordConfirm" />
+                                    <ValidationMessage For="@(() => AddUpdatePatientInfo.PasswordConfirm)" />
+                                </RadzenColumn>
+                            }
+                            <RadzenColumn Size="3" class="d-flex gap-2 flex-nowrap align-items-end">
+                                <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3">@L["User.IsActive"]</RadzenText>
+                                <RadzenSwitch @bind-Value=@AddUpdatePatientInfo.IsActive />
+                                <ValidationMessage For="@(() => AddUpdatePatientInfo.IsActive)" />
+                            </RadzenColumn>
+                            <RadzenColumn Size="3">
+                            </RadzenColumn>
+                        </RadzenRow>
+                    </RadzenColumn>
+                </RadzenRow>
+                <ModalFooter Class="gap-2">
+                    <RadzenButton ButtonStyle="ButtonStyle.Light" Icon="arrow_left" Click="@GoToBack" Text="@L["BackToList"]" />
+                    <RadzenButton Text="@L["SaveChanges"]" Icon="save" ButtonType="ButtonType.Submit" Disabled="IsDisable" />
+                </ModalFooter>
+            </RadzenStack>
+        </EditForm>
+    </RadzenFieldset>
+    <RZBR></RZBR>
+    <RadzenRow>
+        <RadzenColumn Size="12">
+            <RadzenTabs RenderMode="TabRenderMode.Client">
+                <Tabs>
+                    <RadzenTabsItem Text="@L["User.HealthRecords"]" Style="color:var(--rz-on-info-lighter)" Icon="personal_injury">
+                      
+                        @if (EditPatientId != Guid.Empty)
+                        {
+                            <RadzenTimeline LinePosition="LinePosition.Start" class="xml_timeline"
+                                style="--rz-timeline-line-width: 36px;">
+                                <Items>
+                                    @if (Checkins != null && Checkins.Count > 0)
+                                    {
+                                        @foreach (var item in Checkins)
+                                        {
+                                            <RadzenTimelineItem PointVariant="Variant.Flat" PointSize="PointSize.Small"
+                                                PointStyle="PointStyle.Info">
+                                                <PointContent>
+                                                    <RadzenIcon Icon="check" />
+                                                </PointContent>
+                                                <ChildContent>
+                                                    <RadzenText TextStyle="TextStyle.Subtitle1" Class="rz-m-0">
+                                                        <RadzenIcon Icon="calendar_month" /> @item.NGAY_VAO
+                                                        <RadzenIcon Icon="portrait" /> @item.HO_TEN
+                                                        <RadzenIcon Icon="local_hospital" /> @item.MA_CSKCB
+                                                    </RadzenText>
+                                                    <RadzenText TextStyle="TextStyle.Subtitle2" Class="rz-m-0 rz-color-primary">
+                                                        @if (item.CountThuoc > 0)
+                                                        {
+                                                            <RadzenButton Click="async () => { await GotoDetail_DT(item.MA_LK); }"
+                                                                Icon="monitor_heart" Text="Đơn thuốc" Size="ButtonSize.Small" />
+                                                        }
+                                                        @if (item.CountDVCLS > 0)
+                                                        {
+                                                            <RadzenButton Click="async () => { await GotoDetail_CLS(item.MA_LK); }"
+                                                                Icon="medical_information" Text="Cận lâm sàng"
+                                                                Size="ButtonSize.Small" />
+                                                        }
+
+                                                        <RadzenButton Click="async () => { await GotoDetail_KSKBNN(item.MA_LK); }"
+                                                            Icon="personal_injury" Text="Kết quả KSK & BNN"
+                                                            Size="ButtonSize.Small" />
+                                                    </RadzenText>
+                                                </ChildContent>
+                                            </RadzenTimelineItem>
+                                        }
+                                    }
+                                    else
+                                    {
+                                        <div class="row">
+                                            <h4 class="xml-title">@ContentMessage</h4>
+                                        </div>
+                                    }
+                                </Items>
+                            </RadzenTimeline>
+                        }
+
+                    </RadzenTabsItem>
+                    <RadzenTabsItem Text="@L["User.BMI"]" Style="color:var(--rz-on-info-lighter)" Icon="accessibility_new">
+                        <EditForm Model="AddUpdateBMI" OnValidSubmit="async () => { await CreateUpdateBMI(); }">
+                            <DataAnnotationsValidator />
+                            <Blazorise.Row>
+                                <Blazorise.Column ColumnSize="ColumnSize.Is3.OnDesktop" Class="mt-2">
+                                    <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3">@L["BMI.Weight"]</RadzenText>
+                                    <RadzenNumeric Class="w-100" @bind-Value="AddUpdateBMI.Weight" />
+                                    <ValidationMessage For="@(() => AddUpdateBMI.Weight)" />
+                                </Blazorise.Column>
+
+                                <Blazorise.Column ColumnSize="ColumnSize.Is3.OnDesktop" Class="mt-2">
+                                    <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3">@L["BMI.Height"]</RadzenText>
+                                    <RadzenNumeric Class="w-100" @bind-Value="AddUpdateBMI.Height" />
+                                    <ValidationMessage For="@(() => AddUpdateBMI.Height)" />
+                                </Blazorise.Column>
+
+                                <Blazorise.Column ColumnSize="ColumnSize.Is6.OnDesktop" Class="d-flex align-items-end justify-end gap-2 mt-2">
+                                    <RadzenButton ButtonStyle="ButtonStyle.Light" Icon="arrow_left" Click="@GoToBack" Text="@L["BackToList"]" />
+                                    <RadzenButton ButtonStyle="ButtonStyle.Light" Icon="restart_alt" Click="() => { ResetCreateUpdateBMIPanel(); }" Text="@L["Reset"]" Disabled="IsDisable" />
+                                    <RadzenButton Text="@L["SaveChanges"]" Icon="save" ButtonType="ButtonType.Submit" Disabled="IsDisable" />
+                                </Blazorise.Column>
+                            </Blazorise.Row>
+                        </EditForm>
+
+                        <RadzenDataGrid AllowFiltering="true"
+                                        AllowColumnResize="true"
+                                        AllowAlternatingRows="false"
+                                        AllowSorting="true"
+                                        PageSize="20"
+                                        AllowPaging="true"
+                                        PagerHorizontalAlign="HorizontalAlign.Left"
+                                        ShowPagingSummary="true"
+                                        Data="@BMIs"
+                                        TItem="PatientBMIDto"
+                                        ColumnWidth="300px"
+                                        AllowColumnPicking="true"
+                                        FilterMode="FilterMode.Advanced"
+                                        PageSizeOptions="PageSizeOptions"
+                                        LogicalFilterOperator="LogicalFilterOperator.Or"
+                                        FilterCaseSensitivity="FilterCaseSensitivity.CaseInsensitive"
+                                        IsLoading="IsLoading"
+                                        Filter="ShowLoading"
+                                        Sort="ShowLoading"
+                                        Style="width: 100%"
+                                        class="mt-4">
+                            <Columns>
+                                <RadzenDataGridColumn TItem="PatientBMIDto" Property="Weight" FormatString="{0:n0}" TextAlign="TextAlign.Center" Title="@L["BMI.Weight"]" Width="160px" />
+                                <RadzenDataGridColumn TItem="PatientBMIDto" Property="Height" FormatString="{0:n0}" TextAlign="TextAlign.Center" Title="@L["BMI.Height"]" Width="160px" />
+                                <RadzenDataGridColumn TItem="PatientBMIDto" Property="CreatedDate" FormatString="{0:d}" TextAlign="TextAlign.Center" Title="@L["CreatedDate"]" Width="160px">
+                                    <Template Context="data">
+                                        @($"{data.CreatedDate:dd/MM/yyyy}")
+                                    </Template>
+                                </RadzenDataGridColumn>
+                                <RadzenDataGridColumn TItem="PatientBMIDto" Filterable="false" Property="Title" TextAlign="TextAlign.Center" Title="Action" Width="160px">
+                                    <Template Context="data">
+                                        <RadzenButton Click="() => ResetCreateUpdateBMIPanel(data)" Icon="edit" ButtonStyle="ButtonStyle.Light" Variant="Variant.Flat" Size="ButtonSize.Medium">
+                                        </RadzenButton>
+                                        <RadzenButton Click="() => ShowConfirmDeleteBMIMessage(data.Id)" ButtonStyle="ButtonStyle.Danger" Icon="delete" Variant="Variant.Flat" Shade="Shade.Lighter" Size="ButtonSize.Medium" Class="my-1 ms-1">
+                                        </RadzenButton>
+                                    </Template>
+                                </RadzenDataGridColumn>
+                            </Columns>
+                        </RadzenDataGrid>
+                    </RadzenTabsItem>
+                    <RadzenTabsItem Text="@L["User.BloodPressure"]" Style="color:var(--rz-on-info-lighter)" Icon="bloodtype">
+                        <EditForm Model="AddUpdateBloodPressure" OnValidSubmit="async () => { await CreateUpdateBloodPressure(); }">
+                            <DataAnnotationsValidator />
+
+                            <Blazorise.Row>
+                                <Blazorise.Column ColumnSize="ColumnSize.Is3.OnDesktop" Class="mt-2">
+                                    <RadzenFieldset Text="@L["BloodPressure.HATT"]">
+                                        <RadzenStack Gap="1rem">
+                                            <Blazorise.Row>
+                                                <Blazorise.Column ColumnSize="ColumnSize.Is6.OnDesktop">
+                                                    <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3">@L["Min"] </RadzenText>
+                                                    <RadzenNumeric Class="w-100" @bind-Value="AddUpdateBloodPressure.HATTMin" />
+                                                    <ValidationMessage For="@(() => AddUpdateBloodPressure.HATTMin)" />
+                                                </Blazorise.Column>
+                                                <Blazorise.Column ColumnSize="ColumnSize.Is6.OnDesktop">
+                                                    <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3">@L["Max"] </RadzenText>
+                                                    <RadzenNumeric Class="w-100" @bind-Value="AddUpdateBloodPressure.HATTMax" />
+                                                    <ValidationMessage For="@(() => AddUpdateBloodPressure.HATTMax)" />
+                                                </Blazorise.Column>
+                                            </Blazorise.Row>
+                                        </RadzenStack>
+                                    </RadzenFieldset>
+                                </Blazorise.Column>
+
+                                <Blazorise.Column ColumnSize="ColumnSize.Is3.OnDesktop" Class="mt-2">
+                                    <RadzenFieldset Text="@L["BloodPressure.HATTr"]">
+                                        <RadzenStack Gap="1rem">
+                                            <Blazorise.Row>
+                                                <Blazorise.Column ColumnSize="ColumnSize.Is6.OnDesktop">
+                                                    <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3">@L["Min"] </RadzenText>
+                                                    <RadzenNumeric Class="w-100" @bind-Value="AddUpdateBloodPressure.HATTrMin" />
+                                                    <ValidationMessage For="@(() => AddUpdateBloodPressure.HATTrMin)" />
+                                                </Blazorise.Column>
+                                                <Blazorise.Column ColumnSize="ColumnSize.Is6.OnDesktop">
+                                                    <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3">@L["Max"] </RadzenText>
+                                                    <RadzenNumeric Class="w-100" @bind-Value="AddUpdateBloodPressure.HATTrMax" />
+                                                    <ValidationMessage For="@(() => AddUpdateBloodPressure.HATTrMax)" />
+                                                </Blazorise.Column>
+                                            </Blazorise.Row>
+                                        </RadzenStack>
+                                    </RadzenFieldset>
+                                </Blazorise.Column>
+
+                                <Blazorise.Column ColumnSize="ColumnSize.Is6.OnDesktop" Class="d-flex align-items-end justify-end gap-2 mt-2">
+                                    <RadzenButton ButtonStyle="ButtonStyle.Light" Icon="arrow_left" Click="@GoToBack" Text="@L["BackToList"]" />
+                                    <RadzenButton ButtonStyle="ButtonStyle.Light" Icon="restart_alt" Click="() => { ResetCreateUpdateBloodPressurePanel(); }" Text="@L["Reset"]" Disabled="IsDisable" />
+                                    <RadzenButton Text="@L["SaveChanges"]" Icon="save" ButtonType="ButtonType.Submit" Disabled="IsDisable" />
+                                </Blazorise.Column>
+                            </Blazorise.Row>
+                        </EditForm>
+                        <RadzenDataGrid AllowFiltering="true"
+                                        AllowColumnResize="true"
+                                        AllowAlternatingRows="false"
+                                        AllowSorting="true"
+                                        PageSize="20"
+                                        AllowPaging="true"
+                                        PagerHorizontalAlign="HorizontalAlign.Left"
+                                        ShowPagingSummary="true"
+                                        Data="@BloodPressures"
+                                        TItem="PatientBloodPressureDto"
+                                        ColumnWidth="300px"
+                                        AllowColumnPicking="true"
+                                        FilterMode="FilterMode.Advanced"
+                                        PageSizeOptions="PageSizeOptions"
+                                        LogicalFilterOperator="LogicalFilterOperator.Or"
+                                        FilterCaseSensitivity="FilterCaseSensitivity.CaseInsensitive"
+                                        IsLoading="IsLoading"
+                                        Filter="ShowLoading"
+                                        Sort="ShowLoading"
+                                        Style="width: 100%"
+                                        class="mt-4"
+                                        HideGroupedColumn="false">
+                            <Columns>
+                                <RadzenDataGridColumn TItem="PatientBloodPressureDto" Property="HATTMin" Filterable=false Sortable=false TextAlign="TextAlign.Center" Title="@L["BloodPressure.HATT"]" Width="160px">
+                                    <Columns>
+                                        <RadzenDataGridColumn TItem="PatientBloodPressureDto" Property="HATTMin" FormatString="{0:n0}" TextAlign="TextAlign.Center" Title="@L["Min"]" Width="160px" />
+                                        <RadzenDataGridColumn TItem="PatientBloodPressureDto" Property="HATTMax" FormatString="{0:n0}" TextAlign="TextAlign.Center" Title="@L["Max"]" Width="160px" />
+                                    </Columns>
+                                </RadzenDataGridColumn>
+                                <RadzenDataGridColumn TItem="PatientBloodPressureDto" Property="HATTrMin" Filterable=false Sortable=false TextAlign="TextAlign.Center" Title="@L["BloodPressure.HATTr"]" Width="160px">
+                                    <Columns>
+                                        <RadzenDataGridColumn TItem="PatientBloodPressureDto" Property="HATTrMin" FormatString="{0:n0}" TextAlign="TextAlign.Center" Title="@L["Min"]" Width="160px" />
+                                        <RadzenDataGridColumn TItem="PatientBloodPressureDto" Property="HATTrMax" FormatString="{0:n0}" TextAlign="TextAlign.Center" Title="@L["Max"]" Width="160px" />
+                                    </Columns>
+                                </RadzenDataGridColumn>
+                                <RadzenDataGridColumn TItem="PatientBloodPressureDto" Property="CreatedDate" FormatString="{0:d}" TextAlign="TextAlign.Center" Title="@L["CreatedDate"]" Width="160px">
+                                    <Template Context="data">
+                                        @($"{data.CreatedDate:dd/MM/yyyy}")
+                                    </Template>
+                                </RadzenDataGridColumn>
+                                <RadzenDataGridColumn TItem="PatientBloodPressureDto" Filterable="false" Property="Title" TextAlign="TextAlign.Center" Title="Action" Width="160px">
+                                    <Template Context="data">
+                                        <RadzenButton Click="() => ResetCreateUpdateBloodPressurePanel(data)" Icon="edit" ButtonStyle="ButtonStyle.Light" Variant="Variant.Flat" Size="ButtonSize.Medium">
+                                        </RadzenButton>
+                                        <RadzenButton Click="() => ShowConfirmDeleteBloodPressureMessage(data.Id)" ButtonStyle="ButtonStyle.Danger" Icon="delete" Variant="Variant.Flat" Shade="Shade.Lighter" Size="ButtonSize.Medium" Class="my-1 ms-1">
+                                        </RadzenButton>
+                                    </Template>
+                                </RadzenDataGridColumn>
+                            </Columns>
+                        </RadzenDataGrid>
+                    </RadzenTabsItem>
+                    <RadzenTabsItem Text="@L["User.GlycemicIndex"]" Icon="monitor_heart" Style="color:var(--rz-on-info-lighter)">
+                        <EditForm Model="AddUpdateGlycemicIndex" OnValidSubmit="async () => { await CreateUpdateGlycemicIndex(); }">
+                            <DataAnnotationsValidator />
+
+                            <Blazorise.Row>
+                                <Blazorise.Column ColumnSize="ColumnSize.Is3.OnDesktop" Class="mt-2">
+                                    <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3">@L["Min"] </RadzenText>
+                                    <RadzenNumeric Class="w-100" @bind-Value="AddUpdateGlycemicIndex.Min" />
+                                    <ValidationMessage For="@(() => AddUpdateGlycemicIndex.Min)" />
+                                </Blazorise.Column>
+
+                                <Blazorise.Column ColumnSize="ColumnSize.Is3.OnDesktop" Class="mt-2">
+                                    <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3">@L["Max"] </RadzenText>
+                                    <RadzenNumeric Class="w-100" @bind-Value="AddUpdateGlycemicIndex.Max" />
+                                    <ValidationMessage For="@(() => AddUpdateGlycemicIndex.Max)" />
+                                </Blazorise.Column>
+
+                                <Blazorise.Column ColumnSize="ColumnSize.Is3.OnDesktop" Class="d-flex align-items-end mt-2">
+                                    <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3" Style="display: inline" class="mr-1">@L["BeforeEating"]</RadzenText>
+                                    <RadzenSwitch @bind-Value=@AddUpdateGlycemicIndex.BeforeEating />
+                                    <ValidationMessage For="@(() => AddUpdateGlycemicIndex.BeforeEating)" />
+                                </Blazorise.Column>
+
+                                <Blazorise.Column ColumnSize="ColumnSize.Is12" Class="d-flex align-items-end justify-end gap-2 mt-2">
+                                    <RadzenButton ButtonStyle="ButtonStyle.Light" Icon="arrow_left" Click="@GoToBack" Text="@L["BackToList"]" />
+                                    <RadzenButton ButtonStyle="ButtonStyle.Light" Icon="restart_alt" Click="() => { ShowCreateUpdateGlycemicIndexPanel(); }" Text="@L["Reset"]" Disabled="IsDisable" />
+                                    <RadzenButton Text="@L["SaveChanges"]" Icon="save" ButtonType="ButtonType.Submit" Disabled="IsDisable" />
+                                </Blazorise.Column>
+                            </Blazorise.Row>
+                        </EditForm>
+                        <RadzenDataGrid AllowFiltering="true"
+                                        AllowColumnResize="true"
+                                        AllowAlternatingRows="false"
+                                        AllowSorting="true"
+                                        PageSize="20"
+                                        AllowPaging="true"
+                                        PagerHorizontalAlign="HorizontalAlign.Left"
+                                        ShowPagingSummary="true"
+                                        Data="@GlycemicIndexs"
+                                        TItem="PatientGlycemicIndexDto"
+                                        ColumnWidth="300px"
+                                        AllowColumnPicking="true"
+                                        FilterMode="FilterMode.Advanced"
+                                        PageSizeOptions="PageSizeOptions"
+                                        LogicalFilterOperator="LogicalFilterOperator.Or"
+                                        FilterCaseSensitivity="FilterCaseSensitivity.CaseInsensitive"
+                                        IsLoading="IsLoading"
+                                        Filter="ShowLoading"
+                                        Sort="ShowLoading"
+                                        Style="width: 100%"
+                                        class="mt-4">
+                            <Columns>
+                                <RadzenDataGridColumn TItem="PatientGlycemicIndexDto" Property="Min" FormatString="{0:n0}" TextAlign="TextAlign.Center" Title="@L["Min"]" Width="160px" />
+                                <RadzenDataGridColumn TItem="PatientGlycemicIndexDto" Property="Max" FormatString="{0:n0}" TextAlign="TextAlign.Center" Title="@L["Max"]" Width="160px" />
+                                <RadzenDataGridColumn TItem="PatientGlycemicIndexDto" Property="BeforeEating" FormatString="{0:d}" TextAlign="TextAlign.Center" Title="@L["BeforeEating"]" Frozen="true" Width="160px">
+                                    <Template Context="data">
+                                        <RadzenSwitch @bind-Value=@data.BeforeEating />
+                                    </Template>
+                                </RadzenDataGridColumn>
+                                <RadzenDataGridColumn TItem="PatientGlycemicIndexDto" Filterable="false" Property="Title" TextAlign="TextAlign.Center" Title="@L["Action"]" Width="160px">
+                                    <Template Context="data">
+                                        <RadzenButton Click="() => ShowCreateUpdateGlycemicIndexPanel(data)" Icon="edit" ButtonStyle="ButtonStyle.Light" Variant="Variant.Flat" Size="ButtonSize.Medium">
+                                        </RadzenButton>
+                                        <RadzenButton Click="() => ShowConfirmDeleteGlycemicIndexMessage(data.Id)" ButtonStyle="ButtonStyle.Danger" Icon="delete" Variant="Variant.Flat" Shade="Shade.Lighter" Size="ButtonSize.Medium" Class="my-1 ms-1">
+                                        </RadzenButton>
+                                    </Template>
+                                </RadzenDataGridColumn>
+                            </Columns>
+                        </RadzenDataGrid>
+                    </RadzenTabsItem>
+                    <RadzenTabsItem Text="@L["User.MedicalHistory"]" Icon="medical_information" Style="color:var(--rz-on-info-lighter)">
+                        <EditForm Model="AddUpdateMedicalHistory" OnValidSubmit="async () => { await CreateUpdateMedicalHistory(); }">
+                            <DataAnnotationsValidator />
+
+                            <RadzenStack Gap="1rem">
+                                <Blazorise.Row>
+                                    <Blazorise.Column ColumnSize="ColumnSize.Is6.OnDesktop">
+                                        <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3">@L["MedicalHistory.Date"] </RadzenText>
+                                        <RadzenDatePicker @bind-Value=@AddUpdateMedicalHistory.Date DateFormat="dd/MM/yyyy" Class="w-100" />
+                                        <ValidationMessage For="@(() => AddUpdateMedicalHistory.Date)" />
+
+                                        <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3">@L["MedicalHistory.Treatments"] </RadzenText>
+                                        <RadzenTextBox Class="w-100" @bind-Value="AddUpdateMedicalHistory.Treatments" />
+                                        <ValidationMessage For="@(() => AddUpdateMedicalHistory.Treatments)" />
+                                    </Blazorise.Column>
+                                    <Blazorise.Column ColumnSize="ColumnSize.Is6.OnDesktop">
+                                        <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3">@L["MedicalHistory.DiseaseName"] </RadzenText>
+                                        <RadzenTextBox Class="w-100" @bind-Value="AddUpdateMedicalHistory.DiseaseName" />
+                                        <ValidationMessage For="@(() => AddUpdateMedicalHistory.DiseaseName)" />
+
+                                        <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3">@L["MedicalHistory.Notes"] </RadzenText>
+                                        <RadzenTextBox Class="w-100" @bind-Value="AddUpdateMedicalHistory.Notes" />
+                                        <ValidationMessage For="@(() => AddUpdateMedicalHistory.Notes)" />
+                                    </Blazorise.Column>
+                                </Blazorise.Row>
+                                <ModalFooter>
+                                    <RadzenButton ButtonStyle="ButtonStyle.Light" Icon="arrow_left" Click="@GoToBack" Text="@L["BackToList"]" />
+                                    <RadzenButton ButtonStyle="ButtonStyle.Light" Icon="restart_alt" Click="() => { ResetCreateUpdateMedicalHistoryPanel(); }" Text="@L["Reset"]" Disabled="IsDisable" />
+                                    <RadzenButton Text="@L["SaveChanges"]" Icon="save" ButtonType="ButtonType.Submit" Disabled="IsDisable" />
+                                </ModalFooter>
+                            </RadzenStack>
+                        </EditForm>
+                        <RadzenDataGrid AllowFiltering="true"
+                                        AllowColumnResize="true"
+                                        AllowAlternatingRows="false"
+                                        AllowSorting="true"
+                                        PageSize="20"
+                                        AllowPaging="true"
+                                        PagerHorizontalAlign="HorizontalAlign.Left"
+                                        ShowPagingSummary="true"
+                                        Data="@MedicalHistories"
+                                        TItem="MedicalHistoryDto"
+                                        ColumnWidth="300px"
+                                        AllowColumnPicking="true"
+                                        FilterMode="FilterMode.Advanced"
+                                        PageSizeOptions="PageSizeOptions"
+                                        LogicalFilterOperator="LogicalFilterOperator.Or"
+                                        FilterCaseSensitivity="FilterCaseSensitivity.CaseInsensitive"
+                                        IsLoading="IsLoading"
+                                        Filter="ShowLoading"
+                                        Sort="ShowLoading"
+                                        Style="width: 100%"
+                                        class="mt-4">
+                            <Columns>
+                                <RadzenDataGridColumn TItem="MedicalHistoryDto" Property="Date" FormatString="{0:d}" TextAlign="TextAlign.Center" Title="@L["MedicalHistory.Date"]" Width="160px" SortOrder="SortOrder.Descending">
+                                    <Template Context="data">
+                                        @($"{data.Date:dd/MM/yyyy}")
+                                    </Template>
+                                </RadzenDataGridColumn>
+                                <RadzenDataGridColumn TItem="MedicalHistoryDto" Property="DiseaseName" TextAlign="TextAlign.Center" Title="@L["MedicalHistory.DiseaseName"]" Width="160px" />
+                                <RadzenDataGridColumn TItem="MedicalHistoryDto" Property="Treatments" FormatString="{0:n0}" TextAlign="TextAlign.Center" Title="@L["MedicalHistory.Treatments"]" Width="160px" />
+                                <RadzenDataGridColumn TItem="MedicalHistoryDto" Property="Notes" FormatString="{0:n0}" TextAlign="TextAlign.Center" Title="@L["MedicalHistory.Notes"]" Width="160px" />
+                                <RadzenDataGridColumn TItem="MedicalHistoryDto" Filterable="false" Property="Title" TextAlign="TextAlign.Center" Title="Action" Width="160px">
+                                    <Template Context="data">
+                                        <RadzenButton Click="() => ResetCreateUpdateMedicalHistoryPanel(data)" Icon="edit" ButtonStyle="ButtonStyle.Light" Variant="Variant.Flat" Size="ButtonSize.Medium">
+                                        </RadzenButton>
+                                        <RadzenButton Click="() => ShowConfirmDeleteMedicalHistoryMessage(data.Id)" ButtonStyle="ButtonStyle.Danger" Icon="delete" Variant="Variant.Flat" Shade="Shade.Lighter" Size="ButtonSize.Medium" Class="my-1 ms-1">
+                                        </RadzenButton>
+                                    </Template>
+                                </RadzenDataGridColumn>
+                            </Columns>
+                        </RadzenDataGrid>
+                    </RadzenTabsItem>
+                </Tabs>
+            </RadzenTabs>
+        </RadzenColumn>
+    </RadzenRow>
+
+
+</RadzenCard>

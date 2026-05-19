@@ -1,0 +1,450 @@
+﻿@page "/report"
+@attribute [Authorize(Roles = "ADMIN,DIRECTOR,REPORTS")]
+@inherits BaseBlazorPage
+@inject StatisticsService _statisticsService;
+@inject SendingFileService _sendingFileService;
+@inject DepartmentService _departmentService;
+
+@using Contract.DocumentFiles;
+@using Contract.WorkSchedules;
+@using Contract.MeetingContents;
+@using Core.Const
+@using Core.Enum
+@using WebClient.Service.SendingFiles
+@using Color = MudBlazor.Color
+@using Variant = Radzen.Variant
+@using System.Globalization
+@using WebClient.Service.Departments
+@using WebClient.Service.Statistics
+@using Size = MudBlazor.Size
+@inject NavigationManager _navigationManager;
+@inject IJSRuntime JS
+@code {
+    private async Task NavigateBack()
+    {
+        await JS.InvokeVoidAsync("history.back"); // Điều hướng quay lại trang trước
+    }
+
+}
+<RadzenRow>
+    <RadzenColumn class="mn-home-breadcrumb rz-col-12">
+        <RadzenColumn Class="rz-col-6">
+            <RadzenBreadCrumb>
+                <RadzenBreadCrumbItem Path="/" Icon="home" Style="font-size: 20px" />
+                <RadzenBreadCrumbItem Text="@HeaderTitle" Style="font-weight: 300" />
+            </RadzenBreadCrumb>
+        </RadzenColumn>
+        <RadzenColumn Class="rz-col-6" Style="display:flex;align-items: center; gap:5px">
+            <RadzenButton class="rz-border-radius-1" Click="@(() => NavigateBack())" Icon="arrow_back" Text="Quay lại" ButtonStyle="ButtonStyle.Danger" />
+        </RadzenColumn>
+    </RadzenColumn>
+</RadzenRow>
+
+
+<RZBR></RZBR>
+
+
+@if (IsLoading)
+{
+    <MudProgressLinear Color="Color.Primary" Indeterminate="true" Class="my-7" />
+}
+else
+{
+    <RadzenPanel AllowCollapse="true" Collapsed="false" Class="rz-col-12 rz-col-md-6 rz-col-lg-4 rz-mx-auto">
+        <HeaderTemplate>
+            <Blazorise.Row Style="display:flex;align-items: center">
+                <Blazorise.Column ColumnSize="ColumnSize.Is2" Style="display:flex;align-items: center">
+                    <RadzenIcon Icon="calendar_today" Style="margin-right: 7px;font-size: 28px;color: deeppink" />
+                    <DateRangePicker @bind-StartDate="Timeline.StartDay" @bind-EndDate="Timeline.EndDay" Ranges="DateRanges" DateFormat="@DateFormatType.DateFormat" OnClosed="OnChangedDate" class="form-control form-control-md" placeholder="Select Date..." style="width:220px">
+                    </DateRangePicker>
+                </Blazorise.Column>
+                <RZBR></RZBR>
+            </Blazorise.Row>
+        </HeaderTemplate>
+        <ChildContent>
+            <div class="rz-display-flex rz-row rz-align-items-normal rz-justify-content-normal">
+                <div class="rz-col-12 rz-col-md-6 rz-col-lg-3">
+                    <RadzenCard>
+                        <div style="display: flex;align-items: center;gap: 3px">
+                            <RadzenIcon Icon="description" Style="font-size: 40px;color: #17a2b8;"></RadzenIcon>
+                            @*<h6 class="rz-text-h6">@L["MyDashboard.PopularFolders"]</h6>*@
+
+                            <p style="color: #a13a32;text-align: center;font-size: 26px">
+                                <b>@DataStatistics.FileStatistics.FileCount</b>
+                            </p>
+
+                            <span style="font-size: 20px;color:  #a13a32;"><RadzenIcon Icon="print" Style="font-size: 20px;color: #5dbf74"></RadzenIcon>:@DataStatistics.FileStatistics.PrintCount</span>
+
+                            <span style="font-size: 20px;color:  #a13a32;"><RadzenIcon Icon="cloud_download" Style="font-size: 20px;color: #ff9800ff;"></RadzenIcon>  @DataStatistics.FileStatistics.DownloadCount</span>
+
+                        </div>
+                        @if (!IsLoadingChart)
+                        {
+                            <RadzenChart SeriesClick=@OnSeriesClick Style="margin: 0 auto;width: 100%;height: 100%">
+
+                                <RadzenPieSeries Data="@DataStatistics.FolderItems" Title="Total" CategoryProperty="LabelWithValue" ValueProperty="Value">
+                                    <TooltipTemplate Context="data">
+                                        <div>
+                                            <span>
+                                                @data.Label <RadzenIcon Icon="star" Style="color:gold" />
+                                            </span>:
+                                            <strong>
+                                                @data.Value
+                                            </strong>
+                                        </div>
+                                    </TooltipTemplate>
+                                </RadzenPieSeries>
+                            </RadzenChart>
+                        }
+                    </RadzenCard>
+                </div>
+                <div class="rz-col-12 rz-col-md-6 rz-col-lg-3">
+                    <RadzenCard>
+
+                        <div style="display: flex;align-items: center;gap: 3px">
+                            <RadzenIcon Icon="percent" Style="font-size: 40px;color: #b02a37"></RadzenIcon>
+                            <span style="font-size: 12px;color: grey;">@L["MyDashboard.ReadingRate"]</span>
+                        </div>
+
+                        <RadzenArcGauge Style="width: 100%;height: 100%">
+                            <RadzenArcGaugeScale Step="20" Min="0" Max="100" MinorStep="2" Radius="1.5" TickPosition="GaugeTickPosition.Outside" Y="0.9" Margin="0">
+                                <RadzenArcGaugeScaleValue Value=@DataStatistics.ReadingRate ShowValue="true">
+                                    <Template Context="pointer">
+                                        <h4>
+                                            @pointer.Value.ToString("0,0") <sup>%</sup>
+                                        </h4>
+                                    </Template>
+                                </RadzenArcGaugeScaleValue>
+                            </RadzenArcGaugeScale>
+                        </RadzenArcGauge>
+
+
+                    </RadzenCard>
+                </div>
+                <div class="rz-col-12 rz-col-md-6 rz-col-lg-6">
+                    <div class="rz-variant-flat rz-col-3 rz-col-md-6 rz-col-lg-3 rz-mx-auto das-project  rz-mb-2">
+                        <div class="rz-stack rz-display-flex rz-flex-row rz-align-items-center rz-justify-content-normal" style="--rz-gap:1rem;flex-wrap:nowrap">
+                            <i style="font-size: 32px;  min-width: 64px; min-height: 64px" class="notranslate rzi rz-background-color-primary-light rz-color-on-primary-light rz-border-radius-10">
+                                work
+                            </i>
+                            <div class="rz-stack rz-display-flex rz-flex-column rz-align-items-center rz-justify-content-normal" style="--rz-gap:0px;flex-wrap:nowrap;min-width: 65px;">
+                                <h4 class="rz-text-overline  text-white rz-mb-1">@L["Project.Manager"]</h4><!--!-->
+                                <div class="rz-stack rz-display-flex rz-flex-row rz-align-items-flex-end rz-justify-content-normal" style="--rz-gap:0.5rem;flex-wrap:wrap;">
+                                    <p class="rz-text-h4 text-white rz-m-0">
+                                        @{
+                                            var total = DataStatistics.WorkStatistics.InProcessProjectCount
+                                            + DataStatistics.WorkStatistics.CompletedProjectCount
+                                            + DataStatistics.WorkStatistics.OverDueProjectCount;
+                                        }
+
+                                    <p class="rz-text-h4 text-white rz-m-0">@total</p>
+                                    </p>
+                                </div>
+                            </div>
+                            <div class="rz-stack rz-display-flex rz-flex-column rz-align-items-center rz-justify-content-normal work_done" style="--rz-gap:0px;flex-wrap:nowrap;" @onclick="() => { GoToMyProject(ProjectStatusType.Completed); }">
+                                <h4 class="rz-text-overline text-white rz-mb-1">
+                                    @L["MyDashboard.Projectcompleted"]
+                                </h4>
+                                <div class="rz-stack rz-display-flex rz-flex-column rz-align-items-center rz-justify-content-normal" style="--rz-gap:0px;flex-wrap:nowrap;">
+                                    <div class="rz-stack rz-display-flex rz-flex-row rz-align-items-flex-end rz-justify-content-normal" style="--rz-gap:0.5rem;flex-wrap:wrap;">
+                                        <p class="rz-text-h5  text-white rz-m-0">@DataStatistics.WorkStatistics.CompletedProjectCount</p><!--!-->
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="rz-stack rz-display-flex rz-flex-column rz-align-items-center rz-justify-content-normal work_processing" style="--rz-gap:0px;flex-wrap:nowrap;" @onclick="() => { GoToMyProject(ProjectStatusType.InProcess); }">
+                                <h4 class="rz-text-overline  text-white rz-mb-1">
+                                    @L["MyDashboard.ProjectInProgress"]
+                                </h4>
+                                <div class="rz-stack rz-display-flex rz-flex-column rz-align-items-center rz-justify-content-normal" style="--rz-gap:0px;flex-wrap:nowrap;">
+                                    <div class="rz-stack rz-display-flex rz-flex-row rz-align-items-flex-end rz-justify-content-normal" style="--rz-gap:0.5rem;flex-wrap:wrap;">
+                                        <p class="rz-text-h5  text-white rz-m-0"> @DataStatistics.WorkStatistics.InProcessProjectCount</p><!--!-->
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="rz-stack rz-display-flex rz-flex-column rz-align-items-center rz-justify-content-normal work_overdue" style="--rz-gap:0px;flex-wrap:nowrap;" @onclick="() => { GoToMyProject(ProjectStatusType.Overdue); }">
+                                <h4 class="rz-text-overline  text-white rz-mb-1">
+                                    @L["MyDashboard.ProjectOverdue"]
+                                </h4>
+                                <div class="rz-stack rz-display-flex rz-flex-column rz-align-items-center rz-justify-content-normal" style="--rz-gap:0px;flex-wrap:nowrap;">
+                                    <div class="rz-stack rz-display-flex rz-flex-row rz-align-items-flex-end rz-justify-content-normal" style="--rz-gap:0.5rem;flex-wrap:wrap;">
+                                        <p class="rz-text-h5  text-white rz-m-0">@DataStatistics.WorkStatistics.OverDueProjectCount</p><!--!-->
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="rz-variant-flat rz-col-3 rz-col-md-6 rz-col-lg-3 rz-mx-auto das-task  rz-mb-2">
+                        <div class="rz-stack rz-display-flex rz-flex-row rz-align-items-center rz-justify-content-normal" style="--rz-gap:1rem;flex-wrap:nowrap">
+                            <i style="font-size: 32px; min-width: 64px; min-height: 64px" class="notranslate rzi rz-background-color-primary-light rz-color-on-primary-light rz-border-radius-10">
+                                pending_actions
+                            </i>
+                            <div class="rz-stack rz-display-flex  rz-flex-column rz-align-items-center rz-justify-content-normal" style="--rz-gap:0px;flex-wrap:nowrap;min-width: 65px;">
+                                <h4 class="rz-text-overline  text-white rz-mb-1">@L["MyDashboard.Tasks"]</h4>
+                                <div class="rz-stack rz-display-flex rz-flex-row rz-align-items-flex-end rz-justify-content-normal" style="--rz-gap:0.5rem;flex-wrap:wrap;">
+                                    <p class="rz-text-h4  text-white rz-m-0">
+                                        @{
+                                            var totaltask = DataStatistics.WorkStatistics.CompletedTaskCount
+                                            + DataStatistics.WorkStatistics.InProcessTaskCount
+                                            + DataStatistics.WorkStatistics.OverDueTaskCount;
+                                        }
+
+                                    <p class="rz-text-h4  text-white rz-m-0">@totaltask</p>
+
+                                    </p>
+                                </div>
+                            </div>
+                            <div class="rz-stack rz-display-flex rz-flex-column rz-align-items-center rz-justify-content-normal task_done" style="--rz-gap:0px;flex-wrap:nowrap;" @onclick="() => { GoToMyTask(TaskStatusType.Completed); }">
+                                <h4 class="rz-text-overline  text-white rz-mb-1">
+                                    @L["MyDashboard.Workcompleted"]
+                                </h4>
+                                <div class="rz-stack rz-display-flex rz-flex-column rz-align-items-center rz-justify-content-normal" style="--rz-gap:0px;flex-wrap:nowrap;">
+                                    <div class="rz-stack rz-display-flex rz-flex-row rz-align-items-flex-end rz-justify-content-normal" style="--rz-gap:0.5rem;flex-wrap:wrap;">
+                                        <p class="rz-text-h5  text-white rz-m-0">
+                                            @DataStatistics.WorkStatistics.CompletedTaskCount
+                                        </p>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="rz-stack rz-display-flex rz-flex-column rz-align-items-center rz-justify-content-normal task_processing" style="--rz-gap:0px;flex-wrap:nowrap;" @onclick="() => { GoToMyTask(TaskStatusType.InProcess); }">
+                                <h4 class="rz-text-overline text-white rz-mb-1">
+                                    @L["MyDashboard.WorkInProgress"]
+                                </h4>
+                                <div class="rz-stack rz-display-flex rz-flex-column rz-align-items-normal rz-justify-content-normal " style="--rz-gap:0px;flex-wrap:nowrap;">
+                                    <div class="rz-stack rz-display-flex rz-flex-row rz-align-items-flex-end rz-justify-content-normal" style="--rz-gap:0.5rem;flex-wrap:wrap;">
+                                        <p class="rz-text-h5 text-white rz-m-0">
+                                            @DataStatistics.WorkStatistics.InProcessTaskCount
+                                        </p>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="rz-stack rz-display-flex rz-flex-column rz-align-items-center rz-justify-content-normal task_overdue" style="--rz-gap:0px;flex-wrap:nowrap;" @onclick="() => { GoToMyTask(TaskStatusType.Overdue); }">
+                                <h4 class="rz-text-overline text-white rz-mb-1">
+                                    @L["MyDashboard.WorkOverdue"]
+                                </h4>
+                                <div class="rz-stack rz-display-flex rz-flex-column rz-align-items-center rz-justify-content-normal" style="--rz-gap:0px;flex-wrap:nowrap;">
+                                    <div class="rz-stack rz-display-flex rz-flex-row rz-align-items-flex-end rz-justify-content-normal" style="--rz-gap:0.5rem;flex-wrap:wrap;">
+                                        <p class="rz-text-h5 text-white rz-m-0">
+                                            @DataStatistics.WorkStatistics.OverDueTaskCount
+                                        </p><!--!-->
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                   @*  <RadzenRow>
+                        <RadzenColumn Size="4" class="task_done pr_dashboard" @onclick="() => { GoToMyTask(TaskStatusType.Completed); }">
+                            <RadzenRow JustifyContent="Radzen.JustifyContent.Center" AlignItems="Radzen.AlignItems.Center">
+                                <RadzenColumn Size="3">
+                                    <MudAvatar Color="Color.Success">
+                                        <MudTooltip Text="@L["MyDashboard.Workcompleted"]">
+                                            <MudIcon Icon="@Icons.Material.Outlined.FactCheck" />
+                                        </MudTooltip>
+                                    </MudAvatar>
+
+                                </RadzenColumn>
+                                <RadzenColumn Size="9" Color="Color.Success">
+                                    <RadzenText TextStyle="TextStyle.H4">
+                                        @DataStatistics.WorkStatistics.CompletedTaskCount
+                                    </RadzenText>
+                                    <RadzenText TextStyle="TextStyle.Overline">
+                                        @L["MyDashboard.Workcompleted"]
+                                    </RadzenText>
+                                </RadzenColumn>
+                            </RadzenRow>
+                        </RadzenColumn>
+                        <RadzenColumn Size="4" class="task_processing pr_dashboard" @onclick="() => { GoToMyTask(TaskStatusType.InProcess); }">
+                            <RadzenRow JustifyContent="Radzen.JustifyContent.Center" AlignItems="Radzen.AlignItems.Center">
+                                <RadzenColumn Size="3">
+                                    <MudAvatar Color="Color.Primary">
+                                        <MudTooltip Text="@L["MyDashboard.WorkInProgress"]">
+                                            <MudIcon Icon="@Icons.Material.Outlined.Ballot" />
+                                        </MudTooltip>
+                                    </MudAvatar>
+                                </RadzenColumn>
+                                <RadzenColumn Size="9" Color="Color.Primary">
+                                    <RadzenText TextStyle="TextStyle.H4">
+                                        @DataStatistics.WorkStatistics.InProcessTaskCount
+                                    </RadzenText>
+                                    <RadzenText TextStyle="TextStyle.Overline">
+                                        @L["MyDashboard.WorkInProgress"]
+                                    </RadzenText>
+                                </RadzenColumn>
+                            </RadzenRow>
+                        </RadzenColumn>
+                        <RadzenColumn Size="4" class="task_overdue pr_dashboard" @onclick="() => { GoToMyTask(TaskStatusType.Overdue); }">
+                            <RadzenRow JustifyContent="Radzen.JustifyContent.Center" AlignItems="Radzen.AlignItems.Center">
+                                <RadzenColumn Size="3">
+                                    <MudAvatar Color="Color.Warning">
+                                        <MudTooltip Text="@L["MyDashboard.WorkOverdue"]">
+                                            <MudIcon Icon="@Icons.Material.Outlined.OutlinedFlag" />
+                                        </MudTooltip>
+                                    </MudAvatar>
+                                </RadzenColumn>
+                                <RadzenColumn Size="9" Color="Color.Warning">
+                                    <RadzenText TextStyle="TextStyle.H4">
+                                        @DataStatistics.WorkStatistics.OverDueTaskCount
+                                    </RadzenText>
+                                    <RadzenText TextStyle="TextStyle.Overline">
+                                        @L["MyDashboard.WorkOverdue"]
+                                    </RadzenText>
+                                </RadzenColumn>
+                            </RadzenRow>
+                        </RadzenColumn>
+                    </RadzenRow>
+                    <RadzenRow>
+                        <RadzenColumn Size="4" class="work_done pr_dashboard" @onclick="() => { GoToMyProject(ProjectStatusType.Completed); }">
+                            <RadzenRow JustifyContent="Radzen.JustifyContent.Center" AlignItems="Radzen.AlignItems.Center">
+                                <RadzenColumn Size="3">
+                                    <MudAvatar Color="Color.Success">
+                                        <MudTooltip Text="@L["MyDashboard.Projectcompleted"]">
+                                            <MudIcon Icon="@Icons.Material.Outlined.Work" />
+                                        </MudTooltip>
+                                    </MudAvatar>
+                                </RadzenColumn>
+                                <RadzenColumn Size="9" Color="Color.Success">
+                                    <RadzenText TextStyle="TextStyle.H4">
+                                        @DataStatistics.WorkStatistics.CompletedProjectCount
+                                    </RadzenText>
+                                    <RadzenText TextStyle="TextStyle.Overline">
+                                        @L["MyDashboard.Projectcompleted"]
+                                    </RadzenText>
+                                </RadzenColumn>
+                            </RadzenRow>
+                        </RadzenColumn>
+                        <RadzenColumn Size="4" class="work_processing pr_dashboard" @onclick="() => { GoToMyProject(ProjectStatusType.InProcess); }">
+                            <RadzenRow JustifyContent="Radzen.JustifyContent.Center" AlignItems="Radzen.AlignItems.Center">
+                                <RadzenColumn Size="3">
+                                    <MudAvatar Color="Color.Primary">
+                                        <MudTooltip Text="@L["MyDashboard.ProjectInProgress"]">
+                                            <MudIcon Icon="@Icons.Material.Outlined.WorkOutline" />
+                                        </MudTooltip>
+                                    </MudAvatar>
+                                </RadzenColumn>
+                                <RadzenColumn Size="9" Color="Color.Primary">
+                                    <RadzenText TextStyle="TextStyle.H4">
+                                        @DataStatistics.WorkStatistics.InProcessProjectCount
+                                    </RadzenText>
+                                    <RadzenText TextStyle="TextStyle.Overline">
+                                        @L["MyDashboard.ProjectInProgress"]
+                                    </RadzenText>
+                                </RadzenColumn>
+                            </RadzenRow>
+                        </RadzenColumn>
+                        <RadzenColumn Size="4" class="work_overdue pr_dashboard" @onclick="() => { GoToMyProject(ProjectStatusType.Overdue); }">
+                            <RadzenRow JustifyContent="Radzen.JustifyContent.Center" AlignItems="Radzen.AlignItems.Center">
+                                <RadzenColumn Size="3">
+                                    <MudAvatar Color="Color.Warning">
+                                        <MudTooltip Text="@L["MyDashboard.ProjectOverdue"]">
+                                            <MudIcon Icon="@Icons.Material.Outlined.WorkHistory" />
+                                        </MudTooltip>
+                                    </MudAvatar>
+                                </RadzenColumn>
+                                <RadzenColumn Size="9" Color="Color.Warning">
+                                    <RadzenText TextStyle="TextStyle.H4">
+                                        @DataStatistics.WorkStatistics.OverDueProjectCount
+                                    </RadzenText>
+                                    <RadzenText TextStyle="TextStyle.Overline">
+                                        @L["MyDashboard.ProjectOverdue"]
+                                    </RadzenText>
+                                </RadzenColumn>
+                            </RadzenRow>
+
+                        </RadzenColumn>
+                    </RadzenRow> *@
+                </div>
+            </div>
+
+
+            <RadzenRow>
+                <RadzenColumn Size="12" class="dashboard_chart">
+                    <div Style="display:flex;align-items: center;justify-content: right">
+
+                        <MudTooltip Text="@L["Department"]">
+                            <MudIconButton Icon="@Icons.Material.Filled.MeetingRoom" Size="@Size.Small" Color="Color.Dark" aria-label="Department"></MudIconButton>
+                        </MudTooltip>
+                        <RadzenDropDown AllowClear="true" AllowFiltering="true" FilterCaseSensitivity="FilterCaseSensitivity.CaseInsensitive"
+                                    @bind-Value=@DeptTaskFilter.DepartmentId
+                                    Multiple="false"
+                                    Change="OnChangeSelectedDepartments"
+                                    TextProperty="Name"
+                                    ValueProperty="Id"
+                                    Placeholder="@L["Select"]"
+                                    Data=@SelectionHierarchicalDepartments />
+
+                    </div>
+                    <RadzenChart>
+                        <RadzenColumnSeries Data="@DepartmentTaskCountChart" CategoryProperty="Label" Fills=@ChartFills Title="2023" LineType="LineType.Dashed" ValueProperty="Value">
+                            <RadzenSeriesDataLabels Visible="true" />
+                        </RadzenColumnSeries>
+                        <RadzenColumnOptions Radius="5" />
+                        <RadzenValueAxis Min="0" Step="@DepartmentTaskAxis.Step" Max="DepartmentTaskAxis.Max">
+                            <RadzenGridLines Visible="true" />
+                            <RadzenAxisTitle Text="@L["MyDashboard.Tasks"]" />
+                        </RadzenValueAxis>
+                        <RadzenCategoryAxis>
+                            <RadzenTicks>
+                                <Template>
+                                    <text class="rz-tick-text" textLength="70" lengthAdjust="spacingAndGlyphs" style="text-anchor: start; transform: translate(@(context.X -45)px, @(context.Y + 60)px) rotate(315deg); ">
+                                        @context.Value
+                                    </text>
+                                </Template>
+                            </RadzenTicks>
+                        </RadzenCategoryAxis>
+
+                    </RadzenChart>
+                </RadzenColumn>
+            </RadzenRow>
+
+
+            <RadzenRow>
+                <RadzenColumn Size="12" class="dashboard_chart">
+
+                    <div Style="display:flex;align-items: center;justify-content: right">
+
+                        <MudTooltip Text="@L["Status"]">
+                            <RadzenIcon Icon="task_alt" />
+                        </MudTooltip>
+
+
+                        <RadzenDropDown AllowClear="true"
+                                    @bind-Value="DeptTaskStatus"
+                                    Data=@(Enum.GetValues(typeof(TaskStatusType)))
+                                    AllowFiltering="true"
+                                    FilterCaseSensitivity="FilterCaseSensitivity.CaseInsensitive"
+                                    Change="OnChangeSelectedStatus">
+                            <Template Context="data">
+                                <MudIcon Icon="@Icons.Material.Filled.Stop" Title="StatusType" Color="SetColorByStatus(data)" /> @L[$"Enum:TaskStatusType:{(int) data}"]
+                            </Template>
+                            <ValueTemplate Context="data">
+                                @L[$"Enum:TaskStatusType:{(int) data}"]
+                            </ValueTemplate>
+                        </RadzenDropDown>
+                    </div>
+
+                    <RadzenChart SeriesClick=@OnSeriesClick Style=@($"height:{TaskProgressAxis.LabelAxisSize}px")>
+                        <RadzenBarSeries Data="@DepartmentTaskProgressCountChart" CategoryProperty="Label" Fills="ChartFills" Title="2023" LineType="LineType.Dashed" ValueProperty="Value">
+                            <RadzenSeriesDataLabels Visible="true" />
+                        </RadzenBarSeries>
+
+
+                        <RadzenValueAxis Min="0" Step="TaskProgressAxis.Step" Max="TaskProgressAxis.Max">
+                            <RadzenGridLines Visible="true" />
+                            <RadzenAxisTitle Text="@L["Progress"]" />
+                        </RadzenValueAxis>
+                        <RadzenCategoryAxis>
+                            <RadzenAxisTitle Text="@L["Department"]" />
+                        </RadzenCategoryAxis>
+                    </RadzenChart>
+                </RadzenColumn>
+            </RadzenRow>
+
+        </ChildContent>
+        <SummaryTemplate>
+
+        </SummaryTemplate>
+    </RadzenPanel>
+}
+
+
+
+

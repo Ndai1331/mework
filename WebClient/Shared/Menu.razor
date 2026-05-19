@@ -1,0 +1,188 @@
+﻿@using WebClient.LanguageResources
+<RadzenPanelMenu Multiple="false">
+
+
+    <AuthorizeView>
+        @if(context.User.IsInRole("PATIENT"))
+        {
+            <h1>You can't access</h1>
+        }
+        else
+        {
+            @if (context.User.IsInRole("MEDICALAGENCY"))
+            {
+                <RadzenPanelMenuItem Text="@L["Menu:Company"]" Icon="work">
+                    <RadzenPanelMenuItem Text="@L["Dashboard"]" Path="dashboard-companies" Icon="arrow_right"></RadzenPanelMenuItem>
+                    <RadzenPanelMenuItem Text="@L["User"]" Path="company-users" Icon="arrow_right"></RadzenPanelMenuItem>
+                    <RadzenPanelMenuItem Text="@L["ResultExamination"]" Path="company-result-examinations" Icon="arrow_right"></RadzenPanelMenuItem>
+                </RadzenPanelMenuItem>
+            }
+            else
+            {
+
+                @if (true)
+                {
+                    <RadzenPanelMenuItem Text="@L["MyDashboard"]" Path="my-dashboard" Icon="dashboard"></RadzenPanelMenuItem>
+                    <RadzenPanelMenuItem Text="@L["Menu:DepartmentsPersonal"]" Icon="assignment_ind">
+
+                        <RadzenPanelMenuItem Text="@L["MyProject"]" Path="my-project" Icon="arrow_right"></RadzenPanelMenuItem>
+                        <RadzenPanelMenuItem Text="@L["MyTask"]" Path="my-task" Icon="arrow_right"></RadzenPanelMenuItem>
+                        <RadzenPanelMenuItem Text="@L["MyDocuments"]" Path="share-with-me" Icon="arrow_right"></RadzenPanelMenuItem>
+                        <RadzenPanelMenuItem Text="@L["Menu:MyTemplateSignFile"]" Path="my-template-sign-file" Icon="arrow_right">
+                        </RadzenPanelMenuItem>
+                        <RadzenPanelMenuItem Text="@L["Menu:MyProjectTemplate"]" Path="my-project-template" Icon="arrow_right">
+                        </RadzenPanelMenuItem>
+                        @*   <RadzenPanelMenuItem Text="@L["Menu:MyTaskTemplate"]" Path="my-task-template" Icon="arrow_right">
+                </RadzenPanelMenuItem> *@
+                        <RadzenPanelMenuItem Text="@L["Notifications"]" Path="notifications" Icon="arrow_right"></RadzenPanelMenuItem>
+                        <RadzenPanelMenuItem Text="@L["Menu:InternalContacts"]" Path="phone-book" Icon="arrow_right"></RadzenPanelMenuItem>
+                        <RadzenPanelMenuItem Text="@L["Menu:MyKudoBox"]" Path="feedback-about-me" Icon="arrow_right"></RadzenPanelMenuItem>
+                    </RadzenPanelMenuItem>
+                    <RadzenPanelMenuItem Text="@L["Menu:SignandApprove"]" Icon="draw">
+                        <RadzenPanelMenuItem Text="@L["MyFiles"]" Path="my-file" Icon="arrow_right"></RadzenPanelMenuItem>
+                        <RadzenPanelMenuItem Text="@L["MyFilesWaitingForSign"]" Path="my-signing-file" Icon="arrow_right"></RadzenPanelMenuItem>
+                    </RadzenPanelMenuItem>
+                }
+            }
+
+            @if (context.User.IsInRole("ADMIN")
+            || context.User.IsInRole("CS"))
+            {
+                <RadzenPanelMenuItem Text="@L["Appointment"]" Path="appointments" Icon="calendar_today"></RadzenPanelMenuItem>
+                <RadzenPanelMenuItem Text="@L["QuickBooking"]" Path="quick-booking" Icon="arrow_right"></RadzenPanelMenuItem>
+            }
+            @if (context.User.IsInRole("ADMIN")
+            || context.User.IsInRole("QUALITYMANAGER"))
+            {
+                <RadzenPanelMenuItem Text="@L["Menu:SatisfactionSurvey"]" Icon="thumb_up_alt">
+                    <RadzenPanelMenuItem Text="@L["SurveyDashboard"]" Path="unit-statistics" Icon="arrow_right"></RadzenPanelMenuItem>
+                    <RadzenPanelMenuItem Text="@L["UnitReview"]" Path="unit-reviews" Icon="arrow_right"></RadzenPanelMenuItem>
+
+                </RadzenPanelMenuItem>
+            }
+            @if (context.User.IsInRole("ADMIN")
+            || context.User.IsInRole("GENERALPLANNING"))
+            {
+                <RadzenPanelMenuItem Text="@L["Menu:WorkScheduleMeeting"]" Icon="edit_calendar">
+
+                    <RadzenPanelMenuItem Text="@L["MeetingContent"]" Path="meeting-content" Icon="arrow_right"></RadzenPanelMenuItem>
+                    <RadzenPanelMenuItem Text="@L["WorkSchedule"]" Path="work-schedule" Icon="arrow_right"></RadzenPanelMenuItem>
+                </RadzenPanelMenuItem>
+            }
+            @if (context.User.IsInRole("ADMIN") ||
+            context.User.IsInRole("DIRECTOR") ||
+            context.User.IsInRole("REPORTS"))
+            {
+                <RadzenPanelMenuItem Text="@L["Menu:Director"]" Icon="dashboard">
+                    <RadzenPanelMenuItem Text="@L["DirectorReport"]" Path="report" Icon="arrow_right"></RadzenPanelMenuItem>
+                    <RadzenPanelMenuItem Text="@L["DirectorProject"]" Path="project" Icon="arrow_right"></RadzenPanelMenuItem>
+                    <RadzenPanelMenuItem Text="@L["DirectorTask"]" Path="tasks" Icon="arrow_right"></RadzenPanelMenuItem>
+                    <RadzenPanelMenuItem Text="@L["Menu:KudoBox"]" Path="user-reviews" Icon="arrow_right"></RadzenPanelMenuItem>
+
+                </RadzenPanelMenuItem>
+            }
+
+            @if (context.User.IsInRole("ADMIN") ||
+            context.User.IsInRole("DOCUMENTMANAGER"))
+            {
+                <RadzenPanelMenuItem Text="@L["Menu:DocumentManager"]" Icon="description">
+                    <RadzenPanelMenuItem Text="@L["DocumentFile"]" Path="document-file" Icon="arrow_right"></RadzenPanelMenuItem>
+                    <RadzenPanelMenuItem Text="@L["FileType"]" Path="file-types" Icon="arrow_right"></RadzenPanelMenuItem>
+                    <RadzenPanelMenuItem Text="@L["FileFolder"]" Path="file-folders" Icon="arrow_right"></RadzenPanelMenuItem>
+                    <RadzenPanelMenuItem Text="@L["IssuingAgency"]" Path="issuing-agency" Icon="arrow_right"></RadzenPanelMenuItem>
+                </RadzenPanelMenuItem>
+            }
+            @if (context.User.IsInRole("ADMIN") || context.User.IsInRole("ManageCategories"))
+            {
+                <RadzenPanelMenuItem Text="@L["Menu:Catalogue"]" Icon="menu">
+                    <RadzenPanelMenuItem Text="@L["ICD10"]" Path="icd10s" Icon="arrow_right"></RadzenPanelMenuItem>
+                    <RadzenPanelMenuItem Text="@L["Department"]" Path="departments" Icon="arrow_right"></RadzenPanelMenuItem>
+                    <RadzenPanelMenuItem Text="@L["Position"]" Path="positions" Icon="arrow_right"></RadzenPanelMenuItem>
+                    <RadzenPanelMenuItem Text="@L["BloodPressure"]" Path="blood-pressures" Icon="arrow_right"></RadzenPanelMenuItem>
+                    <RadzenPanelMenuItem Text="@L["BloodType"]" Path="blood-types" Icon="arrow_right"></RadzenPanelMenuItem>
+                    <RadzenPanelMenuItem Text="@L["GlycemicIndex"]" Path="glycemicIndexs" Icon="arrow_right"></RadzenPanelMenuItem>
+                    <RadzenPanelMenuItem Text="@L["BMI"]" Path="bmis" Icon="arrow_right"></RadzenPanelMenuItem>
+                    <RadzenPanelMenuItem Text="@L["Country"]" Path="countrys" Icon="arrow_right"></RadzenPanelMenuItem>
+                    <RadzenPanelMenuItem Text="@L["Province"]" Path="provinces" Icon="arrow_right"></RadzenPanelMenuItem>
+                    <RadzenPanelMenuItem Text="@L["District"]" Path="districts" Icon="arrow_right"></RadzenPanelMenuItem>
+                    <RadzenPanelMenuItem Text="@L["Ward"]" Path="wards" Icon="arrow_right"></RadzenPanelMenuItem>
+                    <RadzenPanelMenuItem Text="@L["Unit"]" Path="units" Icon="arrow_right"></RadzenPanelMenuItem>
+                    <RadzenPanelMenuItem Text="@L["UnitType"]" Path="unit-types" Icon="arrow_right"></RadzenPanelMenuItem>
+                </RadzenPanelMenuItem>
+            }
+            @if (context.User.IsInRole("ADMIN"))
+            {
+                <RadzenPanelMenuItem Text="@L["Menu:Company"]" Icon="work">
+                    <RadzenPanelMenuItem Text="@L["Dashboard"]" Path="dashboard-companies" Icon="arrow_right"></RadzenPanelMenuItem>
+                    <RadzenPanelMenuItem Text="@L["CardType"]" Path="card-types" Icon="arrow_right"></RadzenPanelMenuItem>
+                    <RadzenPanelMenuItem Text="@L["CustomerCard"]" Path="customer-cards" Icon="arrow_right">
+                    </RadzenPanelMenuItem>
+                    <RadzenPanelMenuItem Text="@L["CustomerCardDeposit"]" Path="customer-card-deposits" Icon="arrow_right">
+                    </RadzenPanelMenuItem>
+                    <RadzenPanelMenuItem Text="@L["CustomerCardPayment"]" Path="customer-card-payments" Icon="arrow_right">
+                    </RadzenPanelMenuItem>
+                    <RadzenPanelMenuItem Text="@L["User"]" Path="company-users" Icon="arrow_right"></RadzenPanelMenuItem>
+                    <RadzenPanelMenuItem Text="@L["ResultExamination"]" Path="company-result-examinations" Icon="arrow_right"></RadzenPanelMenuItem>
+                </RadzenPanelMenuItem>
+            }
+            else
+            {
+                if (context.User.IsInRole("CASHIER"))
+                {
+                    <RadzenPanelMenuItem Text="@L["Menu:Company"]" Icon="work">
+                        <RadzenPanelMenuItem Text="@L["CardType"]" Path="card-types" Icon="arrow_right"></RadzenPanelMenuItem>
+                        <RadzenPanelMenuItem Text="@L["CustomerCard"]" Path="customer-cards" Icon="arrow_right">
+                        </RadzenPanelMenuItem>
+                        <RadzenPanelMenuItem Text="@L["CustomerCardDeposit"]" Path="customer-card-deposits" Icon="arrow_right">
+                        </RadzenPanelMenuItem>
+                        <RadzenPanelMenuItem Text="@L["CustomerCardPayment"]" Path="customer-card-payments" Icon="arrow_right">
+                        </RadzenPanelMenuItem>
+                    </RadzenPanelMenuItem>
+                }
+            }
+            @if (context.User.IsInRole("ADMIN") || context.User.IsInRole("WEBSITEMANAGER"))
+            {
+                <RadzenPanelMenuItem Text="@L["Menu:WebSite"]" Icon="admin_panel_settings">
+                    <RadzenPanelMenuItem Text="@L["Dashboard"]" Path="dashboard-web" Icon="arrow_right"></RadzenPanelMenuItem>
+                    <RadzenPanelMenuItem Text="@L["ServiceType"]" Path="service-types" Icon="arrow_right"></RadzenPanelMenuItem>
+                    <RadzenPanelMenuItem Text="@L["Service"]" Path="services" Icon="arrow_right"></RadzenPanelMenuItem>
+                    <RadzenPanelMenuItem Text="@L["Specialty"]" Path="specialties" Icon="arrow_right"></RadzenPanelMenuItem>
+                    <RadzenPanelMenuItem Text="@L["DoctorInfo"]" Path="doctor-infos" Icon="arrow_right"></RadzenPanelMenuItem>
+                    <RadzenPanelMenuItem Text="@L["Patient"]" Path="patients" Icon="arrow_right"></RadzenPanelMenuItem>
+                    <RadzenPanelMenuItem Text="@L["WebBanner"]" Path="web-banners" Icon="arrow_right"></RadzenPanelMenuItem>
+                    <RadzenPanelMenuItem Text="@L["WebMenu"]" Path="web-menus" Icon="arrow_right"></RadzenPanelMenuItem>
+                    <RadzenPanelMenuItem Text="@L["PostCategory"]" Path="post-categories" Icon="arrow_right"></RadzenPanelMenuItem>
+                    <RadzenPanelMenuItem Text="@L["Post"]" Path="posts" Icon="arrow_right"></RadzenPanelMenuItem>
+                </RadzenPanelMenuItem>
+            }
+            @if (context.User.IsInRole("ADMIN") || context.User.IsInRole("MARKETINGMANAGER"))
+            {
+                <RadzenPanelMenuItem Text="@L["Menu:Marketing"]" Icon="campaign">
+                    <RadzenPanelMenuItem Text="@L["Campaign"]" Path="campaigns" Icon="arrow_right"></RadzenPanelMenuItem>
+                    <RadzenPanelMenuItem Text="@L["NotificationTemplates"]" Path="notification-templates" Icon="arrow_right"></RadzenPanelMenuItem>
+                    <RadzenPanelMenuItem Text="@L["NotificationHistories"]" Path="notification-histories" Icon="arrow_right"></RadzenPanelMenuItem>
+                </RadzenPanelMenuItem>
+            }
+            @if (context.User.IsInRole("ADMIN"))
+            {
+                <RadzenPanelMenuItem Text="@L["Menu:Administrator"]" Icon="admin_panel_settings">
+                    <RadzenPanelMenuItem Text="@L["Company"]" Path="companies" Icon="arrow_right"></RadzenPanelMenuItem>
+                    <RadzenPanelMenuItem Text="@L["User"]" Path="users" Icon="arrow_right"></RadzenPanelMenuItem>
+                    <RadzenPanelMenuItem Text="@L["Role"]" Path="roles" Icon="arrow_right"></RadzenPanelMenuItem>
+                    <RadzenPanelMenuItem Text="@L["App_Config"]" Path="app-config" Icon="arrow_right"></RadzenPanelMenuItem>
+                    <RadzenPanelMenuItem Text="@L["App_History"]" Path="app-history" Icon="arrow_right"></RadzenPanelMenuItem>
+                </RadzenPanelMenuItem>
+            }
+        }
+
+    </AuthorizeView>
+
+
+</RadzenPanelMenu>
+
+@code {
+
+    [CascadingParameter]
+    public JsonStringLocalizer L { get; set; }
+
+}

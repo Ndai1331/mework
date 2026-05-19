@@ -1,0 +1,264 @@
+@using WebClient.Data.Chats.Conversation
+@using WebClient.Data.Chats.Message
+@using Contract.Identity.UserManager
+@using WebClient.Helper
+@inject IJSRuntime JS
+
+@if(SelectedConversation != null){
+     var groupName = SelectedConversation.Type == "group" ? 
+        (SelectedConversation.Info.title != null ? SelectedConversation.Info.title : StringHelpers.GetTwoLetterOfName(SelectedConversation.Info.title)) 
+        : SelectedConversation.Participants.Where(x => x!= null && x.ID != UserLoginId).FirstOrDefault()?.FullName;
+    var avatar = SelectedConversation.Type == "group" ? 
+        SelectedConversation.Info.avatar?.url 
+        : SelectedConversation.Participants.Where(x => x!= null && x.ID != UserLoginId).FirstOrDefault()?.AvatarURL;
+
+    <div class="user-profile-sidebar @(IsShowProfileDetail ? "d-block" : "")">
+    <div class="p-3 border-bottom">
+        <div class="user-profile-img">
+            <img src="@avatar" class="profile-img rounded" alt="">
+            <div class="overlay-content rounded">
+                <div class="user-chat-nav p-2">
+                    <div class="d-flex w-100">
+                        <div class="flex-grow-1">
+                            <button type="button"
+                            @onclick="CloseDetailPanel" class="btn nav-btn text-white user-profile-show d-none d-lg-block">
+                                <i class="bx bx-x"></i>
+                            </button>
+                            <button type="button" class="btn nav-btn text-white user-profile-show d-block d-lg-none">
+                                <i class="bx bx-left-arrow-alt"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+                <div class="mt-auto p-3">
+                    <h5 class="user-name mb-0 text-truncate">@groupName</h5>
+                    @* <p class="fs-14 text-truncate user-profile-status mt-1 mb-0"><i class="bx bxs-circle fs-10 text-success me-1 ms-0"></i>
+                        Online</p> *@
+                </div>
+            </div>
+        </div>
+    </div>
+    <!-- End profile user -->
+
+    <!-- Start user-profile-desc -->
+    <div class="p-4 user-profile-desc" data-simplebar>
+      @*   <div class="text-center border-bottom border-bottom-dashed">
+            <div class="d-flex gap-2 justify-content-center mb-4">
+                <button type="button" class="btn avatar-sm p-0">
+                    <span class="avatar-title rounded bg-info-subtle 
+ text-info text-info">
+                        <i class="bx bxs-message-alt-detail"></i>
+                    </span>
+                </button>
+                <button type="button" class="btn avatar-sm p-0 favourite-btn">
+                    <span class="avatar-title rounded bg-danger-subtle 
+ text-danger text-body">
+                        <i class="bx bx-heart"></i>
+                    </span>
+                </button>
+                <button type="button" class="btn avatar-sm p-0" data-bs-toggle="modal" data-bs-target=".audiocallModal">
+                    <span class="avatar-title rounded bg-success-subtle text-success">
+                        <i class="bx bxs-phone-call"></i>
+                    </span>
+                </button>
+                <button type="button" class="btn avatar-sm p-0" data-bs-toggle="modal" data-bs-target=".videocallModal">
+                    <span class="avatar-title rounded bg-warning-subtle 
+ text-warning text-warning">
+                        <i class="bx bx-video"></i>
+                    </span>
+                </button>
+                <div class="dropdown">
+                    <button class="btn avatar-sm p-0 dropdown-toggle" type="button" data-bs-toggle="dropdown"
+                        aria-haspopup="true" aria-expanded="false">
+                        <span class="avatar-title bg-primary-subtle 
+ text-primary  text-primary rounded">
+                            <i class='bx bx-dots-horizontal-rounded'></i>
+                        </span>
+                    </button>
+
+                    <div class="dropdown-menu dropdown-menu-end">
+                        <a class="dropdown-item d-flex justify-content-between align-items-center" href="#">Archive <i
+                                class="bx bx-archive text-muted"></i></a>
+                        <a class="dropdown-item d-flex justify-content-between align-items-center" href="#">Muted <i
+                                class="bx bx-microphone-off text-muted"></i></a>
+                        <a class="dropdown-item d-flex justify-content-between align-items-center" href="#">Delete <i
+                                class="bx bx-trash text-muted"></i></a>
+                    </div>
+                </div>
+            </div>
+        </div> *@
+
+        <div class="pb-4 border-bottom border-bottom-dashed mb-4">
+            <h5 class="fs-12 text-muted text-uppercase mb-2">Thông tin :</h5>
+            <div class="d-flex align-items-center">
+                <div class="flex-shrink-0">
+                    <i class="ri-user-line align-middle fs-15 text-muted"></i>
+                </div>
+                <div class="flex-grow-1 ms-3">
+                    <h5 class="fs-14 text-truncate mb-0"> @groupName</h5>
+                </div>
+            </div>
+            @if(SelectedConversation.Type == "one")
+            {
+                <div class="d-flex align-items-center mt-3">
+                    <div class="flex-shrink-0">
+                        <i class="ri-mail-line align-middle fs-15 text-muted"></i>
+                    </div>
+                    <div class="flex-grow-1 ms-3">
+                        <h5 class="fs-14 text-truncate mb-0">@(User != null ? User.UserCode : "") </h5>
+                    </div>
+                </div>
+
+                <div class="d-flex align-items-center mt-3">
+                    <div class="flex-shrink-0">
+                        <i class="ri-phone-line align-middle fs-15 text-muted"></i>
+                    </div>
+                    <div class="flex-grow-1 ms-3">
+                        <h5 class="fs-14 text-truncate mb-0">@(User != null ? User.PhoneNumber : "")</h5>
+                    </div>
+                </div>
+            }
+        </div>
+        <div class="pb-4 border-bottom border-bottom-dashed mb-4">
+            <div class="d-flex align-items-center mb-3">
+                <div class="flex-grow-1">
+                    <h5 class="fs-12 text-muted text-uppercase mb-0">Ảnh được chia sẻ</h5>
+                </div>
+                <div class="flex-shrink-0">
+                    <a href="javascript:void(0)" class="fs-12 fw-medium d-block" @onclick="async () => await LoadMoreImage()">Hiển thị thêm</a>
+                </div>
+            </div>
+            <div class="profile-media-img">
+                <div class="row g-1">
+                    @if (ListMessageImageMedia != null && ListMessageImageMedia.Count > 0)
+                    {
+                        var files = ListMessageImageMedia.SelectMany(x => x.files).ToList();
+                        @foreach (var item in files)
+                        {
+                            <div class="col-lg-4 col-6">
+                                <a href="javascript:void(0)" 
+                                    @onclick="() => OnPreviewImage(item.url)"
+                                    data-bs-toggle="modal" data-bs-target=".videocallModal"> 
+                                    <img src="@item.url" alt="" class="img-fluid rounded" /> 
+                                </a>
+                            </div>
+                        }
+                    }
+                </div>
+            </div>
+        </div>
+
+        <div>
+            <div class="d-flex align-items-center mb-3">
+                <div class="flex-grow-1">
+                    <h5 class="fs-11 text-muted text-uppercase mb-3">File được chia sẻ</h5>
+                </div>
+                <div class="flex-shrink-0">
+                    <a href="javascript:void(0)" class="fs-12 fw-medium d-block" @onclick="async () => await LoadMoreDocument()">Hiển thị thêm</a>
+                </div>
+            </div>
+
+            <div>
+               
+
+                @if (ListMessageDocumentMedia != null && ListMessageDocumentMedia.Count > 0)
+                {
+                    var files = ListMessageDocumentMedia.SelectMany(x => x.files).ToList();
+                    @foreach (var item in files)
+                    {
+                         <div class="card mb-2 border border-dashed">
+                            <div class="card-body p-2">
+                                <div class="d-flex align-items-center">
+                                    <div class="flex-shrink-0 ms-1 me-3">
+                                        <img src="src-chat/assets/images/pdf-file.png" alt="" class="avatar-xs">
+                                    </div>
+                                    <div class="flex-grow-1 overflow-hidden">
+                                        <h5 class="fs-14 text-truncate mb-1">@item.fileName</h5>
+                                        @* <p class="text-muted fs-13 mb-0">12.5 MB</p> *@
+                                    </div>
+                                    <div class="flex-shrink-0 ms-3">
+                                        <div class="d-flex gap-2">
+                                            <div>
+                                                <a href="@item.url" target="_blank" class="text-muted px-1">
+                                                    <i class="bx bxs-download"></i>
+                                                </a>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    }
+                }
+            </div>
+        </div>
+    </div>
+    <!-- end user-profile-desc -->
+</div>
+
+}
+
+
+
+@code{
+    [Parameter]
+    public Conversation SelectedConversation { get; set; } = null!;
+
+    [Parameter]
+    public string UserLoginId { get; set; } = null!;
+    [Parameter]
+    public UserIdentityDto User { get; set; } = null!;
+
+    [Parameter]
+    public bool IsShowProfileDetail { get; set; }
+
+    [Parameter]
+    public List<MessageDetail> ListMessageImageMedia { get; set; } = new List<MessageDetail>();
+
+    [Parameter]
+    public List<MessageDetail> ListMessageDocumentMedia { get; set; } = new List<MessageDetail>();
+
+    [Parameter]
+    public List<MessageDetail> ListMessageLinkMedia { get; set; } = new List<MessageDetail>();
+
+    [Parameter]
+    public EventCallback<bool> OnLoadImage{ get; set; }
+
+    [Parameter]
+    public EventCallback<bool> OnLoadDocument{ get; set; }
+
+    [Parameter]
+    public EventCallback<bool> OnLoadLink{ get; set; }
+    [Parameter]
+    public EventCallback<string> OnPreviewImageChange { get; set; }
+
+    private async Task LoadMoreImage()
+    {
+        if(OnLoadImage.HasDelegate)
+        await OnLoadImage.InvokeAsync(true);
+    }
+
+    private async Task LoadMoreDocument()
+    {
+        if(OnLoadDocument.HasDelegate)
+        await OnLoadDocument.InvokeAsync(true);
+    }
+
+    private async Task LoadMoreLink()
+    {
+        if(OnLoadLink.HasDelegate)
+        await OnLoadLink.InvokeAsync(true);
+    }
+
+    private void CloseDetailPanel()
+    {
+        IsShowProfileDetail = false;
+    }
+     private async Task OnPreviewImage(string url)
+    {
+        if (OnPreviewImageChange.HasDelegate)
+        {
+            await OnPreviewImageChange.InvokeAsync(url);
+        }
+    }
+}

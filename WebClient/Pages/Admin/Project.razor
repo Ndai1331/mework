@@ -1,0 +1,612 @@
+﻿@page "/project"
+@attribute [Authorize(Roles = "ADMIN,DIRECTOR,REPORTS")]
+@using WebClient.Service.Projects
+@using WebClient.Service.MissionTasks
+@using Contract.Projects;
+@using Core.Const
+@using Orientation = Radzen.Orientation
+@using AlignItems = Radzen.AlignItems
+@using Color = MudBlazor.Color
+@using Size = MudBlazor.Size
+@using ButtonType = Radzen.ButtonType
+@using Contract.Identity.UserManager
+@using Core.Enum
+@using WebClient.Service.Users
+@using Contract.Departments
+@using Core.Extension
+@using WebClient.Service.Departments
+@using WebClient.Service.JS
+@using Variant = Radzen.Variant
+@using WebClient.Service.ProjectTemplates
+
+@inject ProjectService _projectService;
+@inject UserManagerService _userManagerService;
+@inject DepartmentService _departmentService;
+@inject NavigationManager _navigationManager;
+@inject DownloadFileService _downloadFileService;
+@inject ProjectTemplateService _projectTemplateService;
+
+@inherits BaseBlazorPage
+@inject IJSRuntime JS
+@code {
+    private async Task NavigateBack()
+    {
+        await JS.InvokeVoidAsync("history.back"); // Điều hướng quay lại trang trước
+    }
+
+}
+<RadzenRow>
+    <RadzenColumn class="mn-home-breadcrumb rz-col-12">
+        <RadzenColumn Class="rz-col-6">
+            <RadzenBreadCrumb>
+                <RadzenBreadCrumbItem Path="/" Icon="home" Style="font-size: 20px" />
+                <RadzenBreadCrumbItem Text="@HeaderTitle" Style="font-weight: 300" />
+            </RadzenBreadCrumb>
+        </RadzenColumn>
+        <RadzenColumn Class="rz-col-6" Style="display:flex;align-items: center; gap:5px">
+            <RadzenButton class="rz-border-radius-1" Click="@(() => NavigateBack())" Icon="arrow_back" Text="Quay lại" ButtonStyle="ButtonStyle.Danger" />
+            <RadzenButton Text="@L["Export"]" class="rz-border-radius-1" ButtonStyle="ButtonStyle.Success" Click="@ExportData" Icon="download" />
+
+            <RadzenButton class="rz-border-radius-1" Text="@L["Create"]" Icon="post_add" Click="@ShowNewModal" />
+        </RadzenColumn>
+    </RadzenColumn>
+</RadzenRow>
+
+
+<RadzenPanel AllowCollapse="true" Collapsed="false" Class="rz-col-12 rz-col-md-6 rz-col-lg-4 rz-mx-auto  rz-border-base-200 rz-border-radius-2">
+        <HeaderTemplate>
+            <Blazorise.Row Style="display:flex;align-items: center">
+                <RadzenText TextStyle="TextStyle.H6" Class="rz-display-flex rz-align-items-center rz-m-0">
+                    <RadzenIcon Icon="search" class="rz-mr-1"/><b>@L["Search"]</b>
+                </RadzenText>
+            </Blazorise.Row>
+        </HeaderTemplate>
+        <ChildContent>
+            <RZBR></RZBR>
+            <Blazorise.Row Style="display:flex;align-items: center">
+                <Blazorise.Column ColumnSize="ColumnSize.Is2" Style="display:flex;align-items: center">
+                    <RadzenIcon Icon="calendar_today" Style="margin-right: 7px;font-size: 28px;color: deeppink"/>
+                    <DateRangePicker @bind-StartDate="Timeline.StartDay"
+                                     @bind-EndDate="Timeline.EndDay" Ranges="DateRanges" DateFormat="@DateFormatType.DateFormat" OnClosed="OnChangedDate" class="form-control form-control-md" placeholder="Select Date...">
+                    </DateRangePicker>
+                </Blazorise.Column>
+                <Blazorise.Column ColumnSize="ColumnSize.Is2" Style="display:flex;align-items: center">
+
+                    <MudTooltip Text="@L["Project.PriorityType"]">
+                    <MudIconButton Icon="@Icons.Material.Filled.GolfCourse" Size="@Size.Small" Color="Color.Dark" aria-label="PriorityType"></MudIconButton>
+                    </MudTooltip>
+
+                    <RadzenDropDown @bind-Value=@Filter.Priority
+                                    AllowFiltering="true"
+                                    AllowClear="true"
+                                    FilterCaseSensitivity="FilterCaseSensitivity.CaseInsensitive"
+                                    Placeholder="@L["Select"]"
+                                    Data=@(Enum.GetValues(typeof(PriorityType)))
+                                    Change="OnChangeSelectedPriority">
+                        <Template Context="data">
+                        <MudIcon Icon="@Icons.Material.Filled.Stop" Title="Priority" Color="SetColorByPriority(data)" /> @L[$"Enum:PriorityType:{(int) data}"]
+                        </Template>
+                        <ValueTemplate Context="data">
+                            @L[$"Enum:PriorityType:{(int) data}"]
+                        </ValueTemplate>
+                    </RadzenDropDown>
+                </Blazorise.Column>
+
+                <Blazorise.Column ColumnSize="ColumnSize.Is2" Style="display:flex;align-items: center">
+
+                    <MudTooltip Text="@L["Status"]">
+                    <MudIconButton Icon="@Icons.Material.Filled.TaskAlt" Size="@Size.Small" Color="Color.Dark" aria-label="Status"></MudIconButton>
+                    </MudTooltip>
+                    <RadzenDropDown @bind-Value=@Filter.StatusType
+                                    AllowClear="true"
+                                    Data=@(Enum.GetValues(typeof(ProjectStatusType)))
+                                    AllowFiltering="true"
+                                    Placeholder="@L["Select"]"
+                                    FilterCaseSensitivity="FilterCaseSensitivity.CaseInsensitive"
+                                    Change="OnChangeSelectedStatus">
+                        <Template Context="data">
+                        <MudIcon Icon="@Icons.Material.Filled.Stop" Title="ProjectStatusType" Color="SetColorByStatus(data)" /> @L[$"Enum:ProjectStatusType:{(int) data}"]
+                        </Template>
+                        <ValueTemplate Context="data">
+                            @L[$"Enum:ProjectStatusType:{(int) data}"]
+                        </ValueTemplate>
+                    </RadzenDropDown>
+
+                </Blazorise.Column>
+
+                <Blazorise.Column ColumnSize="ColumnSize.Is2" Style="display:flex;align-items: center">
+                    <MudTooltip Text="@L["Department"]">
+                    <MudIconButton Icon="@Icons.Material.Filled.MeetingRoom" Size="@Size.Small" Color="Color.Dark" aria-label="Department"></MudIconButton>
+                    </MudTooltip>
+                    <RadzenDropDown AllowClear="true" AllowFiltering="true" FilterCaseSensitivity="FilterCaseSensitivity.CaseInsensitive"
+                                    @bind-Value=@Filter.DepartmentId Multiple="false"
+                                    Change="OnChangeSelectedDepartments"
+                                    TextProperty="Name"
+                                    ValueProperty="Id"
+                                    Placeholder="@L["Select"]"
+                                    Data=@SelectionHierarchicalDepartments
+                                    Class="w-100"/>
+
+                </Blazorise.Column>
+                <Blazorise.Column ColumnSize="ColumnSize.Is4" Style="display:flex;align-items: center">
+                    <RadzenTextBox Trim="true" Placeholder="Search..." @onkeyup="async (ars) => await OnEnterKeyPressed(ars)" @bind-Value="Filter.Text" class="w-80 search-input" style="float:left; width:80%"/>
+
+                    <RadzenButton Click="@GetProjects" Icon="search" Style="border-radius: 0; float:left"/>
+                </Blazorise.Column>
+            </Blazorise.Row>
+        </ChildContent>
+        <SummaryTemplate>
+        </SummaryTemplate>
+    </RadzenPanel>
+
+<div style="margin-bottom: 15px"></div>
+
+<RadzenDataList id="project-box-grid" WrapItems="true" AllowPaging="false"
+                Data="@Projects" TItem="ProjectWithStatisticsDto">
+    <Template Context="data">
+        <RadzenCard class="project-box">
+
+            <RadzenRow>
+                <RadzenColumn Size="2">
+                    <MudAvatar Color="Color.Tertiary">@data.Project?.Name.FirstOrDefault()</MudAvatar>
+                </RadzenColumn>
+                <RadzenColumn Size="10">
+                    <RadzenText TextStyle="TextStyle.Body1">@*@L["Name"]:*@<b>@data.Project?.Name</b></RadzenText>
+                    <RadzenText TextStyle="TextStyle.Overline" Style="display: flex;align-items: center">
+                        @L["Project.PriorityType"]:
+                        <MudTooltip Text="@L[$"Enum:PriorityType:{(int) data.Project.Priority}"]">
+                            <MudIconButton Icon="@Icons.Material.Filled.GolfCourse" Size="@Size.Small" Color="SetColorByPriority(data.Project.Priority)" aria-label="Priority"></MudIconButton>
+                        </MudTooltip>
+
+                    </RadzenText>
+
+
+                    <RadzenText TextStyle="TextStyle.Overline">@L["CreatedBy"]:<b>@data.CreatedBy</b></RadzenText>
+                    <div>
+                        <RadzenText TextStyle="TextStyle.Overline">@L["Department"]:<b>@data.DepartmentName</b></RadzenText>
+                    </div>
+                    <RadzenText TextStyle="TextStyle.Overline">@L["Members"]:<b>@data.ProjectMember.Count</b></RadzenText>
+                    <div style="display: flex;gap: 5px;margin-left: -5px">
+                        <div>
+                            <div style="display: flex;gap: 5px;align-items: center">
+                                <MudTooltip Text="@L[$"StartDay"]">
+                                    <MudIconButton Icon="@Icons.Material.Filled.CalendarMonth" Size="@Size.Small" Color="Color.Tertiary" aria-label="Priority"></MudIconButton>
+                                </MudTooltip>
+                                <RadzenText TextStyle="TextStyle.Overline">
+                                    <b>@data.Project.StartDate.ToDate()</b>
+                                </RadzenText>
+                            </div>
+                        </div>
+                        <div>
+                            <div style="display: flex;gap: 5px;align-items: center">
+                                <MudTooltip Text="@L[$"EndDay"]">
+                                    <MudIconButton Icon="@Icons.Material.Filled.EventAvailable" Size="@Size.Small" Color="Color.Tertiary" aria-label="Priority"></MudIconButton>
+                                </MudTooltip>
+                                <RadzenText TextStyle="TextStyle.Overline">
+                                    <b>@data.Project.EndDate.ToDate()</b>
+                                </RadzenText>
+                            </div>
+                        
+                        </div>
+                    </div>
+                    
+                    <span style="margin-left: -5px">
+                        <MudIcon Icon="@Icons.Material.Filled.Stop" Title="ProjectStatusType" Color="SetColorByStatus(data.Project.ProjectStatusType)" />
+                        <RadzenText TextStyle="TextStyle.Overline">
+                            @L[$"Enum:ProjectStatusType:{(int) data.Project.ProjectStatusType}"]
+                        </RadzenText>
+                    </span>
+                    
+                    <RZBR></RZBR>
+                    <RadzenText TextStyle="TextStyle.Overline" Style="display: flex;align-items: center">
+                        @L["Progress"]:
+                        <MudProgressLinear Color="Color.Tertiary"  Size="Size.Large" Style="flex:1" Value="@(data.CompletedTaskPercent)">
+                            <b>@data.CompletedTaskPercent.ToString("0,0") %</b>
+                        </MudProgressLinear>
+                    </RadzenText>
+
+                </RadzenColumn>
+
+            </RadzenRow>
+            <hr style="border: none; background-color: rgba(0,0,0,.2); height: 1px; margin: 1rem 0;"/>
+            <div style="display: flex;justify-content: right;">
+                <div>
+                    <RadzenButton Click="() => { GoToDetail(data.Project.Id); }" Icon="remove_red_eye" ButtonStyle="ButtonStyle.Primary" Variant="Variant.Flat" Size="ButtonSize.Small"></RadzenButton>
+                    <RadzenButton Click="async () => { await ShowEditingModal(data); }" Icon="edit" ButtonStyle="ButtonStyle.Light" Variant="Variant.Flat" Size="ButtonSize.Small"></RadzenButton>
+                    <RadzenButton Click="async () => { await ShowConfirmMessage(data.Project.Id); }" ButtonStyle="ButtonStyle.Danger" Icon="delete" Variant="Variant.Flat" Shade="Shade.Light" Size="ButtonSize.Small" Class="my-1 ms-1">
+                    </RadzenButton>
+                </div>
+            </div>
+
+        </RadzenCard>
+    </Template>
+</RadzenDataList>
+
+
+<RZModel @ref="CreateModal" Width="50vw" Height="90vh" Title="@L["Project"]" ShowTitle="true">
+
+
+    <EditForm Model="NewProject" OnValidSubmit="async () => { await CreateProject(); }">
+        <FluentValidator TValidator="ProjectValidator"/>
+
+        <RadzenTabs RenderMode="TabRenderMode.Client">
+            <Tabs>
+                <RadzenTabsItem Text="@L["Project"]">
+
+                    <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3">@L["ProjectTemplate"]</RadzenText>
+                    <RadzenDropDown @bind-Value=@SelectedProjectTemplateId 
+                                    Data=@ProjectTemplates
+                                    Change="OnChangedProjectTemplate"  
+                                    TextProperty="ProjectName" 
+                                    ValueProperty="Id" 
+                                    Style="width: 100%">
+                    </RadzenDropDown>
+
+
+
+                    <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3">@L["Name"]</RadzenText>
+                    <RadzenTextBox Class="w-100" @bind-Value="NewProject.Name"/>
+                    <ValidationMessage For="@(() => NewProject.Name)"/>
+
+                    <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3">@L["Node"]</RadzenText>
+                    <RadzenTextArea Placeholder="Nhập vào đây..." @bind-Value="NewProject.Note" Rows="10" Cols="30" Class="w-100"/>
+                    <ValidationMessage For="@(() => NewProject.Note)"/>
+
+
+                    <div style="display: flex;justify-content: left;gap: 10px">
+                        <div>
+                            <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3">@L["Project.Status"]</RadzenText>
+
+                            <RadzenDropDown @bind-Value=@NewProject.ProjectStatusType Data=@(Enum.GetValues(typeof(ProjectStatusType)))>
+                                <Template Context="data">
+                                    <MudIcon Icon="@Icons.Material.Filled.Stop" Title="ProjectStatusType" Color="SetColorByStatus(data)" /> @L[$"Enum:ProjectStatusType:{(int) data}"]
+                                </Template>
+                                <ValueTemplate Context="data">
+                                    @L[$"Enum:ProjectStatusType:{(int) data}"]
+                                </ValueTemplate>
+                            </RadzenDropDown>
+
+                        </div>
+                        <div>
+                            <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3">@L["Project.PriorityType"]</RadzenText>
+                            <RadzenDropDown @bind-Value=@NewProject.Priority Data=@(Enum.GetValues(typeof(PriorityType)))>
+                                <Template Context="data">
+                                    <MudIcon Icon="@Icons.Material.Filled.Stop" Title="Priority" Color="SetColorByPriority(data)" /> @L[$"Enum:PriorityType:{(int) data}"]
+                                </Template>
+                                <ValueTemplate Context="data">
+                                    @L[$"Enum:PriorityType:{(int) data}"]
+                                </ValueTemplate>
+                            </RadzenDropDown>
+                        </div>
+                        <div>
+                            <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3">@L["StartDay"]</RadzenText>
+                            <RadzenDatePicker Class="w-100" @bind-Value="NewProject.StartDate" DateFormat="dd/MM/yyyy"/>
+                            <ValidationMessage For="@(() => NewProject.StartDate)"/>
+
+                        </div>
+                        <div>
+                            <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3">@L["EndDay"]</RadzenText>
+                            <RadzenDatePicker Class="w-100" @bind-Value="NewProject.EndDate" DateFormat="dd/MM/yyyy HH:mm" ShowTime="true"/>
+                            <ValidationMessage For="@(() => NewProject.EndDate)"/>
+                        </div>
+                    </div>
+                    <RZBR></RZBR>
+                    <RadzenRow Gap="5">
+                        <RadzenColumn Size="12">
+                            <RadzenText>@L["Project.AssignedUser"]</RadzenText>
+                            <RadzenDropDownDataGrid Multiple="true"
+                                                    Style="width: 100%"
+                                                    AllowClear="true" AllowFiltering="true"
+                                                    FilterCaseSensitivity="FilterCaseSensitivity.CaseInsensitive"
+                                                    TextProperty="FullName"
+                                                    ValueProperty="Id"
+                                                    @bind-Value="SelectedUserIds"
+                                                    Data=@Users>
+
+                                <Columns>
+                                    <RadzenDropDownDataGridColumn Property="FullName" Title="Full Name" Width="200px"/>
+                                    <RadzenDropDownDataGridColumn Property="PhoneNumber" Title="@L["PhoneNumber"]" Width="200px"/>
+                                    <RadzenDropDownDataGridColumn Property="UserCode" Title="@L["User.UserCode"]" Width="200px"/>
+                                </Columns>
+                            </RadzenDropDownDataGrid>
+                        </RadzenColumn>
+
+                        <RadzenColumn Size="12" class="project-user">
+                            @if (SelectedUserIds != null)
+                            {
+                                @foreach (var item in Users.Where(x => SelectedUserIds.Contains(x.Id)))
+                                {
+                                    <MudChip Style="color: var(--rz-primary)" OnClose="(e) => { ClosedChip(item.Id); }">@item.FullName</MudChip>
+                                }
+                            }
+
+                        </RadzenColumn>
+                    </RadzenRow>
+
+                </RadzenTabsItem>
+                <RadzenTabsItem Text="@L["Department"]">
+                    <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3">@L["User.Departments"]</RadzenText>
+                    <RadzenTree Data=@HierarchicalDepartments Style="width:100%" Change="OnChangeNewDepartment">
+                        <RadzenTreeLevel TextProperty="Name" ChildrenProperty="ChildDepartment"
+                                         Expanded="(value) => true"
+                                         HasChildren=@(e => (e as DepartmentDto).ChildDepartment.Any())>
+                            <Template Context="data">
+                                <div style="display: flex;width:100%;justify-content: space-between;align-items: center">
+                                    <div style="display: flex">
+                                        <RadzenIcon Icon="home_work"/>
+                                        <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3" Style="margin-bottom: 0">@data.Text</RadzenText>
+                                    </div>
+                                </div>
+
+                            </Template>
+                        </RadzenTreeLevel>
+                    </RadzenTree>
+                </RadzenTabsItem>
+
+            </Tabs>
+        </RadzenTabs>
+
+
+        <RZBR></RZBR>
+        <div class="Row" style="float: right">
+            <div class="col">
+                <RadzenButton ButtonStyle="ButtonStyle.Light" Icon="cancel" Click="@HideNewModal" Text="@L["Cancel"]" Disabled="IsDisable"/>
+                <RadzenButton Text="@L["SaveChanges"]" Icon="save" ButtonType="ButtonType.Submit" Disabled="IsDisable"/>
+            </div>
+        </div>
+    </EditForm>
+
+</RZModel>
+
+
+<RZModel @ref="EditingModal" Width="50vw" Title="@L["Project"]" ShowTitle="true">
+
+    <EditForm Model="EditingProject" OnValidSubmit="async () => { await UpdateProject(); }">
+        <FluentValidator TValidator="ProjectValidator"/>
+
+        <RadzenTabs RenderMode="TabRenderMode.Client">
+            <Tabs>
+                <RadzenTabsItem Text="@L["Project"]">
+                    <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3">@L["Name"]</RadzenText>
+                    <RadzenTextBox Class="w-100" @bind-Value="EditingProject.Name" Disabled="@(IsCompleted)"/>
+                    <ValidationMessage For="@(() => EditingProject.Name)"/>
+
+                    <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3">@L["Node"]</RadzenText>
+                    <RadzenTextArea Placeholder="Nhập vào đây..." @bind-Value="EditingProject.Note" Rows="10" Cols="30" Class="w-100" Disabled="@(IsCompleted)"/>
+                    <ValidationMessage For="@(() => EditingProject.Note)"/>
+
+
+                    <div style="display: flex;justify-content: left;gap: 10px">
+                        <div>
+                            <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3">@L["Project.Status"]</RadzenText>
+
+                            <RadzenDropDown @bind-Value=@EditingProject.ProjectStatusType Data=@(Enum.GetValues(typeof(ProjectStatusType))) >
+                                <Template Context="data">
+                                    <MudIcon Icon="@Icons.Material.Filled.Stop" Title="ProjectStatusType" Color="SetColorByStatus(data)" /> @L[$"Enum:ProjectStatusType:{(int) data}"]
+                                </Template>
+                                <ValueTemplate Context="data">
+                                    @L[$"Enum:ProjectStatusType:{(int) data}"]
+                                </ValueTemplate>
+                            </RadzenDropDown>
+
+                        </div>
+                        <div>
+                            <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3">@L["Project.PriorityType"]</RadzenText>
+                            <RadzenDropDown @bind-Value=@EditingProject.Priority Data=@(Enum.GetValues(typeof(PriorityType))) Disabled="@(IsCompleted)">
+                                <Template Context="data">
+                                    <MudIcon Icon="@Icons.Material.Filled.Stop" Title="Priority" Color="SetColorByPriority(data)" /> @L[$"Enum:PriorityType:{(int) data}"]
+                                </Template>
+                                <ValueTemplate Context="data">
+                                    @L[$"Enum:PriorityType:{(int) data}"]
+                                </ValueTemplate>
+                            </RadzenDropDown>
+                        </div>
+                        <div>
+                            <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3">@L["StartDay"]</RadzenText>
+                            <RadzenDatePicker Class="w-100" @bind-Value="EditingProject.StartDate" DateFormat="dd/MM/yyyy" Disabled="@(IsCompleted)"/>
+                            <ValidationMessage For="@(() => EditingProject.StartDate)"/>
+                        </div>
+                        <div>
+                            <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3">@L["EndDay"]</RadzenText>
+                            <RadzenDatePicker Class="w-100" @bind-Value="EditingProject.EndDate" DateFormat="dd/MM/yyyy HH:mm" ShowTime="true" Disabled="@(IsCompleted)"/>
+                            <ValidationMessage For="@(() => EditingProject.EndDate)"/>
+                        </div>
+                    </div>
+
+                    <RZBR></RZBR>
+
+                    <RadzenRow Gap="5">
+                        <RadzenColumn Size="12">
+                            <RadzenText>@L["Project.AssignedUser"]</RadzenText>
+                            <RadzenDropDownDataGrid Multiple="true"
+                                                    Style="width: 100%"
+                                                    AllowClear="true" AllowFiltering="true"
+                                                    FilterCaseSensitivity="FilterCaseSensitivity.CaseInsensitive"
+                                                    TextProperty="FullName"
+                                                    ValueProperty="Id"
+                                                    Disabled="@(IsCompleted)"
+                                                    @bind-Value="SelectedUserIds"
+                                                    Data=@Users>
+
+                                <Columns>
+                                    <RadzenDropDownDataGridColumn Property="FullName" Title="Full Name" Width="200px"/>
+                                    <RadzenDropDownDataGridColumn Property="PhoneNumber" Title="@L["PhoneNumber"]" Width="200px"/>
+                                    <RadzenDropDownDataGridColumn Property="UserCode" Title="@L["User.UserCode"]" Width="200px"/>
+                                </Columns>
+                            </RadzenDropDownDataGrid>
+                        </RadzenColumn>
+
+                        <RadzenColumn Size="12" class="project-user">
+                            @if (SelectedUserIds != null)
+                            {
+                                @foreach (var item in Users.Where(x => SelectedUserIds.Contains(x.Id)))
+                                {
+                                    <MudChip Style="color: var(--rz-primary)" OnClose="(e) => { ClosedChip(item.Id); }" Disabled="@(IsCompleted)">@item.FullName</MudChip>
+                                }
+                            }
+
+                        </RadzenColumn>
+                    </RadzenRow>
+
+
+                </RadzenTabsItem>
+                <RadzenTabsItem Text="@L["Department"]">
+                    <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3">@L["User.Departments"]</RadzenText>
+                    <RadzenTree Data=@HierarchicalDepartments Style="width:100%" Change="OnChangeEditingDepartment">
+                        <RadzenTreeLevel TextProperty="Name" ChildrenProperty="ChildDepartment"
+                                         Expanded="(value) => true"
+                                         Selected="(value) => (value as DepartmentDto).Id == EditingProject.DepartmentId"
+                                         HasChildren=@(e => (e as DepartmentDto).ChildDepartment.Any())>
+                            <Template Context="data">
+                                <div style="display: flex;width:100%;justify-content: space-between;align-items: center">
+                                    <div style="display: flex">
+                                        <RadzenIcon Icon="home_work"/>
+                                        <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3" Style="margin-bottom: 0">@data.Text</RadzenText>
+                                    </div>
+                                </div>
+
+                            </Template>
+                        </RadzenTreeLevel>
+                    </RadzenTree>
+                </RadzenTabsItem>
+
+            </Tabs>
+        </RadzenTabs>
+
+
+        <RZBR></RZBR>
+        <div class="Row" style="float: right">
+            <div class="col">
+                <RadzenButton ButtonStyle="ButtonStyle.Light" Icon="cancel" Click="@HideNewModal" Text="@L["Cancel"]" Disabled="IsDisable"/>
+                <RadzenButton Text="@L["SaveChanges"]" Icon="save" ButtonType="ButtonType.Submit" Disabled="IsDisable"/>
+            </div>
+        </div>
+    </EditForm>
+
+</RZModel>
+
+<RZModel @ref="CloningModal" Width="50vw" Title="@L["Project"]" ShowTitle="true">
+
+    <EditForm Model="DuplicateProject" OnValidSubmit="async () => { await CloneProject(); }">
+        <FluentValidator TValidator="ProjectValidator"/>
+
+        <RadzenTabs RenderMode="TabRenderMode.Client">
+            <Tabs>
+                <RadzenTabsItem Text="@L["Project"]">
+                    <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3">@L["Name"]</RadzenText>
+                    <RadzenTextBox Class="w-100" @bind-Value="DuplicateProject.Name" />
+                    <ValidationMessage For="@(() => DuplicateProject.Name)"/>
+
+                    <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3">@L["Node"]</RadzenText>
+                    <RadzenTextArea Placeholder="Nhập vào đây..." @bind-Value="DuplicateProject.Note" Rows="10" Cols="30" Class="w-100" />
+                    <ValidationMessage For="@(() => DuplicateProject.Note)"/>
+
+
+                    <div style="display: flex;justify-content: left;gap: 10px">
+                        <div>
+                            <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3">@L["Project.Status"]</RadzenText>
+
+                            <RadzenDropDown @bind-Value=@DuplicateProject.ProjectStatusType Data=@(Enum.GetValues(typeof(ProjectStatusType))) >
+                                <Template Context="data">
+                                    <MudIcon Icon="@Icons.Material.Filled.Stop" Title="ProjectStatusType" Color="SetColorByStatus(data)" /> @L[$"Enum:ProjectStatusType:{(int) data}"]
+                                </Template>
+                                <ValueTemplate Context="data">
+                                    @L[$"Enum:ProjectStatusType:{(int) data}"]
+                                </ValueTemplate>
+                            </RadzenDropDown>
+
+                        </div>
+                        <div>
+                            <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3">@L["Project.PriorityType"]</RadzenText>
+                            <RadzenDropDown @bind-Value=@DuplicateProject.Priority Data=@(Enum.GetValues(typeof(PriorityType))) >
+                                <Template Context="data">
+                                    <MudIcon Icon="@Icons.Material.Filled.Stop" Title="Priority" Color="SetColorByPriority(data)" /> @L[$"Enum:PriorityType:{(int) data}"]
+                                </Template>
+                                <ValueTemplate Context="data">
+                                    @L[$"Enum:PriorityType:{(int) data}"]
+                                </ValueTemplate>
+                            </RadzenDropDown>
+                        </div>
+                        <div>
+                            <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3">@L["StartDay"]</RadzenText>
+                            <RadzenDatePicker Class="w-100" @bind-Value="DuplicateProject.StartDate" DateFormat="dd/MM/yyyy" />
+                            <ValidationMessage For="@(() => DuplicateProject.StartDate)"/>
+                        </div>
+                        <div>
+                            <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3">@L["EndDay"]</RadzenText>
+                            <RadzenDatePicker Class="w-100" @bind-Value="DuplicateProject.EndDate" DateFormat="dd/MM/yyyy HH:mm" ShowTime="true" />
+                            <ValidationMessage For="@(() => DuplicateProject.EndDate)"/>
+                        </div>
+                    </div>
+
+                    <RZBR></RZBR>
+
+                    <RadzenRow Gap="5">
+                        <RadzenColumn Size="12">
+                            <RadzenText>@L["Project.AssignedUser"]</RadzenText>
+                            <RadzenDropDownDataGrid Multiple="true"
+                                                    Style="width: 100%"
+                                                    AllowClear="true" AllowFiltering="true"
+                                                    FilterCaseSensitivity="FilterCaseSensitivity.CaseInsensitive"
+                                                    TextProperty="FullName"
+                                                    ValueProperty="Id"
+                                                    
+                                                    @bind-Value="SelectedUserIds"
+                                                    Data=@Users>
+
+                                <Columns>
+                                    <RadzenDropDownDataGridColumn Property="FullName" Title="Full Name" Width="200px"/>
+                                    <RadzenDropDownDataGridColumn Property="PhoneNumber" Title="@L["PhoneNumber"]" Width="200px"/>
+                                    <RadzenDropDownDataGridColumn Property="UserCode" Title="@L["User.UserCode"]" Width="200px"/>
+                                </Columns>
+                            </RadzenDropDownDataGrid>
+                        </RadzenColumn>
+
+                        <RadzenColumn Size="12" class="project-user">
+                            @if (SelectedUserIds != null)
+                            {
+                                @foreach (var item in Users.Where(x => SelectedUserIds.Contains(x.Id)))
+                                {
+                                    <MudChip Style="color: var(--rz-primary)" OnClose="(e) => { ClosedChip(item.Id); }" >@item.FullName</MudChip>
+                                }
+                            }
+
+                        </RadzenColumn>
+                    </RadzenRow>
+
+
+                </RadzenTabsItem>
+                <RadzenTabsItem Text="@L["Department"]">
+                    <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3">@L["User.Departments"]</RadzenText>
+                    <RadzenTree Data=@HierarchicalDepartments Style="width:100%" Change="OnChangeEditingDepartment">
+                        <RadzenTreeLevel TextProperty="Name" ChildrenProperty="ChildDepartment"
+                                         Expanded="(value) => true"
+                                         Selected="(value) => (value as DepartmentDto).Id == DuplicateProject.DepartmentId"
+                                         HasChildren=@(e => (e as DepartmentDto).ChildDepartment.Any())>
+                            <Template Context="data">
+                                <div style="display: flex;width:100%;justify-content: space-between;align-items: center">
+                                    <div style="display: flex">
+                                        <RadzenIcon Icon="home_work"/>
+                                        <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3" Style="margin-bottom: 0">@data.Text</RadzenText>
+                                    </div>
+                                </div>
+
+                            </Template>
+                        </RadzenTreeLevel>
+                    </RadzenTree>
+                </RadzenTabsItem>
+
+            </Tabs>
+        </RadzenTabs>
+
+
+        <RZBR></RZBR>
+        <div class="Row" style="float: right">
+            <div class="col">
+                <RadzenButton ButtonStyle="ButtonStyle.Light" Icon="cancel" Click="@HideNewModal" Text="@L["Cancel"]" Disabled="IsDisable"/>
+                <RadzenButton Text="@L["SaveChanges"]" Icon="save" ButtonType="ButtonType.Submit" Disabled="IsDisable"/>
+            </div>
+        </div>
+    </EditForm>
+
+</RZModel>

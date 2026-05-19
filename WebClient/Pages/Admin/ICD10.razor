@@ -1,0 +1,169 @@
+﻿@page "/icd10s"
+@attribute [Authorize(Roles = "ADMIN,MANAGECATEGORIES")]
+@using ButtonType = Radzen.ButtonType
+@inject ICD10Service _icd10Service;
+@inherits BaseBlazorPage
+@using Core.Const
+@using WebClient.Service.ICD10s
+@using Contract.ICD10s;
+@using Variant = Radzen.Variant
+@inject IJSRuntime JS
+@code {
+    private async Task NavigateBack()
+    {
+        await JS.InvokeVoidAsync("history.back"); // Điều hướng quay lại trang trước
+    }
+
+}
+<RadzenRow>
+    <RadzenColumn class="mn-home-breadcrumb rz-col-12">
+        <RadzenColumn Class="rz-col-6">
+            <RadzenBreadCrumb>
+                <RadzenBreadCrumbItem Path="/" Icon="home" Style="font-size: 20px" />
+                <RadzenBreadCrumbItem Text="@HeaderTitle" Style="font-weight: 300" />
+            </RadzenBreadCrumb>
+        </RadzenColumn>
+        <RadzenColumn Class="rz-col-6" Style="display:flex;align-items: center; gap:5px">
+            <RadzenButton class="rz-border-radius-1" Click="@(() => NavigateBack())" Icon="arrow_back" Text="Quay lại" ButtonStyle="ButtonStyle.Danger" />
+            <RadzenButton class="rz-border-radius-1" Text="@L["Create"]" Icon="post_add" Click="@ShowNewModal" />
+        </RadzenColumn>
+    </RadzenColumn>
+</RadzenRow>
+
+
+<RadzenCard class="rz-border-radius-2">
+    <RadzenDataGrid AllowFiltering="true"
+                    AllowColumnResize="true"
+                    AllowAlternatingRows="false"
+                    AllowSorting="true"
+                    PageSize="@DefaultPageSize"
+                    AllowPaging="true"
+                    PagerHorizontalAlign="HorizontalAlign.Left"
+                    ShowPagingSummary="true"
+                    Count="@TotalItem"
+                    Data="@ICD10s"
+                    LoadData="@GetICD10s"
+                    TItem="ICD10Dto"
+                    ColumnWidth="300px"
+                    AllowColumnPicking="true"
+                    FilterMode="FilterMode.Simple"
+                    PageSizeOptions="PageSizeOptions"
+                    IsLoading="IsLoading"
+                    Style="width: 100%">
+        <Columns>
+
+            <RadzenDataGridColumn TItem="ICD10Dto" Property="Code" TextAlign="TextAlign.Center" Title="@L["Code"]" Frozen="true" Width="160px" />
+            <RadzenDataGridColumn TItem="ICD10Dto" Property="Name" TextAlign="TextAlign.Center" Title="@L["Name"]" Frozen="true" Width="160px" />
+            <RadzenDataGridColumn TItem="ICD10Dto" Property="DiseaseGroup" TextAlign="TextAlign.Center" Title="@L["DiseaseGroup"]" Frozen="true" Filterable="false" Width="160px" />
+            <RadzenDataGridColumn TItem="ICD10Dto" Property="Chromic" FormatString="{0:d}" TextAlign="TextAlign.Center" Title="@L["Chromic"]" Filterable="false" Width="160px">
+                <Template Context="data">
+                    <RadzenSwitch @bind-Value=@data.Chromic />
+                </Template>
+            </RadzenDataGridColumn>
+            <RadzenDataGridColumn TItem="ICD10Dto" Property="IsVisibled" FormatString="{0:d}" TextAlign="TextAlign.Center" Title="@L["IsVisibled"]"Filterable="false"  Width="160px">
+                <Template Context="data">
+                    <RadzenSwitch @bind-Value=@data.IsVisibled />
+                </Template>
+            </RadzenDataGridColumn>
+
+            <RadzenDataGridColumn TItem="ICD10Dto" Property="ODX" TextAlign="TextAlign.Center" Title="@L["ODX"]" Frozen="true" Width="160px" />
+            <RadzenDataGridColumn TItem="ICD10Dto" Property="Name" Title="@L["Action"]" TextAlign="TextAlign.Center" Frozen="true" Width="160px" Filterable="false">
+                <Template Context="data">
+                    <RadzenButton Click="async () => { await ShowEditingModal(data); }" Icon="edit" ButtonStyle="ButtonStyle.Light" Variant="Variant.Flat" Size="ButtonSize.Medium">
+                    </RadzenButton>
+
+                    <RadzenButton Click="async () => { await ShowConfirmMessage(data.Id); }" ButtonStyle="ButtonStyle.Danger" Icon="delete" Variant="Variant.Flat" Shade="Shade.Lighter" Size="ButtonSize.Medium" Class="my-1 ms-1">
+                    </RadzenButton>
+                </Template>
+            </RadzenDataGridColumn>
+        </Columns>
+    </RadzenDataGrid>
+</RadzenCard>
+
+
+<Modal @ref="CreateModal">
+    <ModalContent Size="ModalSize.Large" Centered="true">
+        <ModalHeader>
+            <ModalTitle>@L["ICD10"]</ModalTitle>
+        </ModalHeader>
+        <EditForm Model="NewICD10" OnValidSubmit="async () => { await CreateICD10(); }">
+            <ModalBody>
+
+                <DataAnnotationsValidator />
+                <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3">@L["Code"]</RadzenText>
+                <RadzenTextBox Class="w-100" @bind-Value="NewICD10.Code" />
+                <ValidationMessage For="@(() => NewICD10.Code)" />
+
+                <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3">@L["Name"]</RadzenText>
+                <RadzenTextBox Class="w-100" @bind-Value="NewICD10.Name" />
+                <ValidationMessage For="@(() => NewICD10.Name)" />
+
+                <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3">@L["DiseaseGroup"]</RadzenText>
+                <RadzenTextBox Class="w-100" @bind-Value="NewICD10.DiseaseGroup" />
+                <ValidationMessage For="@(() => NewICD10.DiseaseGroup)" />
+
+                <RZBR></RZBR>
+                <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3" Style="display: inline">@L["Chromic"]</RadzenText>
+                <RadzenSwitch @bind-Value=@NewICD10.Chromic />
+                <ValidationMessage For="@(() => NewICD10.Chromic)" />
+                <RZBR></RZBR>
+                <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3" Style="display: inline">@L["IsVisibled"]</RadzenText>
+                <RadzenSwitch @bind-Value=@NewICD10.IsVisibled />
+                <ValidationMessage For="@(() => NewICD10.IsVisibled)" />
+
+                <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3">@L["ODX"]</RadzenText>
+                <RadzenNumeric Class="w-100" @bind-Value="NewICD10.ODX" />
+                <ValidationMessage For="@(() => NewICD10.ODX)" />
+
+            </ModalBody>
+            <ModalFooter>
+                <RadzenButton ButtonStyle="ButtonStyle.Light" Icon="cancel" Click="@HideNewModal" Text="@L["Cancel"]" Disabled="IsDisable" />
+                <RadzenButton Text="@L["SaveChanges"]" Icon="save" ButtonType="ButtonType.Submit" Disabled="IsDisable" />
+            </ModalFooter>
+        </EditForm>
+    </ModalContent>
+</Modal>
+
+<Modal @ref="EditingModal">
+    <ModalContent Size="ModalSize.Large" Centered="true">
+        <ModalHeader>
+            <ModalTitle>@L["ICD10"]</ModalTitle>
+        </ModalHeader>
+        <EditForm Model="EditingICD10" OnValidSubmit="async () => { await UpdateICD10(); }">
+
+            <ModalBody>
+                <DataAnnotationsValidator />
+                <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3">@L["Name"]</RadzenText>
+                <RadzenTextBox Class="w-100" @bind-Value="EditingICD10.Name" />
+                <ValidationMessage For="@(() => EditingICD10.Name)" />
+
+                <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3">@L["Code"]</RadzenText>
+                <RadzenTextBox Class="w-100" @bind-Value="EditingICD10.Code" />
+                <ValidationMessage For="@(() => EditingICD10.Code)" />
+
+                <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3">@L["DiseaseGroup"]</RadzenText>
+                <RadzenTextBox Class="w-100" @bind-Value="EditingICD10.DiseaseGroup" />
+                <ValidationMessage For="@(() => EditingICD10.DiseaseGroup)" />
+
+                <RZBR></RZBR>
+                <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3" Style="display: inline">@L["Chromic"]</RadzenText>
+                <RadzenSwitch @bind-Value=@EditingICD10.Chromic />
+                <ValidationMessage For="@(() => EditingICD10.Chromic)" />
+                <RZBR></RZBR>
+                <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3" Style="display: inline">@L["IsVisibled"]</RadzenText>
+                <RadzenSwitch @bind-Value=@EditingICD10.IsVisibled />
+                <ValidationMessage For="@(() => EditingICD10.IsVisibled)" />
+
+                <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3">@L["ODX"]</RadzenText>
+                <RadzenNumeric Class="w-100" @bind-Value="EditingICD10.ODX" />
+                <ValidationMessage For="@(() => EditingICD10.ODX)" />
+
+
+            </ModalBody>
+            <ModalFooter>
+                <RadzenButton ButtonStyle="ButtonStyle.Light" Icon="cancel" Click="@HideEditModal" Text="@L["Cancel"]" Disabled="IsDisable" />
+                <RadzenButton Text="@L["SaveChanges"]" Icon="save" ButtonType="ButtonType.Submit" Disabled="IsDisable" />
+            </ModalFooter>
+        </EditForm>
+    </ModalContent>
+</Modal>

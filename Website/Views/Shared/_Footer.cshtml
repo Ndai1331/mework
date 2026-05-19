@@ -1,0 +1,732 @@
+﻿@{
+    int countAccess = 0;
+    if (Context.Response.Headers.ContainsKey("CountAccess"))
+        countAccess = int.Parse(Context.Response.Headers["CountAccess"]);
+}
+
+<footer>
+    <div class="container footer-panel">
+        <div class="d-flex justify-content-between">
+            <div class="hospital-info">
+                <h3 class="title">THÔNG TIN BỆNH VIỆN</h3>
+                <ul class="d-flex flex-column gap-2">
+                    <li>
+                        <span class="content">
+                            <span class="icon-item">
+                                <img alt="icon_footer1" src="~/img/icon/icon_footer1.png" width="15" height="20" decoding="async" data-nimg="1" loading="lazy" style="color:transparent">
+                            </span>
+                            @(!string.IsNullOrEmpty(ViewData["Cfg_Address"]?.ToString()) ? ViewData["Cfg_Address"] : "216 Nguyễn Công Trứ, Phường An Hải,  TP Đà Nẵng")
+                        </span>
+                    </li>
+                    <li>
+                        <span class="content">
+                            <span class="icon-item"><img alt="icon_footer2" src="~/img/icon/icon_footer2.png" width="19" height="15" decoding="async" data-nimg="1" loading="lazy" style="color:transparent"></span>
+                            @(!string.IsNullOrEmpty(ViewData["Cfg_Email"]?.ToString()) ? ViewData["Cfg_Email"] : "cskh@benhvien199.vn")
+                        </span>
+                    </li>
+                    <li>
+                        <span class="content">
+                            <span class="icon-item">
+                                <img alt="icon_footer3" src="~/img/icon/icon_footer3.png" width="18" height="19" decoding="async" data-nimg="1" loading="lazy" style="color:transparent">
+                            </span>
+                            @Context.Request.Host
+                        </span>
+                    </li>
+                    <li>
+                        <a class="css-18wrpjs" href="tel:1900986868">
+                            <span class="content">
+                                <span class="icon-item">
+                                    <img alt="icon_footer4" src="~/img/icon/icon_footer4.png" width="15" height="16" decoding="async" data-nimg="1" loading="lazy" style="color:transparent">
+                                </span>@(!string.IsNullOrEmpty(ViewData["Cfg_Phone"]?.ToString()) ? ViewData["Cfg_Phone"] : "1900986868")
+                            </span>
+                        </a>
+                    </li>
+                </ul>
+                <div class="d-flex report">
+                    <div class="online">
+                        <p class="m-0">TRỰC TUYẾN<br> <span class="h4">@(Website.Middleware.OnlineUsersMiddleware.GetOnlineUsersCount())</span></p>
+                    </div>
+                    <div class="views-total">
+                        <p class="m-0">
+                            TỔNG TRUY CẬP<br><span class="h4">
+                                @countAccess.ToString("N0").Replace(",", ".")
+                            </span>
+                        </p>
+                    </div>
+                </div>
+            </div>
+            <div class="customer-guide">
+                <div>
+                    <div class="center_fot">
+                        <h3 class="title-fot">HỖ TRỢ</h3>
+                        <div class="category">
+                            <ul>
+                                <li><a  href="#" name="hdkh" class="lnk-ft">Hướng dẫn khách hàng</a></li>
+                                <li><a  href="#" name="bgdv" class="lnk-ft">Bảng giá dịch vụ</a></li>
+                                <li><a  href="#" name="qtkb" class="lnk-ft">Quy trình khám bệnh</a></li>
+                                <li><a href="/page/terms" name="terms" class="lnk-ft">Điều khoản dịch vụ</a></li>
+                                <li><a href="/page/conditions" name="conditions" class="lnk-ft">Chính sách bảo mật</a></li>
+                                <li><a  href="/page/introduction" name="introductions" class="lnk-ft">Giới thiệu</a></li>
+                               
+                            </ul>
+                        </div>
+
+                      
+                    </div>
+                </div>
+            </div>
+            <div class="contact-fanpage">
+                <div>
+                    <div class="right_fot">
+
+                       <div class="follow_us">
+                            <h5 class="title">KÊNH THÔNG TIN</h5>
+                            <div class="d-flex gap-3 pt-3">
+                                <a href="https://www.facebook.com/benhvien199" target="_blank"><img src="~/img/icon/fb.svg" alt="Facebook Bệnh viện 199"></a>
+                                <a href="https://www.youtube.com/channel/UC5JCFK6-iwHswDxI0p4k0yQ?view_as=subscriber" target="_blank"><img src="~/img/icon/yt.svg" alt="kênh Youtube Bệnh viện 199"></a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</footer>
+
+<div class="copy-right-panel">
+    <div class="container">
+        <p class="copy-right">Copyright © 2020 @(!string.IsNullOrEmpty(ViewData["Cfg_CompanyName"]?.ToString()) ? ViewData["Cfg_CompanyName"] : "Bệnh Viện 199 - Bộ Công An")</p>
+    </div>
+</div>
+
+
+<button class="quick-booking-btn no-border appointment-button" onclick="onShowQuickBookingModal('#quickBookingModal', null, null)">
+        <i class="fas fa-calendar-alt"></i> Đặt lịch nhanh
+</button>
+
+<div class="modal fade" id="quickBookingModal" role="dialog">
+    <div class="modal-dialog modal-lg">
+        <!-- Modal content-->
+        <div class="modal-content">
+            <div class="modal-header no-border pb-0">
+                <button type="button" class="close" data-dismiss="modal">&times;</button>
+                <div class="d-flex align-items-center gap-3">
+                    <h4 class="m-0 booking-title"><i class="fas fa-calendar-check me-2"></i>Đặt lịch nhanh</h4>
+                </div>
+            </div>
+            <div class="modal-body m-1 mt-0">
+                <div id="bookingForm">
+                    <input type="hidden" data-userid="@ViewData["UserId"]" id="quickBookingUserId" value="@ViewData["UserId"]">
+                    <div class="mb-3 d-flex gap-3">
+                        <div class="flex-grow-1">
+                            <h4 class="m-0">Họ tên <span class="text-danger">*</span></h4>
+                            <div class="input-group">
+                                <span class="input-group-text"><i class="fas fa-user"></i></span>
+                                <input type="text" class="form-control" id="bookingName" placeholder="Nhập họ tên">
+                            </div>
+                        </div>
+                        <div class="flex-grow-1">
+                            <h4 class="m-0">Số điện thoại <span class="text-danger">*</span></h4>
+                            <div class="input-group">
+                                <span class="input-group-text"><i class="fas fa-phone"></i></span>
+                                <input type="text" class="form-control" id="bookingPhone" placeholder="Nhập số điện thoại">
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="mb-3 d-flex gap-3">
+                        <div class="flex-grow-1">
+                            <h4 class="m-0">Năm sinh <span class="text-danger">*</span></h4>
+                            <div class="input-group">
+                                <span class="input-group-text"><i class="fas fa-birthday-cake"></i></span>
+                                <input type="number" min="1850" max="@DateTime.Now.Year" class="form-control" id="bookingBirthYear" placeholder="Nhập năm sinh">
+                            </div>
+                        </div>
+                        <div class="flex-grow-1">
+                            <h4 class="m-0">Giới tính <span class="text-danger">*</span></h4>
+                            <div class="input-group">
+                                <span class="input-group-text"><i class="fas fa-venus-mars"></i></span>
+                                <select class="form-control" id="bookingGender">
+                                    <option value="0">Chọn giới tính</option>
+                                    <option value="1">Nam</option>
+                                    <option value="2">Nữ</option>
+                                    <option value="3">Khác</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="mb-3 d-flex gap-3">
+                        <div class="flex-grow-1">
+                            <h4 class="m-0">Ngày và giờ <span class="text-danger">*</span></h4>
+                            <div class="input-group">
+                                <span class="input-group-text"><i class="fas fa-calendar-alt"></i></span>
+                                <input type="text" id="bookingDate" class="form-control" placeholder="Chọn ngày và giờ khám">
+                            </div>
+                        </div>
+                        <div class="flex-grow-1">
+                            <h4 class="m-0">CCCD/Passport <span class="text-danger">*</span></h4>
+                            <div class="input-group">
+                                <span class="input-group-text"><i class="fas fa-id-card"></i></span>
+                                <input type="text" class="form-control" id="bookingIdNumber" placeholder="Nhập CCCD/Passport">
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <h4 class="m-0">Địa chỉ</h4>
+                        <div class="input-group">
+                            <span class="input-group-text"><i class="fas fa-map-marker-alt"></i></span>
+                            <input type="text" class="form-control" id="bookingAddress" placeholder="Nhập địa chỉ">
+                        </div>
+                    </div>
+
+                    <div class="mb-3 d-flex gap-3 register-service" style="display: none !important;">
+                         <div class="panel-body p-2 register-service-working-hour">
+                            <h3 class="register-service-header-panel">
+                                <svg class="custom-svg-icon" focusable="false" aria-hidden="true" viewBox="0 0 24 24">
+                                    <path d="M19 4h-1V2h-2v2H8V2H6v2H5c-1.11 0-1.99.9-1.99 2L3 20c0 1.1.89 2 2 2h14c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 16H5V10h14v10zM9 14H7v-2h2v2zm4 0h-2v-2h2v2zm4 0h-2v-2h2v2zm-8 4H7v-2h2v2zm4 0h-2v-2h2v2zm4 0h-2v-2h2v2z"></path>
+                                </svg>
+                                <span> Ngày và giờ</span>
+                            </h3>
+
+                            <div class="register-service-date-of-week-booking"></div>
+
+                            <div class="register-service-working-time-booking"></div>
+                        </div>
+                    </div>
+
+                     <div class="mb-3 d-flex flex-column gap-3">
+                        <h4 class="m-0">Bác sĩ</h4>
+                        <select id="doctorSelect" class="form-control doctor-select">
+                            <option value="">Chọn bác sĩ</option>
+                        </select>
+                    </div>
+
+                    <div class="mb-3 d-flex flex-column gap-3">
+                        <h4 class="m-0">Dịch vụ</h4>
+                        <select id="serviceSelect" class="form-control">
+                            <option value="">Chọn dịch vụ</option>
+                        </select>
+                    </div>
+
+                    <div class="mb-3 d-flex flex-column gap-3">  
+                        <h4 class="m-0" style="display: flex; align-items: center; gap: 8px;"><span class="icon-textarea"><i class="fas fa-align-left"></i></span> Nội dung đăng ký</h4>
+                        <textarea class="form-control" id="bookingContent" rows="5" placeholder="Nhập nội dung"></textarea>
+                    </div>
+
+                    <input type="hidden" id="g-recaptcha-response" name="g-recaptcha-response">
+
+                </div>
+
+                <div class="mb-3" id="bookingSuccessResult">  
+                    <strong class="m-0">Quý khách hàng đã đặt lịch thành công</strong>
+                    <strong class="m-0">Bộ phận chăm sóc khách hàng sẽ liên hệ quý khách trong thời gian sớm nhất</strong>
+                    <strong class="m-0">Cảm ơn quý khách đã tin tưởng Bệnh viện 199</strong>
+                </div>
+            </div>
+
+            <div class="modal-footer">  
+                <small class="text-muted">Website này được bảo vệ bởi reCAPTCHA và tuân theo 
+                    <a href="https://policies.google.com/privacy">Chính sách bảo mật</a> và
+                    <a href="https://policies.google.com/terms">Điều khoản dịch vụ</a> của Google.
+                </small>
+                <button class="btn btn-primary" onclick="onBooking()" id="quickBookingBtn">Đặt lịch</button>   
+                <button class="btn btn-secondary close-btn" data-dismiss="modal">Đóng</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+
+<style>
+.grecaptcha-badge {
+    visibility: hidden;
+}
+#bookingSuccessResult {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    justify-content: space-between;
+    min-height: 100px;
+    text-align: center;
+    padding: 20px 0;
+}
+
+#bookingSuccessResult strong {
+    display: block;
+    color: rgba(6, 188, 176, 0.8);
+}
+
+.modal-body .flex-grow-1 {
+    flex: 1;
+}
+
+input[type="datetime-local"] {
+    padding: 0.375rem 0.75rem;
+}
+
+.booking-title {
+    font-size: 24px;
+    color: rgb(76, 76, 76);
+    padding: 5px 15px;
+    font-weight: 600;
+}
+
+.quick-booking-btn {
+    position: fixed;
+    bottom: 0px;
+    right: 0px;
+    background-color: rgba(6, 188, 176, 0.8);
+    color: white;
+    padding: 15px 25px;
+    border-radius: 20px 0 0 0;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    text-decoration: none;
+    box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+    transition: all 0.3s ease;
+    z-index: 1000;
+    border: 2px solid #ffffff;
+    font-weight: 500;
+}
+
+.quick-booking-btn i {
+    font-size: 20px;
+}
+
+.quick-booking-btn:hover {
+    background-color: rgba(6, 188, 176, 1);
+    color: white;
+    transform: translateY(-2px);
+}
+
+.modal-content {
+    border-radius: 15px;
+    border: none;
+    box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+}
+
+.modal-header {
+    border-bottom: 1px solid #e9ecef;
+    padding: 1.5rem;
+}
+
+.modal-footer {
+    border-top: 1px solid #e9ecef;
+    padding: 1.5rem;
+}
+
+.form-control {
+    border: 1px solid #ced4da;
+    border-radius: 8px;
+    padding: 0.75rem 1rem;
+    transition: border-color 0.15s ease-in-out, box-shadow 0.15s ease-in-out;
+    color: rgb(76, 76, 76);
+}
+
+.form-control:focus {
+    border-color: rgba(6, 188, 176, 0.8);
+    box-shadow: 0 0 0 0.2rem rgba(6, 188, 176, 0.25);
+}
+
+.btn-primary {
+    background-color: rgba(6, 188, 176, 0.8);
+    border-color: rgba(6, 188, 176, 0.8);
+    padding: 0.75rem 2rem;
+    border-radius: 8px;
+    font-weight: 500;
+    color: white;
+}
+
+.btn-primary:hover {
+    background-color: rgba(6, 188, 176, 1);
+    border-color: rgba(6, 188, 176, 1);
+}
+
+.btn-secondary {
+    background-color: #6c757d;
+    border-color: #6c757d;
+    padding: 0.75rem 2rem;
+    border-radius: 8px;
+    font-weight: 500;
+}
+
+.btn-secondary:hover {
+    background-color: #5a6268;
+    border-color: #545b62;
+}
+
+h4.m-0 {
+    font-size: 16px;
+    font-weight: 500;
+    color: rgb(76, 76, 76);
+    margin-bottom: 8px !important;
+}
+
+.text-danger {
+    color: #dc3545 !important;
+}
+
+.modal-dialog {
+    max-width: 800px;
+    margin: 1.75rem auto;
+}
+
+.modal-body {
+    padding: 1.5rem;
+}
+
+.me-2 {
+    margin-right: 0.5rem;
+}
+
+.doctor-select {
+    padding: 8px;
+}
+
+.doctor-option {
+    display: flex;
+    align-items: start;
+    gap: 10px;
+    padding: 8px;
+}
+
+.doctor-avatar {
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    object-fit: cover;
+}
+
+.doctor-info {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+
+.doctor-info .doctor-name {
+    margin : 0px !important;
+    text-align: left;
+    font-weight: bold;
+    color: #333;
+}
+
+.doctor-specialties {
+    font-size: 0.9em;
+    color: #666;
+}
+
+.doctor-schedule {
+    font-size: 0.9em;
+    color: #888;
+}
+.service-option {
+    display: flex;
+    gap: 12px;
+    padding: 8px;
+    align-items: start;
+    width: 100%;
+}
+
+.service-avatar {
+    width: 60px;
+    height: 60px;
+    border-radius: 8px;
+    object-fit: cover;
+    flex-shrink: 0;
+}
+
+.service-info {
+    display: flex;
+    justify-content: space-between;
+    width: 100%;
+    min-width: 0; /* Để tránh overflow */
+}
+
+/* Cột trái */
+.service-left {
+    flex: 1;
+    min-width: 0; /* Cho phép text overflow */
+    margin-right: 20px;
+}
+
+.service-name {
+    font-weight: bold;
+    color: #333;
+    margin-bottom: 4px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.service-description {
+    color: #666;
+    font-size: 0.9em;
+    display: flex;
+    align-items: center;
+    margin-bottom: 4px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.service-gender {
+    color: #666;
+    font-size: 0.9em;
+    display: flex;
+    align-items: center;
+}
+
+/* Cột phải */
+.service-right {
+    flex-shrink: 0; /* Không co lại khi không đủ không gian */
+    width: 120px; /* Độ rộng cố định cho cột phải */
+    text-align: right;
+}
+
+.service-charge {
+    color: #74bf47;
+    font-weight: 500;
+    margin-bottom: 4px;
+    white-space: nowrap;
+}
+
+.service-views {
+    color: #666;
+    font-size: 0.9em;
+    margin-bottom: 4px;
+    white-space: nowrap;
+}
+
+.service-age {
+    color: #666;
+    font-size: 0.9em;
+    white-space: nowrap;
+}
+
+.info-icon {
+    margin-right: 6px;
+    color: #888;
+    flex-shrink: 0;
+}
+
+
+
+.bootstrap-select .dropdown-menu li a span.text {
+    display: flex !important;
+}
+
+input[type="datetime-local"]::-webkit-calendar-picker-indicator {
+    background: transparent;
+    bottom: 0;
+    color: transparent;
+    cursor: pointer;
+    height: auto;
+    left: 0;
+    position: absolute;
+    right: 0;
+    top: 0;
+    width: auto;
+}
+
+#bookingDate {
+    position: relative;
+    z-index: 1;
+}
+
+.flatpickr-current-month{
+    padding : 0px !important;
+}
+
+.input-group {
+    position: relative;
+    display: flex;
+    flex-wrap: nowrap;
+    align-items: stretch;
+    width: 100%;
+}
+
+.input-group-text {
+    display: flex;
+    align-items: center;
+    padding: 0.75rem 1rem;
+    font-size: 1rem;
+    font-weight: 400;
+    line-height: 1.5;
+    color: rgb(76, 76, 76);
+    text-align: center;
+    white-space: nowrap;
+    background-color: #f8f9fa;
+    border: 1px solid #ced4da;
+    border-radius: 8px 0 0 8px;
+}
+
+.input-group .form-control {
+    border-radius: 0 8px 8px 0;
+    border-left: none;
+}
+
+.input-group .form-control:focus {
+    border-left: none;
+}
+
+.gender-checkboxes {
+    display: flex;
+    gap: 20px;
+    padding: 0.75rem 1rem;
+    background-color: #f8f9fa;
+    border: 1px solid #ced4da;
+    border-radius: 8px;
+}
+
+.form-check-inline {
+    margin-right: 0;
+}
+
+.form-check-input {
+    width: 1.2em;
+    height: 1.2em;
+    margin-top: 0.25em;
+    vertical-align: top;
+    background-color: #fff;
+    background-repeat: no-repeat;
+    background-position: center;
+    background-size: contain;
+    border: 1px solid rgba(0, 0, 0, 0.25);
+    appearance: none;
+    color-adjust: exact;
+    border-radius: 50%;
+}
+
+.form-check-input[type="radio"] {
+    border-radius: 50%;
+}
+
+.form-check-input[type="radio"]:checked {
+    background-color: rgba(6, 188, 176, 0.8);
+    border-color: rgba(6, 188, 176, 0.8);
+}
+
+.form-check-label {
+    margin-left: 0.5rem;
+    color: rgb(76, 76, 76);
+}
+
+.input-group,
+.input-group .form-control,
+.input-group-text {
+    height: 44px;
+    min-height: 44px;
+    box-sizing: border-box;
+}
+
+.form-control {
+    height: 44px;
+    min-height: 44px;
+    padding: 0 1rem;
+    font-size: 1rem;
+    line-height: 1.5;
+}
+
+.input-group-text {
+    height: 44px;
+    min-height: 44px;
+    padding: 0 1rem;
+    font-size: 1.1rem;
+    border-radius: 8px 0 0 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.gender-checkboxes {
+    display: flex;
+    gap: 20px;
+    align-items: center;
+    height: 44px;
+    background-color: #f8f9fa;
+    border: 1px solid #ced4da;
+    border-radius: 8px;
+    padding: 0 1rem;
+}
+
+.form-check-inline {
+    display: flex;
+    align-items: center;
+    margin-right: 0;
+    height: 100%;
+}
+
+.form-check-input[type="radio"] {
+    width: 20px;
+    height: 20px;
+    margin-top: 0;
+    margin-right: 6px;
+    vertical-align: middle;
+    background-color: #fff;
+    border: 2px solid #ced4da;
+    border-radius: 50%;
+    appearance: none;
+    outline: none;
+    transition: border-color 0.2s, box-shadow 0.2s;
+    box-shadow: none;
+    position: relative;
+}
+
+.form-check-input[type="radio"]:checked {
+    background-color: rgba(6, 188, 176, 0.8);
+    border-color: rgba(6, 188, 176, 0.8);
+}
+
+.form-check-input[type="radio"]:checked::after {
+    content: '';
+    display: block;
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: #fff;
+    position: absolute;
+    top: 4px;
+    left: 4px;
+}
+
+.form-check-label {
+    margin-left: 0;
+    color: rgb(76, 76, 76);
+    font-size: 1rem;
+    line-height: 1.5;
+    cursor: pointer;
+}
+
+.close-btn {
+    background-color: #dc3545 !important;
+    border-color: #dc3545 !important;
+    color: #fff !important;
+    font-weight: 500;
+    border-radius: 8px;
+    padding: 0.75rem 2rem;
+    transition: background 0.2s, color 0.2s;
+}
+.close-btn:hover {
+    background-color: #b52a37 !important;
+    border-color: #b52a37 !important;
+    color: #fff !important;
+}
+.input-group textarea.form-control {
+    height: 100px;
+    min-height: 44px;
+    border-radius: 0 8px 8px 0;
+    border-left: none;
+    resize: vertical;
+}
+
+.icon-textarea {
+    color: rgba(6, 188, 176, 0.8);
+    font-size: 1.2em;
+    display: flex;
+    align-items: center;
+}
+</style> 

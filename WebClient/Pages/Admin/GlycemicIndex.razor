@@ -1,0 +1,181 @@
+﻿@page "/glycemicIndexs"
+@attribute [Authorize(Roles = "ADMIN,MANAGECATEGORIES")]
+@using ButtonType = Radzen.ButtonType
+@inject GlycemicIndexService _glycemicIndexService;
+@inherits BaseBlazorPage
+@using Core.Const
+@using Core.Enum;
+@using WebClient.Service.GlycemicIndexs
+@using Contract.GlycemicIndexs;
+@using Variant = Radzen.Variant
+@inject IJSRuntime JS
+@code {
+    private async Task NavigateBack()
+    {
+        await JS.InvokeVoidAsync("history.back"); // Điều hướng quay lại trang trước
+    }
+
+}
+<RadzenRow>
+    <RadzenColumn class="mn-home-breadcrumb rz-col-12">
+        <RadzenColumn Class="rz-col-6">
+            <RadzenBreadCrumb>
+                <RadzenBreadCrumbItem Path="/" Icon="home" Style="font-size: 20px" />
+                <RadzenBreadCrumbItem Text="@HeaderTitle" Style="font-weight: 300" />
+            </RadzenBreadCrumb>
+        </RadzenColumn>
+        <RadzenColumn Class="rz-col-6" Style="display:flex;align-items: center; gap:5px">
+            <RadzenButton class="rz-border-radius-1" Click="@(() => NavigateBack())" Icon="arrow_back" Text="Quay lại" ButtonStyle="ButtonStyle.Danger" />
+            <RadzenButton class="rz-border-radius-1" Text="@L["Create"]" Icon="post_add" Click="@ShowNewModal" />
+        </RadzenColumn>
+    </RadzenColumn>
+</RadzenRow>
+
+
+<RadzenCard class="rz-border-radius-2">
+    <RadzenDataGrid AllowFiltering="true" AllowColumnResize="true" AllowAlternatingRows="false" AllowSorting="true" PageSize="20" AllowPaging="true" PagerHorizontalAlign="HorizontalAlign.Left" ShowPagingSummary="true"
+                    Data="@GlycemicIndexs" TItem="GlycemicIndexDto" ColumnWidth="300px"
+                    AllowColumnPicking="true"
+                    FilterMode="FilterMode.Advanced"
+                    PageSizeOptions="PageSizeOptions"
+                    LogicalFilterOperator="LogicalFilterOperator.Or"
+                    FilterCaseSensitivity="FilterCaseSensitivity.CaseInsensitive"
+                    Style="width: 100%">
+        <Columns>
+
+            <RadzenDataGridColumn TItem="GlycemicIndexDto" Property="Title" TextAlign="TextAlign.Left" Title="@L["Title"]" Width="220px" />
+            <RadzenDataGridColumn TItem="GlycemicIndexDto" Property="Gender" TextAlign="TextAlign.Center" Title="@L["Gender"]"  Width="100px"/>
+            <RadzenDataGridColumn TItem="GlycemicIndexDto" Property="Min" TextAlign="TextAlign.Center" Title="@L["Min"]"  Width="100px"/>
+            <RadzenDataGridColumn TItem="GlycemicIndexDto" Property="Max" TextAlign="TextAlign.Center" Title="@L["Max"]"  Width="100px"/>
+            <RadzenDataGridColumn TItem="GlycemicIndexDto" Property="BeforeEating" FormatString="{0:d}" TextAlign="TextAlign.Center" Title="@L["BeforeEating"]" Width="100px">
+                <Template Context="data">
+                    <RadzenSwitch @bind-Value=@data.BeforeEating />
+                </Template>
+            </RadzenDataGridColumn>
+            <RadzenDataGridColumn TItem="GlycemicIndexDto" Property="Description" TextAlign="TextAlign.Left" Title="@L["Description"]"  Width="320px"/>
+            <RadzenDataGridColumn TItem="GlycemicIndexDto" Property="ODX" TextAlign="TextAlign.Center" Title="@L["ODX"]" Width="100px"/>
+            <RadzenDataGridColumn TItem="GlycemicIndexDto" Property="Name" Title="@L["Action"]" TextAlign="TextAlign.Center" Frozen="true" Width="100px" Filterable="false">
+                <Template Context="data">
+                    <RadzenButton Click="async () => { await ShowEditingModal(data); }" Icon="edit" ButtonStyle="ButtonStyle.Light" Variant="Variant.Flat" Size="ButtonSize.Medium">
+                    </RadzenButton>
+
+                    <RadzenButton Click="async () => { await ShowConfirmMessage(data.Id); }" ButtonStyle="ButtonStyle.Danger" Icon="delete" Variant="Variant.Flat" Shade="Shade.Lighter" Size="ButtonSize.Medium" Class="my-1 ms-1">
+                    </RadzenButton>
+                </Template>
+            </RadzenDataGridColumn>
+        </Columns>
+    </RadzenDataGrid>
+</RadzenCard>
+
+
+<Modal @ref="CreateModal">
+    <ModalContent Size="ModalSize.Large" Centered="true">
+        <ModalHeader>
+            <ModalTitle>@L["GlycemicIndex"]</ModalTitle>
+        </ModalHeader>
+        <EditForm Model="NewGlycemicIndex" OnValidSubmit="async () => { await CreateGlycemicIndex(); }">
+            <ModalBody>
+                    <RadzenRow>
+                        <RadzenColumn Size="12" SizeMD="12" class="rz-text-align-md-start">
+                            <DataAnnotationsValidator />
+                            <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3">@L["Title"]</RadzenText>
+                            <RadzenTextBox Class="w-100" @bind-Value="NewGlycemicIndex.Title" />
+                            <ValidationMessage For="@(() => NewGlycemicIndex.Title)" />
+                        </RadzenColumn>
+                    </RadzenRow>
+                    <RadzenRow>
+                        <RadzenColumn Size="6" SizeMD="6" class="rz-text-align-md-start">
+                            <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3">@L["Min"]</RadzenText>
+                            <RadzenNumeric Class="w-100" @bind-Value="NewGlycemicIndex.Min" />
+                            <ValidationMessage For="@(() => NewGlycemicIndex.Min)" />
+                        </RadzenColumn>
+                        <RadzenColumn Size="6" SizeMD="6" class="rz-text-align-md-start">
+                            <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3">@L["Max"]</RadzenText>
+                            <RadzenNumeric Class="w-100" @bind-Value="NewGlycemicIndex.Max" />
+                            <ValidationMessage For="@(() => NewGlycemicIndex.Max)" />
+                        </RadzenColumn>
+                    </RadzenRow>
+                    <RadzenRow>
+                        <RadzenColumn Size="12" SizeMD="12" class="rz-text-align-md-start">
+                            <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3">@L["Description"]</RadzenText>
+                            <RadzenTextArea Class="w-100" Cols="30" Rows="3" @bind-Value="NewGlycemicIndex.Description" />
+                            <ValidationMessage For="@(() => NewGlycemicIndex.Description)" />
+                        </RadzenColumn>
+                    </RadzenRow>
+                    <RadzenRow>
+                        <RadzenColumn Size="3" SizeMD="3" class="rz-text-align-md-start">
+                            <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3">@L["BeforeEating"]</RadzenText>
+                            <RadzenSwitch @bind-Value=@NewGlycemicIndex.BeforeEating />
+                            <ValidationMessage For="@(() => NewGlycemicIndex.BeforeEating)" />
+                        </RadzenColumn>
+                        <RadzenColumn Size="3" SizeMD="3" class="rz-text-align-md-start">
+                            <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3">@L["ODX"]</RadzenText>
+                            <RadzenNumeric Class="w-100" @bind-Value="NewGlycemicIndex.ODX" />
+                            <ValidationMessage For="@(() => NewGlycemicIndex.ODX)" />
+                        </RadzenColumn>
+                    </RadzenRow>
+            </ModalBody>
+            <ModalFooter>
+                <RadzenButton ButtonStyle="ButtonStyle.Light" Icon="cancel" Click="@HideNewModal" Text="@L["Cancel"]" Disabled="IsDisable"/>
+                <RadzenButton Text="@L["SaveChanges"]" Icon="save" ButtonType="ButtonType.Submit" Disabled="IsDisable"/>
+            </ModalFooter>
+        </EditForm>
+    </ModalContent>
+</Modal>
+
+<Modal @ref="EditingModal">
+    <ModalContent Size="ModalSize.Large" Centered="true">
+        <ModalHeader>
+            <ModalTitle>@L["GlycemicIndex"]</ModalTitle>
+        </ModalHeader>
+        <EditForm Model="EditingGlycemicIndex" OnValidSubmit="async () => { await UpdateGlycemicIndex(); }">
+
+            <ModalBody>
+
+                 <RadzenRow>
+                        <RadzenColumn Size="12" SizeMD="12" class="rz-text-align-md-start">
+                            <DataAnnotationsValidator />
+                            <DataAnnotationsValidator />
+                            <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3">@L["Title"]</RadzenText>
+                            <RadzenTextBox Class="w-100" @bind-Value="EditingGlycemicIndex.Title" />
+                            <ValidationMessage For="@(() => EditingGlycemicIndex.Title)" />
+                        </RadzenColumn>
+                    </RadzenRow>
+                    <RadzenRow>
+                        <RadzenColumn Size="6" SizeMD="6" class="rz-text-align-md-start">
+                            <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3">@L["Min"]</RadzenText>
+                            <RadzenNumeric Class="w-100" @bind-Value="EditingGlycemicIndex.Min" />
+                            <ValidationMessage For="@(() => EditingGlycemicIndex.Min)" />
+                        </RadzenColumn>
+                        <RadzenColumn Size="6" SizeMD="6" class="rz-text-align-md-start">
+                            <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3">@L["Max"]</RadzenText>
+                            <RadzenNumeric Class="w-100" @bind-Value="EditingGlycemicIndex.Max" />
+                            <ValidationMessage For="@(() => EditingGlycemicIndex.Max)" />
+                        </RadzenColumn>
+                    </RadzenRow>
+                    <RadzenRow>
+                        <RadzenColumn Size="12" SizeMD="12" class="rz-text-align-md-start">
+                            <RadzenTextArea Class="w-100" Cols="30" Rows="3" @bind-Value="EditingGlycemicIndex.Description" />
+                            <ValidationMessage For="@(() => EditingGlycemicIndex.Description)" />
+                        </RadzenColumn>
+                    </RadzenRow>
+                    <RadzenRow>
+                        <RadzenColumn Size="3" SizeMD="3" class="rz-text-align-md-start">
+                            <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3">@L["BeforeEating"]</RadzenText>
+                            <RadzenSwitch @bind-Value=@EditingGlycemicIndex.IsDeleted />
+                            <ValidationMessage For="@(() => EditingGlycemicIndex.BeforeEating)" />
+                        </RadzenColumn>
+                        <RadzenColumn Size="3" SizeMD="3" class="rz-text-align-md-start">
+                            <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3">@L["ODX"]</RadzenText>
+                            <RadzenNumeric Class="w-100" @bind-Value="EditingGlycemicIndex.ODX" />
+                            <ValidationMessage For="@(() => EditingGlycemicIndex.ODX)" />
+                        </RadzenColumn>
+                    </RadzenRow>
+            </ModalBody>
+            <ModalFooter>
+                <RadzenButton ButtonStyle="ButtonStyle.Light" Icon="cancel" Click="@HideEditModal" Text="@L["Cancel"]" Disabled="IsDisable"/>
+                <RadzenButton Text="@L["SaveChanges"]" Icon="save" ButtonType="ButtonType.Submit" Disabled="IsDisable" />
+            </ModalFooter>
+        </EditForm>
+    </ModalContent>
+</Modal>

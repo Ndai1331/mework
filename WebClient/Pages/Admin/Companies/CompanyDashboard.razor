@@ -1,0 +1,105 @@
+﻿@page "/dashboard-companies"
+@attribute [Authorize(Roles = "ADMIN,MEDICALAGENCY")]
+@inherits BaseBlazorPage
+@using Core.Const
+@using Color = MudBlazor.Color
+
+@inject XMLService _xmlService;
+@using WebClient.Service.QLDH_XML;
+
+@using Size = MudBlazor.Size
+@inject NavigationManager _navigationManager;
+@inject IJSRuntime JS
+@code {
+    private async Task NavigateBack()
+    {
+        await JS.InvokeVoidAsync("history.back"); // Điều hướng quay lại trang trước
+    }
+
+}
+<RadzenRow>
+    <RadzenColumn class="mn-home-breadcrumb rz-col-12">
+        <RadzenColumn Class="rz-col-6">
+            <RadzenBreadCrumb>
+                <RadzenBreadCrumbItem Path="/" Icon="home" Style="font-size: 20px" />
+                <RadzenBreadCrumbItem Text="@HeaderTitle" Style="font-weight: 300" />
+            </RadzenBreadCrumb>
+        </RadzenColumn>
+        <RadzenColumn Class="rz-col-6" Style="display:flex;align-items: center; gap:5px">
+            <RadzenButton class="rz-border-radius-1" Click="@(() => NavigateBack())" Icon="arrow_back" Text="Quay lại" ButtonStyle="ButtonStyle.Danger" />
+        </RadzenColumn>
+    </RadzenColumn>
+</RadzenRow>
+
+@if (IsLoading)
+{
+    <MudProgressLinear Color="Color.Primary" Indeterminate="true" Class="my-7" />
+}
+else
+{
+    <RadzenPanel AllowCollapse="true" Collapsed="false" Class="rz-col-12 rz-col-md-6 rz-col-lg-4 rz-mx-auto rz-border-radius-2">
+        <HeaderTemplate>
+            <Blazorise.Row Style="display:flex;align-items: center">
+                <Blazorise.Column ColumnSize="ColumnSize.Is2" Style="display:flex;align-items: center">
+                    <RadzenIcon Icon="calendar_today" Style="margin-right: 7px;font-size: 28px;color: deeppink" />
+                    <DateRangePicker @bind-StartDate="Timeline.StartDay" @bind-EndDate="Timeline.EndDay" Ranges="DateRanges" DateFormat="@DateFormatType.DateFormat" OnClosed="OnChangedDate" class="form-control form-control-md" placeholder="Select Date..." style="width:220px">
+                    </DateRangePicker>
+                </Blazorise.Column>
+                <RZBR></RZBR>
+            </Blazorise.Row>
+        </HeaderTemplate>
+
+        <ChildContent>
+            <RadzenRow>
+                <RadzenColumn Size="3" class="dashboard_chart">
+                    <h4>GIỚI TÍNH</h4>
+                    <RadzenChart>
+                        <RadzenPieSeries Data="@genderChart" Title="SL"
+                                         CategoryProperty="Label"
+                                         ValueProperty="Value">
+                            <RadzenSeriesDataLabels Visible="true" />
+                        </RadzenPieSeries>
+                    </RadzenChart>
+                </RadzenColumn>
+                <RadzenColumn Size="9" class="dashboard_chart">
+                    <h4>BIỂU ĐỒ PHÂN LOẠI SỨC KHỎE</h4>
+                    <RadzenChart>
+                        <RadzenColumnSeries Data="@typeHealthChart" Title="SL"
+                                         CategoryProperty="Label"
+                                            ValueProperty="Value" LineType="LineType.Dashed">
+                            <RadzenSeriesDataLabels Visible="true" />
+                        </RadzenColumnSeries>
+                        <RadzenColumnOptions Radius="5" Width="30" />
+                        <RadzenCategoryAxis Padding="10" />
+                        <RadzenValueAxis>
+                            <RadzenGridLines Visible="true" />
+                            <RadzenAxisTitle Text="PHÂN LOẠI SK" />
+                        </RadzenValueAxis>
+                    </RadzenChart>
+                </RadzenColumn>
+                <RadzenColumn Size="6" class="dashboard_chart">
+                    <h4>Mã bệnh chính</h4>
+                    <RadzenChart>
+                        <RadzenColumnSeries Data="@icd10Chart" CategoryProperty="Label" Title="ICD10" ValueProperty="Value">
+                            <RadzenSeriesDataLabels Visible="@true" />
+                        </RadzenColumnSeries>
+                        <RadzenColumnOptions Radius="5" Width="20" />
+                        <RadzenCategoryAxis Padding="20" />
+                    </RadzenChart>
+                </RadzenColumn>
+
+                <RadzenColumn Size="6" class="dashboard_chart">
+                    <h4>BIỂU ĐỒ PHÂN LOẠI SỨC KHỎE</h4>
+                    <RadzenChart>
+                        <RadzenPieSeries Data="@typeHealthChart" Title="SL"
+                                         CategoryProperty="Label"
+                                         ValueProperty="Value">
+                            <RadzenSeriesDataLabels Visible="true" />
+                        </RadzenPieSeries>
+                    </RadzenChart>
+                </RadzenColumn>
+            </RadzenRow>
+        </ChildContent>
+    </RadzenPanel>
+
+}

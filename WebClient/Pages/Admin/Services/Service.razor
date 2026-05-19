@@ -1,0 +1,108 @@
+﻿@page "/services"
+@attribute [Authorize(Roles = "ADMIN,WEBSITEMANAGER")]
+@using ButtonType = Radzen.ButtonType
+@inject ServiceService _serviceService;
+@inject ServiceTypeService _serviceTypeService;
+@inherits BaseBlazorPage
+@using Core.Const
+@using WebClient.Service.ServiceTypes;
+@using WebClient.Service.Services
+@using Contract.Services;
+@using Variant = Radzen.Variant
+@using WebClient.Service.Upload
+@inject UploadService _uploadService;
+@inject IJSRuntime JSRuntime;
+@inject NavigationManager _navigationManager;
+@inject IJSRuntime JS
+@code {
+    private async Task NavigateBack()
+    {
+        await JS.InvokeVoidAsync("history.back"); // Điều hướng quay lại trang trước
+    }
+}
+
+<RadzenRow>
+    <RadzenColumn class="mn-home-breadcrumb rz-col-12">
+        <RadzenColumn Class="rz-col-6">
+            <RadzenBreadCrumb>
+                <RadzenBreadCrumbItem Path="/" Icon="home" Style="font-size: 20px" />
+                <RadzenBreadCrumbItem Text="@HeaderTitle" Style="font-weight: 300" />
+            </RadzenBreadCrumb>
+        </RadzenColumn>
+        <RadzenColumn Class="rz-col-6" Style="display:flex;align-items: center; gap:5px">
+            <RadzenButton class="rz-border-radius-1" Click="@NavigateBack" Icon="arrow_back" Text="Quay lại" ButtonStyle="ButtonStyle.Danger" />
+            <RadzenButton class="rz-border-radius-1" Text="@L["Create"]" Click="async () => { await GoToCreatePage(); }" Icon="post_add" />
+
+        </RadzenColumn>
+    </RadzenColumn>
+</RadzenRow>
+
+@if (IsLoading)
+{
+    <MudProgressLinear Color="MudBlazor.Color.Primary" Indeterminate="true" Class="my-7" />
+}
+else
+{
+    <RadzenCard class="rz-border-radius-2">
+        <RadzenDataGrid AllowFiltering="true"
+                    AllowColumnResize="true"
+                    AllowAlternatingRows="false"
+                    AllowSorting="true"
+                    PageSize="@DefaultPageSize"
+                    AllowPaging="true"
+                    PagerHorizontalAlign="HorizontalAlign.Left"
+                    ShowPagingSummary="true"
+                    Count="@TotalItem"
+                    Data="@Services"
+                    LoadData="@GetServices"
+                    TItem="ServiceDto"
+                    ColumnWidth="300px"
+                    AllowColumnPicking="true"
+                    FilterMode="FilterMode.Simple"
+                    PageSizeOptions="PageSizeOptions"
+                    IsLoading="IsLoading"
+                    Style="width: 100%">
+            <Columns>
+
+                <RadzenDataGridColumn TItem="ServiceDto" Property="Image" TextAlign="TextAlign.Center" Title="@L["Image"]" Frozen="false" Width="160px">
+                    <Template Context="data">
+                        <RadzenImage Path="@data.ImageUrl" Style="max-width:140px" />
+                    </Template>
+                </RadzenDataGridColumn>
+                <RadzenDataGridColumn TItem="ServiceDto" Property="Code" TextAlign="TextAlign.Center" Title="@L["Code"]" Frozen="false" Width="100px" />
+                <RadzenDataGridColumn TItem="ServiceDto" Property="Name" TextAlign="TextAlign.Center" Title="@L["Name"]" Frozen="false" Width="260px" />
+                <RadzenDataGridColumn TItem="ServiceDto" Property="ServiceTypeName" TextAlign="TextAlign.Center" Title="@L["ServiceTypeName"]" Frozen="false" Width="200px" />
+                <RadzenDataGridColumn TItem="ServiceDto" Property="GenderText" TextAlign="TextAlign.Center" Title="@L["Gender"]" Frozen="false" Width="100px" />
+                @* <RadzenDataGridColumn TItem="ServiceDto" Property="OldCharges" TextAlign="TextAlign.Center" Title="@L["OldCharges"]" Frozen="false" Width="115px" />
+            <RadzenDataGridColumn TItem="ServiceDto" Property="Charges" TextAlign="TextAlign.Center" Title="@L["Service.Charges"]" Frozen="false" Width="100px" />*@
+                <RadzenDataGridColumn TItem="ServiceDto" Property="MinimunAge" TextAlign="TextAlign.Center" Title="@L["MinAge"]" Frozen="false" Width="115px" />
+                <RadzenDataGridColumn TItem="ServiceDto" Property="MaxAge" TextAlign="TextAlign.Center" Title="@L["MaxAge"]" Frozen="false" Width="115px" />
+                <RadzenDataGridColumn TItem="ServiceDto" Property="IsHighLight" FormatString="{0:d}" TextAlign="TextAlign.Center" Title="@L["IsHighLight"]" Width="115px">
+                    <Template Context="data">
+                        <RadzenSwitch @bind-Value=@data.IsHighLight />
+                    </Template>
+                </RadzenDataGridColumn>
+                <RadzenDataGridColumn TItem="ServiceDto" Property="IsVisibled" FormatString="{0:d}" TextAlign="TextAlign.Center" Title="@L["IsVisibled"]" Width="100px">
+                    <Template Context="data">
+                        <RadzenSwitch @bind-Value=@data.IsVisibled />
+                    </Template>
+                </RadzenDataGridColumn>
+                <RadzenDataGridColumn TItem="ServiceDto" Property="ODX" TextAlign="TextAlign.Center" Title="@L["ODX"]" Frozen="false" Width="80px" />
+                <RadzenDataGridColumn TItem="ServiceDto" Property="Name" Title="@L["Action"]" TextAlign="TextAlign.Center" Frozen="false" Width="160px" Filterable="false">
+                    <Template Context="data">
+                        <RadzenButton Click="async () => { await GoToEditPage(data.Id.ToString()); }" Icon="edit" ButtonStyle="ButtonStyle.Light" Variant="Variant.Flat" Size="ButtonSize.Medium">
+                        </RadzenButton>
+
+                        <RadzenButton Click="async () => { await ShowConfirmMessage(data.Id); }" ButtonStyle="ButtonStyle.Danger" Icon="delete" Variant="Variant.Flat" Shade="Shade.Lighter" Size="ButtonSize.Medium" Class="my-1 ms-1">
+                        </RadzenButton>
+                    </Template>
+                </RadzenDataGridColumn>
+            </Columns>
+        </RadzenDataGrid>
+    </RadzenCard>
+
+
+}
+
+
+

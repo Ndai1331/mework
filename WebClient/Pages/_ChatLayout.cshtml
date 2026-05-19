@@ -1,0 +1,250 @@
+﻿@using Microsoft.AspNetCore.Components.Web
+@using WebClient.Setting
+@namespace WebClient.Pages
+@addTagHelper *, Microsoft.AspNetCore.Mvc.TagHelpers
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+
+    <meta charset="utf-8" />
+    <title>Trò chuyện nội bộ</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta content="Trò chuyện nội bộ" name="description" />
+    <meta name="keywords" content="Axiswork"/>
+    <meta content="Axiswork" name="author" />
+    <base href="~/" />
+
+    <!-- App favicon -->
+    <link rel="shortcut icon" href="src-chat/assets/images/favicon.ico" id="tabIcon">
+
+    <!-- glightbox css -->
+    <link rel="stylesheet" href="src-chat/assets/libs/glightbox/css/glightbox.min.css">
+
+    <!-- One of the following themes -->
+    <link rel="stylesheet" href="src-chat/assets/libs/simonwep/pickr/themes/nano.min.css" /> <!-- 'classic' theme -->
+
+    <!-- swiper css -->
+    <link rel="stylesheet" href="src-chat/assets/libs/swiper/swiper-bundle.min.css">
+
+    <!-- Bootstrap Css -->
+    <link href="src-chat/assets/css/bootstrap.min.css" id="bootstrap-style" rel="stylesheet" type="text/css" />
+    <!-- Icons Css -->
+    <link href="src-chat/assets/css/icons.min.css" rel="stylesheet" type="text/css" />
+    <!-- App Css-->
+    <link href="src-chat/assets/css/app.min.css" id="app-style" rel="stylesheet" type="text/css" />
+    <link href="src-chat/assets/css/site.css" id="site-style" rel="stylesheet" type="text/css" />
+    <component type="typeof(HeadOutlet)" render-mode="ServerPrerendered" />
+
+</head>
+<body>
+    @RenderBody()
+
+    <div class="loader-overlay">
+        <div class="loader"></div>
+    </div>
+
+    <script src="/_framework/blazor.server.js"></script>
+
+    <!-- JAVASCRIPT -->
+    <script src="src-chat/assets/libs/bootstrap/js/bootstrap.bundle.min.js"></script>
+    <script src="src-chat/assets/libs/simplebar/simplebar.min.js"></script>
+    <script src="src-chat/assets/libs/node-waves/waves.min.js"></script>
+
+    <!-- Modern colorpicker bundle -->
+    <script src="src-chat/assets/libs/simonwep/pickr/pickr.min.js"></script>
+
+    <!-- glightbox js -->
+    <script src="src-chat/assets/libs/glightbox/js/glightbox.min.js"></script>
+
+    <!-- Swiper JS -->
+    <script src="src-chat/assets/libs/swiper/swiper-bundle.min.js"></script>
+
+    <!-- fg-emoji-picker JS -->
+    <script src="src-chat/assets/libs/fg-emoji-picker/fgEmojiPicker.js"></script>
+
+    <!-- page init -->
+    @* <script src="src-chat/assets/js/pages/index.init.js"></script> *@
+
+    <script src="src-chat/assets/js/app.js"></script>
+    <script src="https://cdn.socket.io/4.5.4/socket.io.min.js"></script>
+    <script>
+        window.showLoader = function() {
+            document.querySelector('.loader-overlay').style.display = 'flex';
+        }
+
+        window.hideLoader = function() {
+            document.querySelector('.loader-overlay').style.display = 'none';
+        }
+        
+        window.preventEnterKeyDefault = function(inputId) {
+            const input = document.getElementById(inputId);
+            if (input) {
+                // Ngăn chặn Enter tạo dòng mới trong input
+                input.addEventListener('keydown', function(e) {
+                    if (e.key === 'Enter' && !e.shiftKey) {
+                        e.preventDefault();
+                    }
+                });
+            }
+        };
+        
+        let currentRoom = null;
+        let currentUserId = null;
+        let socket = null;
+        let dotnetHelper = null;
+        function connectChat(dotNetHelper, urlChatSocket) {
+            dotnetHelper = dotNetHelper;
+            
+            console.log(urlChatSocket);
+            socket = io(urlChatSocket); 
+
+            // Connection event handlers
+            socket.on('connect', () => {
+                logMessage('Connected to server');
+            });
+
+            socket.on('disconnect', () => {
+                logMessage('Disconnected from server');
+            });
+
+            // Message handlers
+            socket.on('chatmessage', (data) => {
+                logMessage(`Listen chatmessage Received: ${JSON.stringify(data)}`);
+                dotNetHelper.invokeMethodAsync('ReceiveGroupChatMessage', data);
+            });
+
+            socket.on('chatmessageaction', (data) => {
+                logMessage(`Listen chatmessageaction Action received: ${JSON.stringify(data)}`);
+            });
+
+            socket.on('chatlistmessage', (data) => {
+                logMessage(`listten chatlistmessage List message: ${JSON.stringify(data)}`);
+                dotNetHelper.invokeMethodAsync('ReceiveChatMessage', data);
+            });
+        }
+        // UI Functions
+        function connectUser(userId) {
+         if (socket != null && userId) {
+                currentUserId = userId;
+                socket.emit('userConnected', userId);
+                logMessage(`Connected as user: ${userId}`);
+            } 
+        }
+
+        function joinRoom(roomId) {
+            console.log(socket, roomId);
+            if (socket != null && roomId) {
+                currentRoom = roomId;
+                socket.emit('joinRoom', roomId);
+                logMessage(`Joined room: ${roomId}`);
+            }
+        }
+
+        function joinOwnRoom(roomId) {
+            if (socket != null) {
+                socket.emit('joinRoom', roomId);
+                logMessage(`Joined own room: ${roomId}`);
+            }
+        }
+
+        function leaveRoom() {
+            if (socket != null && currentRoom != undefined && currentRoom) {
+                socket.emit('leaveRoom', currentRoom);
+                logMessage(`Left room: ${currentRoom}`);
+                currentRoom = null;
+            }
+        }
+
+        function sendMessage(message) {
+            if (socket != null && !currentRoom) {
+                alert('Please join a room first');
+                return;
+            }
+
+            if (socket != null && message) {
+                const messageData = {
+                    roomId: currentRoom,
+                    userId: currentUserId,
+                    message: message,
+                    timestamp: new Date().toISOString()
+                };
+                console.log(messageData);
+                socket.emit('channelmessage', { room: currentRoom, message: message });
+            }
+        }
+
+        function disConnectChat() {
+            if (socket != null) {
+                socket.disconnect();
+            }
+        }
+        function logMessage(message) {
+            console.log(message);
+        }
+        function preventDropdownClose(event) {
+            event.stopPropagation();
+        }
+
+        function scrollToBottom(id) {
+            var simpleBar = document
+            .getElementById(id)
+            .querySelector("#chat-conversation .simplebar-content-wrapper");
+            var offsetHeight = document.getElementsByClassName(
+            "chat-conversation-list"
+            )[0]
+            ? document
+                .getElementById(id)
+                .getElementsByClassName("chat-conversation-list")[0].scrollHeight -
+                window.innerHeight +
+                250
+            : 0;
+            if (offsetHeight)
+            simpleBar.scrollTo({ top: offsetHeight, behavior: "smooth" });
+        }
+
+        function checkScroll(elementId) {
+            var element = document.getElementById(elementId);
+            if (element.scrollTop <= 0) {
+                return true;
+            }
+            return false;
+        }
+
+        function scrollToUpMessage(messageId) {
+            var element = document.getElementById("message-" + messageId);
+            if (element) {
+                element.scrollIntoView({ behavior: 'smooth', block: 'start', block: 'center' });
+                element.classList.add("findMessageShadow");
+
+                //delay 1s 
+                setTimeout(function() {
+                    element.classList.remove("findMessageShadow");
+                }, 1000);
+            }
+        }
+
+
+        function scrollToUpMessageNotShadow(messageId) {
+            var element = document.getElementById("message-" + messageId);
+            if (element) {
+                element.scrollIntoView({ behavior: 'smooth', block: 'start', block: 'center' });
+            }
+        }
+
+        function triggerClickChatInputMoreCollapse() {
+            var element = document.getElementById("button-trigger-chatinputmorecollapse");
+            if (element) {
+                element.click();
+            }
+        }
+
+        function triggerButtonCloseModalById(id) {
+            var element = document.getElementById(id);
+            if (element) {
+                element.click();
+            }
+        }
+    </script>
+</body>
+</html>

@@ -1,0 +1,294 @@
+﻿@page "/project-template-task-template"
+@attribute [Authorize]
+@using WebClient.Service.ProjectTemplates
+@using WebClient.Service.TaskTemplates
+@using Contract.Projects;
+@using Core.Const
+@using Orientation = Radzen.Orientation
+@using AlignItems = Radzen.AlignItems
+@using Color = MudBlazor.Color
+@using Size = MudBlazor.Size
+@using ButtonType = Radzen.ButtonType
+@using Contract.Identity.UserManager
+@using Contract.MissonTasks
+@using Core.Enum
+@using WebClient.Service.Users
+@using Core.Extension
+@using WebClient.Service.TaskComments
+@using WebClient.Service.Upload
+@using Variant = Radzen.Variant
+@using Contract.TaskTemplates;
+
+@using System.Security.Cryptography
+@inject ProjectTemplateService _projectTemplateService;
+@inject UserManagerService _userManagerService;
+@inject TaskTemplateService _taskTemplateService;
+@inject UploadService _uploadService;
+@inject TooltipService tooltipService
+@inject NavigationManager _navigationManager;
+
+@inject IJSRuntime JS
+@inherits BaseBlazorPage
+
+
+@code {
+    private async Task NavigateBack()
+    {
+        await JS.InvokeVoidAsync("history.back"); // Điều hướng quay lại trang trước
+    }
+
+}
+<RadzenRow>
+    <RadzenColumn class="mn-home-breadcrumb rz-col-12">
+        <RadzenColumn Class="rz-col-6">
+            <RadzenBreadCrumb>
+                <RadzenBreadCrumbItem Path="/" Icon="home" Style="font-size: 20px" />
+                <RadzenBreadCrumbItem Text="@HeaderTitle" Style="font-weight: 300" />
+            </RadzenBreadCrumb>
+        </RadzenColumn>
+        <RadzenColumn Class="rz-col-6" Style="display:flex;align-items: center; gap:5px">
+            <RadzenButton class="rz-border-radius-1" Click="@(() => NavigateBack())" Icon="arrow_back" Text="Quay lại" ButtonStyle="ButtonStyle.Danger" />
+            <RadzenButton class="rz-border-radius-1" Text="@L["Task.Create"]" Click="() => { ShowCreateOrEditingModal(null); }" Icon="post_add" />
+
+        </RadzenColumn>
+    </RadzenColumn>
+</RadzenRow>
+
+
+<RadzenCard class="rz-border-radius-2">
+    <div style="justify-content: left;align-items: center;gap: 2px">
+        <RadzenCard class="rz-shadow-0 rz-border-radius-0 rz-p-2">
+
+            <RadzenRow RowGap="0">
+                <RadzenColumn Size="12">
+                    <RadzenText TextStyle="TextStyle.H6" class="rz-color-primary"><strong>@L["Name"]: @ProjectTemplate.ProjectName </strong> </RadzenText>
+                </RadzenColumn>
+            </RadzenRow>
+
+            <RadzenRow RowGap="0">
+                <RadzenColumn Size="2">
+                    <RadzenText TextStyle="TextStyle.Overline" class="rz-display-flex rz-mt-4 rz-mb-0">@L["Project.PriorityType"]</RadzenText>
+                    <MudTooltip Text="@L[$"Enum:PriorityType:{(int) ProjectTemplate.Priority}"]">
+                        <MudIconButton Icon="@Icons.Material.Filled.GolfCourse" Color="@SetColorByPriority(ProjectTemplate.Priority)" Size="Size.Small" />
+                    </MudTooltip>
+                </RadzenColumn>
+                <RadzenColumn Size="6">
+
+                    <RadzenText TextStyle="TextStyle.Overline" class="rz-display-flex rz-mt-4 rz-mb-0">Note</RadzenText>
+                    <RadzenText TextStyle="TextStyle.Overline"><b>@ProjectTemplate.Note</b></RadzenText>
+                </RadzenColumn>
+            </RadzenRow>
+
+        </RadzenCard>
+    </div>
+    <hr />
+@foreach (var item in StatusPanels)
+{
+    @if (AnyTaskByStatus(item.Status))
+    {
+        <RadzenPanel AllowCollapse="true" Class="rz-my-10 rz-mx-auto" Style="width: 98%;"
+                     Collapsed="item.IsCollapsed"
+                     Expand=@(() => Change("Panel expanded")) Collapse=@(() => Change("Panel collapsed"))>
+            <HeaderTemplate>
+                <RadzenText TextStyle="TextStyle.H6">
+                    <MudButton Style="height: 26px"
+                               Variant="MudBlazor.Variant.Filled"
+                               Color="SetColorByStatus(item.Status)"
+                               OnClick="() => { item.IsCollapsed = !item.IsCollapsed; }">
+                        @L[$"Enum:TaskStatusType:{(int)item.Status}"]
+                        @if (item.IsCollapsed)
+                        {
+                            <MudIcon Icon="@Icons.Material.Filled.ArrowRight" Title="API" />
+                        }
+                        else
+                        {
+                            <MudIcon Icon="@Icons.Material.Filled.ArrowDropDown" Title="API" />
+                        }
+                    </MudButton>
+                </RadzenText>
+            </HeaderTemplate>
+            <ChildContent>
+                <RadzenCard>
+
+                    <RadzenRow Gap="0">
+                        <RadzenColumn Size="4" Style="text-align: left; padding-left:10px;">
+                            <RadzenText TextStyle="TextStyle.Body1">@L["Name"]</RadzenText>
+                        </RadzenColumn>
+                        <RadzenColumn Size="3" Style="text-align: center">
+                            <RadzenText TextStyle="TextStyle.Body1">@L["Project.AssignedUser"]</RadzenText>
+                        </RadzenColumn>
+                        <RadzenColumn Size="2" Style="text-align: center">
+                            <RadzenText TextStyle="TextStyle.Body1">@L["TotalDay"]</RadzenText>
+                        </RadzenColumn>
+                        <RadzenColumn Size="2" Style="text-align: center">
+                            <RadzenText TextStyle="TextStyle.Body1">@L["Priority"]</RadzenText>
+                        </RadzenColumn>
+                        <RadzenColumn Size="1" Style="text-align: center">
+
+                        </RadzenColumn>
+                    </RadzenRow>
+                    <RadzenDataList id="project-box-grid" WrapItems="true" AllowPaging="false"
+                                    Data="GetTaskByStatus(item.Status)" TItem="TaskTemplateDto">
+                        <Template Context="data">
+                            <RadzenCard class="project-task-list-item-100"
+                                        @onclick="() => { ShowCreateOrEditingModal(data); }">
+
+                                <RadzenRow Gap="0" AlignItems="AlignItems.Center">
+                                    <RadzenColumn Size="4">
+                                        <RadzenText TextStyle="TextStyle.Body1"> @data.TaskName</RadzenText>
+                                    </RadzenColumn>
+                                    <RadzenColumn Size="3" Style="text-align: center">
+                                        <RadzenText TextStyle="TextStyle.Body1">
+
+                                            @foreach (var item in @data.TaskTemplateMemberFullName)
+                                            {
+                                                <MudTooltip Text="@item">
+                                                    <MudAvatar Color="Color.Primary" Size="Size.Small"> @item.FirstOrDefault()</MudAvatar>
+                                                </MudTooltip>
+                                            }
+
+                                        </RadzenText>
+
+
+                                    </RadzenColumn>
+                                    <RadzenColumn Size="2" Style="text-align: center">
+                                        <RadzenText TextStyle="TextStyle.Body1"> @data.TotalDay</RadzenText>
+
+                                    </RadzenColumn>
+                                    <RadzenColumn Size="2" Style="text-align: center">
+                                        <MudTooltip Text="@L[$"Enum:PriorityType:{(int) data.Priority}"]">
+                                            <MudIconButton Icon="@Icons.Material.Filled.GolfCourse" Color="@SetColorByPriority(data.Priority)" Size="Size.Small" />
+                                        </MudTooltip>
+
+                                    </RadzenColumn>
+
+                                    <RadzenColumn Size="1">
+                                        <div>
+                                            <RadzenButton @onclick:stopPropagation Click="async () => { await ShowConfirmMessage(data.Id); }" ButtonStyle="ButtonStyle.Danger" Icon="delete" Variant="Variant.Flat" Shade="Shade.Lighter" Size="ButtonSize.Small"></RadzenButton>
+                                        </div>
+                                    </RadzenColumn>
+
+                                </RadzenRow>
+
+
+                            </RadzenCard>
+                        </Template>
+                    </RadzenDataList>
+                </RadzenCard>
+            </ChildContent>
+            <SummaryTemplate>
+            </SummaryTemplate>
+        </RadzenPanel>
+
+    }
+}
+
+        .
+</RadzenCard>
+
+
+<RZModel @ref="CreateOrEditModel" Width="80vw" Title="@L["TaskTemplate"]" ShowTitle="true">
+
+    <RadzenCard>
+        <EditForm Model="CreateOrUpdateTaskTemplateReq" OnValidSubmit="async () => { await CreateOrUpdateTask(); }">
+            <DataAnnotationsValidator />
+            <RadzenFieldset Text="@L["TaskTemplate"]">
+                <RadzenStack Gap="1rem">
+                    <RadzenRow>
+                        <RadzenColumn Size="4">
+                            <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3">@L["TaskName"]</RadzenText>
+                            <RadzenTextBox Class="w-100" @bind-Value="CreateOrUpdateTaskTemplateReq.TaskName" />
+                            <ValidationMessage For="@(() => CreateOrUpdateTaskTemplateReq.TaskName)" />
+                        </RadzenColumn>
+
+                        <RadzenColumn Size="3">
+                            <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3">@L["UploadFile"]</RadzenText>
+                            <RZInputFile Icon="upload_file"
+                                         IsMultiple="true"
+                                         Accept=".pdf,.xlsx,.doc,.docx, .rar, .zip, .xlsb, .pptx, .ppt"
+                                         Style="display: flex;align-items: center;min-width:123px;max-width: 205px;margin: 0;cursor: pointer;background-color: #3e2cdd"
+                                         Text="@L["Attachments.Add"]" Event="async (e) => { await OnChangeFile(e); }">
+                            </RZInputFile>
+                        </RadzenColumn>
+                        <RadzenColumn Size="5">
+                            <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3">@L["FileName"]</RadzenText>
+                            <RadzenLabel Class="w-100" Text="@CreateOrUpdateTaskTemplateReq.FileName" />
+                        </RadzenColumn>
+
+                        <RadzenColumn Size="12">
+                            <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3">@L["Note"]</RadzenText>
+                            <RadzenTextArea Placeholder="Nhập vào đây..." @bind-Value="CreateOrUpdateTaskTemplateReq.Note" Rows="10" Cols="30" Class="w-100" />
+                            <ValidationMessage For="@(() => CreateOrUpdateTaskTemplateReq.Note)" />
+                        </RadzenColumn>
+
+                        <RadzenColumn Size="4">
+                            <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3">@L["TotalDay"]</RadzenText>
+                            <RadzenNumeric Class="w-100" @bind-Value="CreateOrUpdateTaskTemplateReq.TotalDay" />
+                            <ValidationMessage For="@(() => CreateOrUpdateTaskTemplateReq.TotalDay)" />
+                        </RadzenColumn>
+                        <RadzenColumn Size="4">
+                            <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3">
+                                @L["Project.Status"]
+                            </RadzenText>
+
+                            <RadzenDropDown @bind-Value=@CreateOrUpdateTaskTemplateReq.TaskStatusType Data=@(Enum.GetValues(typeof(TaskStatusType)))>
+                                <Template Context="data">
+                                    <MudIcon Icon="@Icons.Material.Filled.Stop" Title="TaskStatusType" Color="SetColorByStatus(data)" /> @L[$"Enum:TaskStatusType:{(int)data}"]
+                                </Template>
+                                <ValueTemplate Context="data">
+                                    @L[$"Enum:TaskStatusType:{(int)data}"]
+                                </ValueTemplate>
+                            </RadzenDropDown>
+
+                        </RadzenColumn>
+
+                                <RadzenColumn Size="4">
+                                    <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3">
+                                        @L["Project.PriorityType"]
+                                    </RadzenText>
+                                    <RadzenDropDown class="w-100" @bind-Value=@CreateOrUpdateTaskTemplateReq.Priority Data=@(Enum.GetValues(typeof(PriorityType)))>
+                                        <Template Context="data">
+                                            <MudIcon Icon="@Icons.Material.Filled.Stop" Title="Priority"
+                                                     Color="SetColorByPriority(data)" /> @L[$"Enum:PriorityType:{(int)data}"]
+                                                </Template>
+                                                <ValueTemplate Context="data">
+                                                    @L[$"Enum:PriorityType:{(int)data}"]
+                                                </ValueTemplate>
+                                            </RadzenDropDown>
+                                        </RadzenColumn>
+
+                                        <RadzenColumn Size="12">
+                                            <RadzenText>@L["Project.AssignedUser"]</RadzenText>
+                                            <RadzenDropDownDataGrid Multiple="true"
+                                                                    Style="width: 100%"
+                                                                    AllowClear="true" AllowFiltering="true"
+                                                                    FilterCaseSensitivity="FilterCaseSensitivity.CaseInsensitive"
+                                                                    TextProperty="FullName"
+                                                                    ValueProperty="Id"
+                                                                    @bind-Value="CreateOrUpdateTaskTemplateReq.TaskTemplateMemberGuids"
+                                                                    Data=@Users>
+
+                                                <Columns>
+                                                    <RadzenDropDownDataGridColumn Property="FullName" Title="Full Name" Width="200px" />
+                                                    <RadzenDropDownDataGridColumn Property="PhoneNumber" Title="@L["PhoneNumber"]" Width="200px" />
+                                                    <RadzenDropDownDataGridColumn Property="UserCode" Title="@L["User.UserCode"]" Width="200px" />
+                                                </Columns>
+                                            </RadzenDropDownDataGrid>
+                                        </RadzenColumn>
+                                    </RadzenRow>
+                                </RadzenStack>
+
+                            </RadzenFieldset>
+
+                            <RadzenRow>
+                                <RadzenColumn Size="12">
+                                    <RadzenButton ButtonStyle="ButtonStyle.Light" Icon="list" Click="@BackToView" Text="@L["BackToList"]" />
+                                    <RadzenButton Text="@L["SaveChanges"]" Icon="save" ButtonType="ButtonType.Submit" />
+                                </RadzenColumn>
+                            </RadzenRow>
+                        </EditForm>
+                    </RadzenCard>
+                </RZModel>
+                <MudOverlay Visible="IsLoading" DarkBackground="true" Absolute="true">
+                    <MudProgressCircular Color="Color.Primary" Indeterminate="true" />
+                </MudOverlay>

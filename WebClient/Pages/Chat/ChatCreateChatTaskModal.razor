@@ -1,0 +1,347 @@
+@using WebClient.Data.Chats.Conversation
+@using WebClient.Data.Chats.Message
+@using Contract.Identity.UserManager
+@using WebClient.Data.Chats.Groups
+@using WebClient.Models.Enums
+@using WebClient.Helper
+@using Contract.MissonTasks
+@using Contract.Projects
+@using Core.Enum
+@using Microsoft.AspNetCore.Components.Forms
+@inject IJSRuntime JS
+<!-- Start add group Modal -->
+<div class="modal fade fs-6" id="addtask-exampleModal" tabindex="-1" role="dialog"
+    aria-labelledby="addtask-exampleModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
+        <div class="modal-content modal-header-colored border-0">
+            <div class="modal-header">
+                <h5 class="modal-title text-white fs-16" id="addtask-exampleModalLabel">Tạo công việc</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close">
+                </button>
+            </div>
+            <div class="modal-body p-4">
+                <form>
+                    <div class="mb-4">
+                        <label for="addtaskname-input" class="form-label">Tên công việc</label>
+                        <input type="text" class="form-control" id="addtaskname-input"
+                               @bind-value="@NewTask.Name"
+                               placeholder="Nhập tên công việc">
+                    </div>
+
+                    <div class="mb-4">
+                        <label for="addtaskdescription-input" class="form-label">Mô tả công việc</label>
+                        <textarea class="form-control" id="addtaskdescription-input"
+                                  @bind="@NewTask.Description"
+                                  placeholder="Nhập mô tả công việc"></textarea>
+                    </div>
+
+                    <div class="row mb-4">
+                        <div class="col-md-6">
+                            <label for="addtaskstatus-input" class="form-label">Trạng thái</label>
+                            <select class="form-select fw-bold" id="addtaskstatus-input" @onchange="OnChangeStatus">
+                                @foreach (var status in Enum.GetValues(typeof(TaskStatusType)).Cast<TaskStatusType>())
+                                {
+                                    var selected = NewTask.TaskStatusType == status;
+                                    var statusText = status switch
+                                    {
+                                        TaskStatusType.Open => "Chưa bắt đầu",
+                                        TaskStatusType.Pending => "Đang chờ",
+                                        TaskStatusType.InProcess => "Đang thực hiện",
+                                        TaskStatusType.NeedReview => "Cần kiểm tra",
+                                        TaskStatusType.Rejected => "Đã từ chối",
+                                        TaskStatusType.Completed => "Đã hoàn thành",
+                                        TaskStatusType.Overdue => "Quá hạn",
+                                        _ => status.ToString()
+                                    };
+
+                                    var cssClass = status switch
+                                    {
+                                        TaskStatusType.Open => "text-secondary",
+                                        TaskStatusType.Pending => "text-warning",
+                                        TaskStatusType.InProcess => "text-primary",
+                                        TaskStatusType.NeedReview => "text-info",
+                                        TaskStatusType.Rejected => "text-danger",
+                                        TaskStatusType.Completed => "text-success",
+                                        TaskStatusType.Overdue => "text-danger fw-bold",
+                                        _ => ""
+                                    };
+
+                                    <option value="@((int)status)" selected="@selected" class="@cssClass">
+                                        @statusText
+                                    </option>
+                                }
+                            </select>
+                        </div>
+
+                        <div class="col-md-6">
+                            <label for="addtaskpriority-input" class="form-label">Độ ưu tiên</label>
+                            <select class="form-select  fw-bold" id="addtaskpriority-input" @onchange="OnChangePriority">
+                                @foreach (var priority in Enum.GetValues(typeof(PriorityType)).Cast<PriorityType>())
+                                {
+                                    var selected = NewTask.Priority == priority;
+                                    var priorityText = priority switch
+                                    {
+                                        PriorityType.Urgent => "Khẩn cấp",
+                                        PriorityType.High => "Cao",
+                                        PriorityType.Normal => "Trung bình",
+                                        PriorityType.Low => "Thấp",
+                                        _ => priority.ToString()
+                                    };
+
+                                    var cssClass = priority switch
+                                    {
+                                        PriorityType.Urgent => "text-danger fw-bold",
+                                        PriorityType.High => "text-warning",
+                                        PriorityType.Normal => "text-primary",
+                                        PriorityType.Low => "text-muted",
+                                        _ => ""
+                                    };
+
+                                    <option value="@((int)priority)" selected="@selected" class="@cssClass">
+                                        @priorityText
+                                    </option>
+                                }
+                            </select>
+                        </div>
+                    </div>
+
+
+                    <div class="row mb-4">
+                        <div class="col-md-6">
+                            <label for="addtaskstartdate-input" class="form-label">Ngày bắt đầu</label>
+                            <InputDate class="form-control"
+                                       id="addtaskstartdate-input"
+                                       Type="InputDateType.DateTimeLocal"
+                                       @bind-Value:format="dd/MM/yyyy hh:mm:ss"
+                                       @bind-Value="@NewTask.StartDate" />
+                        </div>
+
+                        <div class="col-md-6">
+                            <label for="addtaskenddate-input" class="form-label">Ngày kết thúc</label>
+                            <InputDate class="form-control"
+                                       id="addtaskenddate-input"
+                                       Type="InputDateType.DateTimeLocal"
+                                       @bind-Value:format="dd/MM/yyyy hh:mm:ss"
+                                       @bind-Value="@NewTask.EndDate" />
+                        </div>
+                    </div>
+
+                    <div class="mb-4">
+                        <label for="addtaskproject-input" class="form-label">Dự án</label>
+                        <select class="form-select " id="addtaskproject-input" @onchange="OnChangeProject">
+                            <option value="@Guid.Empty">Chọn dự án</option>
+                            @foreach (var project in MyProjects)
+                            {
+                                <option value="@project.Id" selected="@(NewTask.ProjectId == project.Id)">@project.Name</option>
+                            }
+                        </select>
+                    </div>
+
+                    <div class="mb-4">
+                        <label class="form-label">Thành viên công việc</label>
+                        <!-- <div class="mb-3">
+                            <button class="btn btn-light btn-sm" type="button" data-bs-toggle="collapse"
+                                    data-bs-target="#taskmembercollapse" aria-expanded="false"
+                                    aria-controls="taskmembercollapse">
+                                Chọn thành viên
+                            </button>
+                        </div> -->
+
+                        <div class="input-group mb-4">
+                            <input type="text" class="form-control" placeholder="Tìm kiếm" id="searchContactProjectModal"
+                                   @bind-value="@SearchQuery"
+                                   @bind-value:event="oninput"
+                                   @onkeydown="@OnEnterSearchContact"
+                                   aria-label="Example text with button"
+                                   aria-describedby="contactSearchbtn-addon">
+                            <button class="btn btn-danger" type="button" id="contactSearchbtn-addon">
+                                <i class='bx bx-search align-middle'></i>
+                            </button>
+                        </div>
+
+                        <div class="collapse show" id="taskmembercollapse">
+                            <div class="card border">
+                                <div class="card-header">
+                                    <h5 class="fs-15 mb-0">Thành viên</h5>
+                                </div>
+                                <div class="card-body py-2 px-0">
+                                    <div data-simplebar style="max-height: 180px;">
+                                        <ul class="list-unstyled contact-list">
+                                            @foreach (var user in UsersFiltered)
+                                            {
+                                                <li>
+                                                    <div class="form-check">
+                                                        <input type="checkbox" class="form-check-input"
+                                                               id="@("memberCheck" + user.Id)"
+                                                               @onchange="async (e) => await CheckedUsers(e, user)"
+                                                               checked="@(NewTask.DefinedUserIds.Contains(user.Id))">
+                                                        <label class="form-check-label" for="@("memberCheck" + user.Id)">
+                                                            @user.FullName
+                                                        </label>
+                                                    </div>
+                                                </li>
+                                            }
+                                        </ul>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </form>
+
+            </div>
+            <div class="modal-footer border-top-dashed">
+                <button type="button" id="closeProjectContactModal" 
+                        class="btn btn-link link-danger m-0" 
+                        data-bs-dismiss="modal"
+                        @onclick="CloseModal">
+                    <i class="ri-close-line"></i> Đóng
+                </button>
+                <button type="button" class="btn btn-primary m-0" 
+                    disabled="@(!IsValidForm)"
+                 @onclick="CreateTask">Giao việc</button>
+            </div>
+        </div>
+    </div>
+</div>
+<!-- End add group Modal -->
+
+
+@code {
+    [Parameter]
+    public string UserLoginId { get; set; }
+    [Parameter]
+    public IEnumerable<UserIdentityDto> Users { get; set; } = default!;
+    [Parameter]
+    public List<BasicInfoProjectDto> MyProjects { get; set; } = new List<BasicInfoProjectDto>();
+    [Parameter]
+    public EventCallback<CreateMissionTaskDto> OnCreateTask { get; set; }
+
+    [Parameter]
+    public MessageDetail MessageDetailSelected { get; set; }
+
+    public CreateMissionTaskDto NewTask { get; set; } = new CreateMissionTaskDto();
+
+    private bool IsValidForm  {
+        get
+        {
+            bool isValid = true;
+            if(string.IsNullOrEmpty(this.NewTask.Name))
+            {
+                return false;
+            }
+            if(this.NewTask.EndDate < this.NewTask.StartDate)
+            {
+                return false;
+            }
+            if(this.NewTask.DefinedUserIds.Count == 0)
+            {
+                return false;
+            }
+            if(this.NewTask.ProjectId == null || this.NewTask.ProjectId == Guid.Empty)
+            {
+                return false;
+            }
+            
+            return true;
+        }
+    }
+
+    private IEnumerable<UserIdentityDto> _previousUsers;
+    private MessageDetail _previousMessageDetailSelected;
+
+    public string SearchQuery { get; set; } = string.Empty;
+    public List<UserIdentityDto> UsersFiltered { get; set; } = new List<UserIdentityDto>();
+    
+    protected override async Task OnInitializedAsync()
+    {
+        await base.OnInitializedAsync();
+    }
+
+    protected override async Task OnParametersSetAsync()
+    {
+        bool usersChanged = !Enumerable.SequenceEqual(
+            _previousUsers?.Select(u => u.Id) ?? Enumerable.Empty<Guid>(), 
+            Users?.Select(u => u.Id) ?? Enumerable.Empty<Guid>());
+
+        bool messageDetailChanged = _previousMessageDetailSelected == null && MessageDetailSelected != null ||
+         _previousMessageDetailSelected != null && MessageDetailSelected == null ||
+         _previousMessageDetailSelected != null && MessageDetailSelected != null
+          && _previousMessageDetailSelected._id != MessageDetailSelected._id;
+
+        if (usersChanged)
+        {
+            _previousUsers = Users;
+            UsersFiltered = Users.ToList();
+        }
+
+        if (messageDetailChanged)
+        {
+            _previousMessageDetailSelected = MessageDetailSelected;
+            NewTask = new CreateMissionTaskDto(){
+                Description = MessageDetailSelected.content,
+                FileIds = MessageDetailSelected.files?.Select(x => Guid.Parse(x.fileId)).ToList() ?? new List<Guid>()
+            };
+        }
+    }
+
+    private async Task CheckedUsers(ChangeEventArgs e, UserIdentityDto user)
+    {
+        if((bool)e.Value == true) 
+        {
+            if(!NewTask.DefinedUserIds.Contains(user.Id))
+            {
+                NewTask.DefinedUserIds.Add(user.Id);
+            }
+        }
+        else
+        {
+            NewTask.DefinedUserIds.Remove(user.Id);
+        }
+    }
+
+    private async Task CreateTask()
+    {
+        if (MessageDetailSelected.files != null && MessageDetailSelected.files.Count > 0)
+        {
+            NewTask.FileIds = MessageDetailSelected.files.Select(x => Guid.Parse(x.fileId)).ToList();
+        }
+        NewTask.CreatedBy = Guid.Parse(UserLoginId);
+        await OnCreateTask.InvokeAsync(NewTask);
+        _previousMessageDetailSelected = null;
+        await JS.InvokeVoidAsync("triggerButtonCloseModalById", "closeProjectContactModal");
+        NewTask = new CreateMissionTaskDto();
+        SearchQuery = string.Empty;
+    }
+
+    private void CloseModal()
+    {
+        _previousMessageDetailSelected = null;
+        NewTask = new CreateMissionTaskDto();
+        SearchQuery = string.Empty;
+    }
+
+
+    private async Task OnEnterSearchContact(KeyboardEventArgs e)
+    {
+        if (e.Key != "Enter")
+        {
+            await JS.InvokeVoidAsync("preventEnterKeyDefault", "searchContactProjectModal");
+            UsersFiltered = Users.Where(x => x.FullName.ToLower().Contains(SearchQuery.ToLower())).ToList();
+        }
+    }
+
+    private async Task OnChangeStatus(ChangeEventArgs e)
+    {
+        NewTask.TaskStatusType = (TaskStatusType)Enum.Parse(typeof(TaskStatusType), e.Value.ToString());
+    }
+
+    private async Task OnChangePriority(ChangeEventArgs e)
+    {
+        NewTask.Priority = (PriorityType)Enum.Parse(typeof(PriorityType), e.Value.ToString());
+    }
+    private async Task OnChangeProject(ChangeEventArgs e)
+    {
+        NewTask.ProjectId = Guid.Parse(e.Value.ToString());
+    }
+}

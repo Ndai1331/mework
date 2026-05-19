@@ -1,0 +1,101 @@
+@using WebClient.Data.Chats.Conversation
+@using WebClient.Data.Chats.Message
+@using Contract.Identity.UserManager
+@using WebClient.Helper
+@using WebClient.Models.Enums
+@inject IJSRuntime JS
+
+    <!-- Start Add pinned tab Modal -->
+<div class="modal fade pinnedtabModal" tabindex="-1" role="dialog" aria-labelledby="pinnedtabModalLabel"
+    aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
+        <div class="modal-content modal-header-colored border-0">
+            <div class="modal-header">
+                <h5 class="modal-title text-white fs-16" id="pinnedtabModalLabel">Tin nhắn được ghim</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close">
+                </button>
+            </div>
+            <div class="modal-body p-4">
+                <div class="d-flex align-items-center mb-3">
+                    <div class="flex-grow-1">
+                        <div>
+                            <h5 class="fs-16 mb-0">@(ListMessagePinned != null ? ListMessagePinned.messages.Count : 0) tin nhắn được ghim</h5>
+                        </div>
+                    </div>
+                    @* <div class="flex-shrink-0">
+                        <div>
+                            <button type="button" class="btn btn-sm btn-warning"><i
+                                    class="bx bx-plus align-middle"></i> Pin</button>
+                        </div>
+                    </div> *@
+                </div>
+                <div class="chat-bookmark-list mx-n4" data-simplebar style="max-height: 299px;">
+                    <ul class="list-unstyled chat-list">
+
+                        @if (ListMessagePinned != null && ListMessagePinned.messages.Count > 0)
+                        {
+                            foreach (var message in ListMessagePinned.messages)
+                            {
+                                <li>
+                                    <div class="d-flex align-items-center">
+                                        <div class="flex-shrink-0 ms-1 me-3">
+                                            <img src="src-chat/assets/images/pdf-file.png" alt="" class="avatar-xs">
+                                        </div>
+                                        <div class="flex-grow-1 overflow-hidden">
+                                            <h5 class="fs-14 text-truncate mb-1"><a href="#"
+                                                    class="p-0">@(message.senderId == UserLoginId ? "Bạn" : Users.FirstOrDefault(x => x.Id.ToString() ==
+                                                    message.senderId)?.FullName ?? "Unknown")</a></h5>
+                                            <p class="text-muted fs-13 mb-0">@message.content</p>
+                                            <p class="text-muted fs-13 mb-0">@message.createdAt.ToString("dd/MM/yyyy hh:mm tt")</p>
+                                        </div>
+
+                                        <div class="flex-shrink-0 ms-3">
+                                            <div class="dropdown">
+                                                <a class="dropdown-toggle fs-18 text-muted px-1" href="#" role="button"
+                                                    data-bs-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
+                                                    <i class="bx bx-dots-horizontal-rounded"></i>
+                                                </a>
+                                                <div class="dropdown-menu dropdown-menu-end">
+                                                    <a class="dropdown-item d-flex align-items-center justify-content-between"
+                                                        href="javascript:void(0);" @onclick="() => UnPinMessage(message)">Unpin <i class="bx bx-trash ms-2 text-muted"></i></a>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </li>
+                            }
+                        }
+                    </ul>
+                    @* <div class="text-center">
+                        <a href="#pills-bookmark" class="link-success">View All <i
+                                class="ri-arrow-right-line ms-2 align-bottom"></i></a>
+                    </div> *@
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+<!-- End Add pinned tab Modal -->
+
+
+@code {
+    [Parameter]
+    public Messages ListMessagePinned { get; set; }
+    [Parameter]
+    public string UserLoginId { get; set; } = null!;
+    [Parameter]
+    public IEnumerable<UserIdentityDto> Users { get; set; } = new List<UserIdentityDto>();
+    [Parameter]
+    public EventCallback<MessageDetail> OnUnpinMessage { get; set; }
+
+    protected override async Task OnInitializedAsync()
+    {
+        await base.OnInitializedAsync();
+    }
+
+    private async Task UnPinMessage(MessageDetail message)
+    {
+        if (OnUnpinMessage.HasDelegate)  
+            await OnUnpinMessage.InvokeAsync(message);
+    }
+}

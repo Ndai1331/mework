@@ -1,0 +1,114 @@
+﻿@page "/create-update-template-sign-file/{id}"
+@attribute [Authorize]
+@using ButtonType = Radzen.ButtonType
+@inherits BaseBlazorPage
+@using Core.Const
+@using WebClient.Service.TemplateSignFiles
+@using WebClient.Service.Users
+@using Variant = Radzen.Variant
+@using Contract.TemplateSignFiles;
+@using WebClient.Service.Upload
+@inject TemplateSignFileService _templateSignFileService;
+@inject UserManagerService _userManagerService;
+@inject IJSRuntime JS
+@inject UploadService _uploadService;
+@inject NavigationManager _navigationManager;
+@using Color = MudBlazor.Color
+@code {
+    private async Task NavigateBack()
+    {
+        await JS.InvokeVoidAsync("history.back"); // Điều hướng quay lại trang trước
+    }
+
+}
+<RadzenRow>
+    <RadzenColumn class="mn-home-breadcrumb rz-col-12">
+        <RadzenColumn Class="rz-col-6">
+            <RadzenBreadCrumb>
+                <RadzenBreadCrumbItem Path="/" Icon="home" Style="font-size: 20px" />
+                <RadzenBreadCrumbItem Text="@HeaderTitle" Style="font-weight: 300" />
+            </RadzenBreadCrumb>
+        </RadzenColumn>
+        <RadzenColumn Class="rz-col-6" Style="display:flex;align-items: center; gap:5px">
+
+            <RadzenButton class="rz-border-radius-1" Click="@(() => NavigateBack())" Icon="arrow_back" Text="Quay lại" ButtonStyle="ButtonStyle.Danger" />
+            <RadzenButton class="rz-border-radius-1"  Text="@L["SaveChanges"]" Icon="save" Click="@CreateOrUpdate" ButtonType="ButtonType.Submit" />
+
+        </RadzenColumn>
+    </RadzenColumn>
+</RadzenRow>
+
+
+<RZBR></RZBR>
+
+
+
+@if (IsLoading)
+{
+    <MudProgressLinear Color="Color.Primary" Indeterminate="true" Class="my-7" />
+}
+<RadzenCard>
+    <EditForm Model="CreateOrUpdateTemplateSignFileReq" OnValidSubmit="async () => { await CreateOrUpdate(); }">
+        <DataAnnotationsValidator />
+        <RZBR></RZBR>
+        <RadzenRow>
+            @* <RadzenColumn Size="8">
+                <div style="position: relative">
+                    <WebViewer />
+                </div>
+
+            </RadzenColumn> *@
+            <RadzenColumn Size="12" >
+                <div style="padding: 5px;">
+                    <!-- First Row in the right column -->
+                    <div class="row mb-3">
+                        <div class="col-6">
+                            <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3">@L["Code"]</RadzenText>
+                                <RadzenTextBox Class="w-100" @bind-Value="CreateOrUpdateTemplateSignFileReq.Code" />
+                                <ValidationMessage For="@(() => CreateOrUpdateTemplateSignFileReq.Code)" />
+                            </div>
+                            <div class="col-6">
+                                <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3">@L["Name"]</RadzenText>
+                                <RadzenTextBox Class="w-100" @bind-Value="CreateOrUpdateTemplateSignFileReq.Name" />
+                                <ValidationMessage For="@(() => CreateOrUpdateTemplateSignFileReq.Name)" />
+                            </div>
+                        </div>
+
+                        <!-- Second Row in the right column -->
+                        <div class="row mb-3">
+                            <div class="col-12">
+                                <div style="display: flex;">
+                                    <div style="display: flex;align-items: center;gap: 10px;font-size: 24px;">
+                                        <RadzenButton Text="Thêm người ký" Icon="send" Click="AddMorePersonToSign" />
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                         <!-- Third Row in the right column -->
+                        <div class="row mb-3">
+                            @foreach (var requestSign in CreateOrUpdateTemplateSignFileReq.UserTemplateSignFiles)
+                            {
+                                <div class="col-8 mb-3">
+                                    <RadzenDropDownDataGrid Multiple="false" Style="width: 100%" AllowClear="true" class="form-control"
+                                                            AllowFiltering="true" FilterCaseSensitivity="FilterCaseSensitivity.CaseInsensitive"
+                                                            TextProperty="FullName" ValueProperty="Id" @bind-Value="requestSign.SignUserId" Data=@Users>
+                                        <Columns>
+                                            <RadzenDropDownDataGridColumn Property="FullName" Title="Full Name" Width="200px" />
+                                        </Columns>
+                                    </RadzenDropDownDataGrid>
+                                </div>
+                                <div class="col-4">
+
+                                    <RadzenButton Text="Xóa" Icon="remove" ButtonStyle="ButtonStyle.Danger"
+                                                    Click="async () => { await RemovePersonToSign(requestSign.Order); }" />
+                                </div>
+                                <RZBR></RZBR>
+                            }
+                        </div> 
+                    </div>
+            </RadzenColumn>
+        </RadzenRow>
+
+    </EditForm>
+</RadzenCard>
+

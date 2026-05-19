@@ -1,0 +1,111 @@
+﻿@page "/card-types"
+@attribute [Authorize(Roles = "ADMIN,CASHIER")]
+@inject CardTypeService _cardTypeService;
+@inherits BaseBlazorPage
+@using ButtonType = Radzen.ButtonType
+@using WebClient.Service.TheKhachHangs
+@using Contract.TheKhachHang;
+@using Variant = Radzen.Variant
+@inject IJSRuntime JS
+@code {
+    private async Task NavigateBack()
+    {
+        await JS.InvokeVoidAsync("history.back"); // Điều hướng quay lại trang trước
+    }
+
+}
+<RadzenRow>
+    <RadzenColumn class="mn-home-breadcrumb rz-col-12">
+        <RadzenColumn Class="rz-col-6">
+            <RadzenBreadCrumb>
+                <RadzenBreadCrumbItem Path="/" Icon="home" Style="font-size: 20px" />
+                <RadzenBreadCrumbItem Text="@HeaderTitle" Style="font-weight: 300" />
+            </RadzenBreadCrumb>
+        </RadzenColumn>
+        <RadzenColumn Class="rz-col-6" Style="display:flex;align-items: center; gap:5px">
+            <RadzenButton class="rz-border-radius-1" Click="@(() => NavigateBack())" Icon="arrow_back" Text="Quay lại" ButtonStyle="ButtonStyle.Danger" />
+            <RadzenButton class="rz-border-radius-1" Text="@L["Create"]" Icon="post_add" Click="@(async () => await ShowModal(0))" />
+        </RadzenColumn>
+    </RadzenColumn>
+</RadzenRow>
+<RadzenCard class="rz-border-radius-2">
+    <RadzenDataGrid AllowFiltering="true" AllowColumnResize="true" AllowAlternatingRows="false" AllowSorting="true"
+                    PageSize="@DefaultPageSize" AllowPaging="true" PagerHorizontalAlign="HorizontalAlign.Left"
+                    ShowPagingSummary="true" Count="@TotalItem" Data="@CardTypeList" LoadData="@GetCardTypeList" TItem="CardTypeDto"
+                    ColumnWidth="300px" AllowColumnPicking="true" FilterMode="FilterMode.Simple" PageSizeOptions="PageSizeOptions"
+                    IsLoading="IsLoading" Style="width: 100%">
+        <Columns>
+
+            <RadzenDataGridColumn TItem="CardTypeDto" Property="No" TextAlign="TextAlign.Center" Title="@L["No"]"
+                                  Frozen="true" Width="160px" />
+            <RadzenDataGridColumn TItem="CardTypeDto" Property="Name" TextAlign="TextAlign.Center" Title="@L["Name"]"
+                                  Frozen="true" Width="160px" />
+            
+            <RadzenDataGridColumn TItem="CardTypeDto" Property="Name" Title="@L["Value"]" TextAlign="TextAlign.Center"
+                                  Frozen="true" Width="160px" Filterable="false">
+                <Template Context="data">
+                    @string.Format("{0:N0}", data.Value)
+                </Template>
+            </RadzenDataGridColumn>
+
+            <RadzenDataGridColumn TItem="CardTypeDto" Property="Description" TextAlign="TextAlign.Center"
+                                  Title="@L["Description"]" Frozen="true" Width="160px" />
+            <RadzenDataGridColumn TItem="CardTypeDto" Property="Name" Title="@L["Action"]" TextAlign="TextAlign.Center"
+                                  Frozen="true" Width="160px" Filterable="false">
+                <Template Context="data">
+                    <RadzenButton Click="async () => { await ShowModal(data.Id); }" Icon="edit"
+                                  ButtonStyle="ButtonStyle.Light" Variant="Variant.Flat" Size="ButtonSize.Medium">
+                    </RadzenButton>
+
+                    <RadzenButton Click="async () => { await ShowConfirmMessage(data.Id); }"
+                                  ButtonStyle="ButtonStyle.Danger" Icon="delete" Variant="Variant.Flat" Shade="Shade.Lighter"
+                                  Size="ButtonSize.Medium" Class="my-1 ms-1">
+                    </RadzenButton>
+                </Template>
+            </RadzenDataGridColumn>
+        </Columns>
+    </RadzenDataGrid>
+</RadzenCard>
+
+
+
+
+<Modal @ref="CreateOrUpdateModal">
+    <ModalContent Size="ModalSize.Large" Centered="true">
+        <ModalHeader>
+            <ModalTitle>@L["CardType"]</ModalTitle>
+            </ModalHeader>
+            <EditForm Model="CardTypeModel" OnValidSubmit="async () => { await CreateOrUpdateCardType(); }">
+                <ModalBody>
+                    <DataAnnotationsValidator />
+                    <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3">@L["No"]</RadzenText>
+                    <RadzenTextBox Class="w-100" @bind-Value="CardTypeModel.No" />
+                    <ValidationMessage For="@(() => CardTypeModel.No)" />
+
+                    <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3">@L["Name"]</RadzenText>
+                    <RadzenTextBox Class="w-100" @bind-Value="CardTypeModel.Name" />
+                    <ValidationMessage For="@(() => CardTypeModel.Name)" />
+
+                    <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3">@L["Value"]</RadzenText>
+                <RadzenNumeric Class="w-100" @bind-Value="CardTypeModel.Value" Format="N0"
+                    @oninput="@(e => CardTypeModel.Value = Convert.ToDecimal(e.Value))" />
+                    <ValidationMessage For="@(() => CardTypeModel.Value)" />
+
+                    <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3">@L["Description"]</RadzenText>
+                    <RadzenTextBox Class="w-100" @bind-Value="CardTypeModel.Description" />
+                    <ValidationMessage For="@(() => CardTypeModel.Description)" />
+
+
+                    <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3">@L["Active"]</RadzenText>
+                <RadzenCheckBox @bind-Value="CardTypeModel.IsActive" />
+
+                </ModalBody>
+                <ModalFooter>
+                    <RadzenButton ButtonStyle="ButtonStyle.Light" Icon="cancel" Click="@HideModal" Text="@L["Cancel"]"
+                                  Disabled="IsDisable" />
+                    <RadzenButton Text="@L["SaveChanges"]" Icon="save" ButtonType="ButtonType.Submit"
+                                  Disabled="IsDisable" />
+                </ModalFooter>
+            </EditForm>
+        </ModalContent>
+    </Modal>

@@ -1,0 +1,218 @@
+﻿@page "/customer-cards"
+@attribute [Authorize(Roles = "ADMIN,CASHIER")]
+@inject CustomerCardService _customerCardService;
+@inject CompanyService _companyService;
+@inject UserManagerService _userManagerService;
+@inject CardTypeService _cardTypeService;
+@inject Radzen.DialogService DialogService
+@inherits BaseBlazorPage
+@using ButtonType = Radzen.ButtonType
+@using WebClient.Service.TheKhachHangs
+@using Contract.TheKhachHang;
+@using Contract.Identity.UserManager;
+@using Variant = Radzen.Variant
+@using WebClient.Service.Companys;
+@using WebClient.Service.Users
+@inject IJSRuntime JS
+@code {
+    private async Task NavigateBack()
+    {
+        await JS.InvokeVoidAsync("history.back"); // Điều hướng quay lại trang trước
+    }
+
+}
+<RadzenRow>
+    <RadzenColumn class="mn-home-breadcrumb rz-col-12">
+        <RadzenColumn Class="rz-col-6">
+            <RadzenBreadCrumb>
+                <RadzenBreadCrumbItem Path="/" Icon="home" Style="font-size: 20px" />
+                <RadzenBreadCrumbItem Text="@HeaderTitle" Style="font-weight: 300" />
+            </RadzenBreadCrumb>
+        </RadzenColumn>
+        <RadzenColumn Class="rz-col-6" Style="display:flex;align-items: center; gap:5px">
+            <RadzenButton class="rz-border-radius-1" Click="@(() => NavigateBack())" Icon="arrow_back" Text="Quay lại" ButtonStyle="ButtonStyle.Danger" />
+            <RadzenButton class="rz-border-radius-1" Text="@L["Create"]" Click="@(async () => await ShowModal(0))" Icon="post_add" />
+        </RadzenColumn>
+    </RadzenColumn>
+</RadzenRow>
+
+
+
+<RadzenCard class="rz-border-radius-2">
+    <RadzenDataGrid AllowFiltering="true" AllowColumnResize="true" AllowAlternatingRows="false" AllowSorting="true"
+        PageSize="@DefaultPageSize" AllowPaging="true" PagerHorizontalAlign="HorizontalAlign.Left"
+        ShowPagingSummary="true" Count="@TotalItem" Data="@CustomerCardList" LoadData="@GetCustomerCardList"
+        TItem="CustomerCardDto" ColumnWidth="300px" AllowColumnPicking="true" FilterMode="FilterMode.Simple"
+        PageSizeOptions="PageSizeOptions" IsLoading="@IsLoading" Style="width: 100%">
+        <Columns>
+
+            <RadzenDataGridColumn TItem="CustomerCardDto" Property="No" TextAlign="TextAlign.Center" Title="@L["No"]"  Width="150px"/>
+            <RadzenDataGridColumn TItem="CustomerCardDto" Property="Code" TextAlign="TextAlign.Center"
+                Title="@L["Code"]" Width="150px"/>
+
+            <RadzenDataGridColumn TItem="CustomerCardDto" Property="NameCompany" TextAlign="TextAlign.Center"
+                Title="@L["Company"]" Width="200px"/>
+            <RadzenDataGridColumn TItem="CustomerCardDto" Property="CardTypeName" TextAlign="TextAlign.Center"
+                Title="@L["CardType"]" Width="150px"/>
+            <RadzenDataGridColumn TItem="CustomerCardDto" Property="UserCode" TextAlign="TextAlign.Center"
+                Title="@L["UserCode"]"  Width="200px"/>
+
+            <RadzenDataGridColumn TItem="CustomerCardDto" Property="UserFullName" TextAlign="TextAlign.Center"
+                Title="@L["FullName"]"  Width="200px"/>
+
+            <RadzenDataGridColumn TItem="CustomerCardDto" Property="CardCreatedDate" TextAlign="TextAlign.Center"
+                Filterable="false" Title="@L["CardCreatedDate"]" Width="150px">
+                  <Template Context="data">
+                   @(data.CardCreatedDate != null ? data.CardCreatedDate.Value.ToString("dd/MM/yyyy") : "")
+                </Template>
+            </RadzenDataGridColumn>
+
+            <RadzenDataGridColumn TItem="CustomerCardDto" Property="CardExpiredDate" TextAlign="TextAlign.Center"
+                Filterable="false" Title="@L["CardExpiredDate"]" Width="150px">
+                <Template Context="data">
+                    @(data.CardExpiredDate != null ? data.CardExpiredDate.Value.ToString("dd/MM/yyyy") : "")
+                </Template>
+            </RadzenDataGridColumn>
+            <RadzenDataGridColumn TItem="CustomerCardDto" Property="IsActive" TextAlign="TextAlign.Center"
+                Filterable="false" Title="@L["Active"]" Width="150px"/>
+
+            <RadzenDataGridColumn TItem="CustomerCardDto" Property="Name" Title="@L["Value"]" TextAlign="TextAlign.Center"
+                                  Frozen="true" Width="160px" Filterable="false">
+                <Template Context="data">
+                    @string.Format("{0:N0}", data.Value)
+                </Template>
+            </RadzenDataGridColumn>
+            <RadzenDataGridColumn TItem="CustomerCardDto" Property="Name" Title="@L["Balance"]" TextAlign="TextAlign.Center"
+                                  Frozen="true" Width="160px" Filterable="false">
+                <Template Context="data">
+                    @string.Format("{0:N0}", data.Balance)
+                </Template>
+            </RadzenDataGridColumn>
+
+           @*  <RadzenDataGridColumn TItem="CustomerCardDto" Property="Balance" TextAlign="TextAlign.Center"
+                Filterable="false" Title="@L["Balance"]" Width="150px"/> *@
+            <RadzenDataGridColumn TItem="CustomerCardDto" Property="Name" Title="@L["Action"]"
+                TextAlign="TextAlign.Center"  Filterable="false" Width="150px">
+                <Template Context="data">
+                    <RadzenButton Click="async () => { await ShowModal(data.Id); }" Icon="edit"
+                        ButtonStyle="ButtonStyle.Light" Variant="Variant.Flat" Size="ButtonSize.Medium">
+                    </RadzenButton>
+
+                    <RadzenButton Click="async () => { await ShowConfirmMessage(data.Id); }"
+                        ButtonStyle="ButtonStyle.Danger" Icon="delete" Variant="Variant.Flat" Shade="Shade.Lighter"
+                        Size="ButtonSize.Medium" Class="my-1 ms-1">
+                    </RadzenButton>
+                </Template>
+            </RadzenDataGridColumn>
+        </Columns>
+    </RadzenDataGrid>
+</RadzenCard>
+
+
+
+
+<Modal @ref="CreateOrUpdateModal">
+    <ModalContent Size="ModalSize.Large" Centered="true">
+        <ModalHeader>
+            <ModalTitle>@L["CustomerCard"]</ModalTitle>
+        </ModalHeader>
+        <EditForm Model="CustomerCardModel" OnValidSubmit="async () => { await CreateOrUpdateCustomerCard(); }">
+            <ModalBody>
+                <DataAnnotationsValidator />
+                <RadzenRow Gap="5">
+                    <RadzenColumn Size="6">
+                        <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3">@L["No"]</RadzenText>
+                        <RadzenTextBox Class="w-100" @bind-Value="CustomerCardModel.No" />
+                        <ValidationMessage For="@(() => CustomerCardModel.No)" />
+                    </RadzenColumn>
+                    <RadzenColumn Size="6">
+                        <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3">@L["CardType"]</RadzenText>
+                        <RadzenDropDown AllowClear="true" AllowFiltering="true" FilterCaseSensitivity="FilterCaseSensitivity.CaseInsensitive"
+                        @bind-Value=@CustomerCardModel.CardTypeId
+                                        TextProperty="Name"
+                                        ValueProperty="Id"
+                                        Multiple="false" Placeholder="Select..." Data=@CardTypes
+                                        Class="w-100" />
+                    </RadzenColumn>
+ <RadzenColumn Size="6">
+                    
+                    <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3">@L["Company"]</RadzenText>
+                        <RadzenDropDown AllowClear="true" AllowFiltering="true" FilterCaseSensitivity="FilterCaseSensitivity.CaseInsensitive"
+                                    @bind-Value=@CustomerCardModel.CompanyId
+                                    TextProperty="Name"
+                                    ValueProperty="Id"
+                                    Change="@CompanyChanged"
+                                    Multiple="false" Placeholder="Select..." Data=@Companies
+                                    Class="w-100" />
+                    </RadzenColumn>
+                    <RadzenColumn Size="6">
+
+                    <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3">@L["User"]</RadzenText>
+                        <RadzenDropDownDataGrid Multiple="false"
+                                                Style="width: 100%"
+                                                AllowClear="true" AllowFiltering="true"
+                                                FilterCaseSensitivity="FilterCaseSensitivity.CaseInsensitive"
+                                                TextProperty="FullName"
+                                                ValueProperty="Id"
+                                                Change="@UserChanged"
+                                                LoadData=@GetUsers
+                                                @bind-Value="CustomerCardModel.UserId"
+                                                Data=@Users>
+                            <Columns>
+                                <RadzenDropDownDataGridColumn Property="FullName" Title="Full Name" Width="200px"/>
+                                <RadzenDropDownDataGridColumn Property="PhoneNumber" Title="@L["PhoneNumber"]" Width="200px"/>
+                                <RadzenDropDownDataGridColumn Property="UserCode" Title="@L["User.UserCode"]" Width="200px"/>
+                            </Columns>
+                        </RadzenDropDownDataGrid>
+                    </RadzenColumn>
+
+                     <RadzenColumn Size="6">
+                            <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3" >@L["Value"]</RadzenText>
+                        <RadzenNumeric Class="w-100" @bind-Value="CustomerCardModel.Value" Format="N0"  @oninput="@(e => CustomerCardModel.Value = Convert.ToDecimal(e.Value))"/>
+                        <ValidationMessage For="@(() => CustomerCardModel.Value)" />
+                    </RadzenColumn>
+
+                     <RadzenColumn Size="6">
+                            <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3">@L["Balance"]</RadzenText>
+                            <RadzenNumeric Disabled="true" Class="w-100" @bind-Value="CustomerCardModel.Balance" Format="N0" />
+                        <ValidationMessage For="@(() => CustomerCardModel.Balance)" />
+                    </RadzenColumn>
+
+                     <RadzenColumn Size="6">
+                        <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3">@L["CardCreatedDate"]</RadzenText>
+                        <RadzenDatePicker Class="w-100" DateFormat="dd/MM/yyyy" @bind-Value="CustomerCardModel.CardCreatedDate" />
+                        <ValidationMessage For="@(() => CustomerCardModel.CardCreatedDate)" />
+                    </RadzenColumn>
+
+                     <RadzenColumn Size="6">
+                        <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3">@L["CardExpiredDate"]</RadzenText>
+                        <RadzenDatePicker Class="w-100" DateFormat="dd/MM/yyyy" @bind-Value="CustomerCardModel.CardExpiredDate" />
+                        <ValidationMessage For="@(() => CustomerCardModel.CardExpiredDate)" />
+                    </RadzenColumn>
+                    <RadzenColumn Size="6">
+                        <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3">@L["Code"]</RadzenText>
+                        <RadzenTextBox Class="w-100" @bind-Value="CustomerCardModel.Code" />
+                        <ValidationMessage For="@(() => CustomerCardModel.Code)" />
+                    </RadzenColumn>
+                    <RadzenColumn Size="6">
+                        
+                        <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3">@L["Description"]</RadzenText>
+                        <RadzenTextBox Class="w-100" @bind-Value="CustomerCardModel.Description" />
+                        <ValidationMessage For="@(() => CustomerCardModel.Description)" />
+                    </RadzenColumn> 
+                
+                    <RadzenColumn Size="6" class="d-flex gap-2 flex-nowrap align-items-end">
+                        <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3">@L["Active"]</RadzenText>
+                        <RadzenSwitch @bind-Value="CustomerCardModel.IsActive" />
+                    </RadzenColumn>
+                </RadzenRow>
+            </ModalBody>
+            <ModalFooter>
+                <RadzenButton ButtonStyle="ButtonStyle.Light" Icon="cancel" Click="@HideModal" Text="@L["Cancel"]"
+                    Disabled="IsDisable" />
+                <RadzenButton Text="@L["SaveChanges"]" Icon="save" ButtonType="ButtonType.Submit"
+                    Disabled="IsDisable" />
+            </ModalFooter>
+        </EditForm>
+    </ModalContent>
+</Modal>

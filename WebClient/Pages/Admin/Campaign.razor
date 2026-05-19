@@ -1,0 +1,212 @@
+﻿@page "/campaigns"
+@attribute [Authorize(Roles = "ADMIN,MANAGECATEGORIES")]
+@using ButtonType = Radzen.ButtonType
+@inject UserManagerService _userManagerService;
+@inject RoleManagerService _roleManagerService;
+@inject DistrictService _districtService;
+@inject ProvinceService _provinceService;
+@inject FirebaseService _firebaseService;
+@* @inject IFcmHelpers _fcmHelper; *@
+@inject NotificationTemplateService _notificationTemplateService;
+@inherits BaseBlazorPage
+@using Contract.Identity.UserManager;
+@using Core.Const
+@using Core.Enum;
+@using Variant = Radzen.Variant
+@using WebClient.Helper;
+@using WebClient.Service.Roles;
+@using WebClient.Service.Users;
+@using WebClient.Service.Districts
+@using WebClient.Service.Provinces
+@using WebClient.Service.Firebases
+@using WebClient.Service.NotificationTemplates;
+@inject IJSRuntime JS
+@code {
+    private async Task NavigateBack()
+    {
+        await JS.InvokeVoidAsync("history.back"); // Điều hướng quay lại trang trước
+    }
+
+}
+<RadzenRow>
+    <RadzenColumn class="mn-home-breadcrumb rz-col-12">
+        <RadzenColumn Class="rz-col-6">
+            <RadzenBreadCrumb>
+                <RadzenBreadCrumbItem Path="/" Icon="home" Style="font-size: 20px" />
+                <RadzenBreadCrumbItem Text="@HeaderTitle" Style="font-weight: 300" />
+            </RadzenBreadCrumb>
+        </RadzenColumn>
+        <RadzenColumn Class="rz-col-6" Style="display:flex;align-items: center; gap:5px">
+            <RadzenButton class="rz-border-radius-1" Click="@(() => NavigateBack())" Icon="arrow_back" Text="Quay lại" ButtonStyle="ButtonStyle.Danger" />
+          
+        </RadzenColumn>
+    </RadzenColumn>
+</RadzenRow>
+<RadzenCard class="rz-border-radius-2">
+    <Blazorise.Row >
+        <Blazorise.Column ColumnSize="ColumnSize.Is4">
+            <RadzenFieldset Text="@L["PushNotificationType"]">
+                <RadzenRadioButtonList @bind-Value="SelectedPushNotificationType" Style="display:flex;margin-bottom: 10px">
+                    <Items>
+                        @foreach (var item in (PushNotificationType[])Enum.GetValues(typeof(PushNotificationType)))
+                        {
+                            <RadzenRadioButtonListItem Text="@L[$"Enum:PushNotificationType:{(int)item}"]" Value="item" />
+                        }
+                    </Items>
+                </RadzenRadioButtonList>
+            </RadzenFieldset>
+        </Blazorise.Column>
+        <Blazorise.Column ColumnSize="ColumnSize.Is2">
+            <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3">@L["Role"]</RadzenText>
+            <RadzenDropDown AllowClear="true" AllowFiltering="true" FilterCaseSensitivity="FilterCaseSensitivity.CaseInsensitive"
+                            @bind-Value=@SelectedRoleIds Multiple="true"
+                            TextProperty="Name"
+                            ValueProperty="Id"
+                            Placeholder="Select..."
+                            Data=@Roles
+                            Class="w-100" />
+        </Blazorise.Column>
+
+        <Blazorise.Column ColumnSize="ColumnSize.Is3">
+            <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3">@L["NotificationTemplate"]</RadzenText>
+            <RadzenDropDown AllowClear="true" AllowFiltering="true"
+                             FilterCaseSensitivity="FilterCaseSensitivity.CaseInsensitive"
+                            @bind-Value=@PushNotificationDto.TemplateId Multiple="false"
+                            TextProperty="Title"
+                            ValueProperty="Id"
+                            Placeholder="Select..."
+                            Change="OnChangeSelectedTemplate"
+                            Data=@NotificationTemplates
+                            Class="w-100" />
+        </Blazorise.Column>
+        <Blazorise.Column ColumnSize="ColumnSize.Is3" Style="display:flex;align-items: center; margin-top:28px;">
+            <RadzenButton Text="@L["Search"]" Click="async () => { await OnSearchUser(); }" Icon="search" Style="margin-bottom: 20px;" />
+        </Blazorise.Column>
+    </Blazorise.Row>
+    <RZBR></RZBR>
+
+    <Blazorise.Row Style="display:flex;align-items: center">
+        <Blazorise.Column ColumnSize="ColumnSize.Is3">
+            <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3">@L["DOBFrom"]</RadzenText>
+            <RadzenDatePicker Style="width: 100%;" @bind-Value=@Filter.DobFrom />
+        </Blazorise.Column>
+
+
+        <Blazorise.Column ColumnSize="ColumnSize.Is3">
+            <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3">@L["DOBTo"]</RadzenText>
+            <RadzenDatePicker @bind-Value=@Filter.DobTo Style="width: 100%;" />
+        </Blazorise.Column>
+
+         <Blazorise.Column ColumnSize="ColumnSize.Is3">
+            <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3">@L["Province"]</RadzenText>
+            <RadzenDropDown AllowClear="true" AllowFiltering="true" FilterCaseSensitivity="FilterCaseSensitivity.CaseInsensitive"
+                            @bind-Value=@Filter.ProvinceId Multiple="false"
+                            TextProperty="Name"
+                            Change="async () => { await GetDistricts(); }"
+                            ValueProperty="Id"
+                            Placeholder="Select..."
+                            Data=@Provinces
+                            Class="w-100"/>
+        </Blazorise.Column>
+
+        <Blazorise.Column ColumnSize="ColumnSize.Is3">
+            <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3">@L["District"]</RadzenText>
+            <RadzenDropDown AllowClear="true" AllowFiltering="true" FilterCaseSensitivity="FilterCaseSensitivity.CaseInsensitive"
+                            @bind-Value=@Filter.DistrictId Multiple="false"
+                            TextProperty="Name"
+                            ValueProperty="Id"
+                            Placeholder="Select..."
+                            Data=@Districts
+                            Class="w-100"/>
+        </Blazorise.Column>
+        
+        <Blazorise.Column ColumnSize="ColumnSize.Is3">
+            <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3">@L["Gender"]</RadzenText>
+            <RadzenDropDown AllowClear="true" AllowFiltering="true" FilterCaseSensitivity="FilterCaseSensitivity.CaseInsensitive"
+                            @bind-Value=@SelectedGender Multiple="false"
+                            TextProperty="Text"
+                            ValueProperty="Value"
+                            Placeholder="Select..."
+                            Data=@Genders
+                            Class="w-100" />
+        </Blazorise.Column>
+
+        <Blazorise.Column ColumnSize="ColumnSize.Is3">
+            <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3">@L["TextSearch"]</RadzenText>
+            <RadzenTextBox Class="w-100" @bind-Value="Filter.FilterText" />
+        </Blazorise.Column>
+
+
+        <Blazorise.Column ColumnSize="ColumnSize.Is3" Style="display:flex;align-items: center; margin-top:50px;">
+            <RadzenButton Text="@L["SendNotification"]" Click="@ShowModalSendNotification" Icon="send" Style="margin-bottom: 20px;" />
+            
+        </Blazorise.Column>
+    </Blazorise.Row>
+    <RZBR></RZBR>
+
+    <RadzenDataGrid AllowFiltering="true" AllowColumnResize="true" AllowAlternatingRows="false" AllowSorting="true" PageSize="20" AllowPaging="true" 
+                    PagerHorizontalAlign="HorizontalAlign.Left" ShowPagingSummary="true"
+                    Data="@Users" TItem="UserDto" ColumnWidth="300px"
+                    AllowColumnPicking="true"
+                    FilterMode="FilterMode.Advanced"
+                    PageSizeOptions="PageSizeOptions"
+                    LogicalFilterOperator="LogicalFilterOperator.Or"
+                    FilterCaseSensitivity="FilterCaseSensitivity.CaseInsensitive"
+                    Style="width: 100%">
+        <Columns>
+            @*<RadzenDataGridColumn TItem="UserDto" Property="Id" TextAlign="TextAlign.Center" Title="@L["Id"]" Frozen="true" Width="160px" />*@
+            <RadzenDataGridColumn TItem="UserDto" Property="UserCode" TextAlign="TextAlign.Center" Title="@L["User.UserCode"]" Width="160px" />
+            <RadzenDataGridColumn TItem="UserDto" Property="FullName" TextAlign="TextAlign.Left" Title="@L["FullName"]" Width="160px" />
+             <RadzenDataGridColumn TItem="UserDto" Property="DOB" FormatString="{0:d}" TextAlign="TextAlign.Center" Title="@L["User.DOB"]" Width="160px">
+                <Template Context="data">
+                    @($"{data.DOB:dd/MM/yyyy}")
+                </Template>
+            </RadzenDataGridColumn>
+            <RadzenDataGridColumn TItem="UserDto" Property="PhoneNumber" TextAlign="TextAlign.Center" Title="@L["User.PhoneNumber"]" Width="160px"/>
+            <RadzenDataGridColumn TItem="UserDto" Property="Gender" TextAlign="TextAlign.Center" Title="@L["User.Gender"]" Width="160px" />
+            <RadzenDataGridColumn TItem="UserDto" Property="Email" TextAlign="TextAlign.Left" Title="@L["User.Email"]" Width="160px"/>
+        </Columns>
+    </RadzenDataGrid>
+</RadzenCard>
+
+
+
+<Modal @ref="SendNotificationModal">
+    <ModalContent Size="ModalSize.Large" Centered="true">
+        <ModalHeader>
+            <ModalTitle>@L["SendNotification"]</ModalTitle>
+        </ModalHeader>
+        <EditForm Model="PushNotificationDto" OnValidSubmit="async () => { await OnSendNotification(); }">
+            <ModalBody>
+                <Blazorise.Row>
+                    <Blazorise.Column ColumnSize="ColumnSize.Is12" Class="mt-2">
+                        <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3">@L["Title"]</RadzenText>
+                        <RadzenTextBox Class="w-100" @bind-Value="PushNotificationDto.Title" />
+                        <ValidationMessage For="@(() => PushNotificationDto.Title)" />
+                    </Blazorise.Column>
+
+                    <Blazorise.Column ColumnSize="ColumnSize.Is12" Class="mt-2">
+                        <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3">@L["Description"]</RadzenText>
+                        <RadzenTextArea Rows="5" Class="w-100" Name="NotificationTemplateDescription" @bind-Value="PushNotificationDto.Content" />
+                        <ValidationMessage For="@(() => PushNotificationDto.Content)" />
+                    </Blazorise.Column>
+
+                    <Blazorise.Column ColumnSize="ColumnSize.Is6">
+                        <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3">@L["Type"]</RadzenText>
+                        <RadzenDropDown AllowClear="true" AllowFiltering="true" FilterCaseSensitivity="FilterCaseSensitivity.CaseInsensitive"
+                                        @bind-Value=@SelectedPushNotificationType Multiple="false"
+                                        TextProperty="Text"
+                                        ValueProperty="Value"
+                                        Placeholder="Select..."
+                                        Data=@PushNotificationTypes
+                                        Class="w-100" />
+                    </Blazorise.Column>
+                </Blazorise.Row>
+            </ModalBody>
+            <ModalFooter>
+                <RadzenButton ButtonStyle="ButtonStyle.Light" Icon="cancel" Click="@HideNewModal" Text="@L["Cancel"]" Disabled="IsDisable" />
+                <RadzenButton Text="@L["SendNotification"]" Icon="save" ButtonType="ButtonType.Submit" Disabled="IsDisable" />
+            </ModalFooter>
+        </EditForm>
+    </ModalContent>
+</Modal>

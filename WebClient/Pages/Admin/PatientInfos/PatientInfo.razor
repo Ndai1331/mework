@@ -1,0 +1,87 @@
+﻿@page "/patients"
+@attribute [Authorize(Roles = "ADMIN,WEBSITEMANAGER")]
+@using ButtonType = Radzen.ButtonType
+@inject PatientService _patientService;
+@inject AuthenticationStateProvider GetAuthenticationStateAsync;
+@inject NavigationManager _navigationManager
+@inherits BaseBlazorPage
+@using Contract.Identity.UserManager;
+@using Color = MudBlazor.Color
+@using Variant = Radzen.Variant
+@using WebClient.Service.Patients;
+
+@if (IsPageLoading)
+{
+    <MudProgressLinear Color="Color.Primary" Indeterminate="true" Class="my-7" />
+}
+
+@inject IJSRuntime JS
+@code {
+    private async Task NavigateBack()
+    {
+        await JS.InvokeVoidAsync("history.back"); // Điều hướng quay lại trang trước
+    }
+
+}
+<RadzenRow>
+    <RadzenColumn class="mn-home-breadcrumb rz-col-12">
+        <RadzenColumn Class="rz-col-6">
+            <RadzenBreadCrumb>
+                <RadzenBreadCrumbItem Path="/" Icon="home" Style="font-size: 20px" />
+                <RadzenBreadCrumbItem Text="@HeaderTitle" Style="font-weight: 300" />
+            </RadzenBreadCrumb>
+        </RadzenColumn>
+        <RadzenColumn Class="rz-col-6" Style="display:flex;align-items: center; gap:5px">
+            <RadzenButton class="rz-border-radius-1" Click="@(() => NavigateBack())" Icon="arrow_back" Text="Quay lại" ButtonStyle="ButtonStyle.Danger" />
+            <RadzenButton class="rz-border-radius-1" Text="@L["Patient.Create"]" Icon="post_add" Click="GoToCreatePage" />
+        </RadzenColumn>
+    </RadzenColumn>
+</RadzenRow>
+
+
+<RadzenCard class="rz-border-radius-2">
+    <RadzenDataGrid AllowFiltering="true" AllowColumnResize="true" AllowAlternatingRows="false" AllowSorting="true" PageSize="20" AllowPaging="true" PagerHorizontalAlign="HorizontalAlign.Left" ShowPagingSummary="true"
+                    Data="@Patients" TItem="UserDto" ColumnWidth="300px"
+                    AllowColumnPicking="true"
+                    FilterMode="FilterMode.Advanced"
+                    PageSizeOptions="PageSizeOptions"
+                    LogicalFilterOperator="LogicalFilterOperator.Or"
+                    FilterCaseSensitivity="FilterCaseSensitivity.CaseInsensitive"
+                    IsLoading="IsLoading"
+                    Filter="ShowLoading"
+                    Sort="ShowLoading"
+                    Style="width: 100%">
+        <Columns>
+            <RadzenDataGridColumn TItem="UserDto" Property="AvatarURL" TextAlign="TextAlign.Center" Title="@L["AvatarURL"]" Frozen="true" Width="100px">
+                <Template Context="data">
+                    <RadzenImage Path="@data.AvatarURL" Style="max-width:140px; max-height:60px" />
+                </Template>
+            </RadzenDataGridColumn>
+            <RadzenDataGridColumn TItem="UserDto" Property="UserName" TextAlign="TextAlign.Center" Title="@L["User.UserName"]" Frozen="true" Width="100px" />
+            <RadzenDataGridColumn TItem="UserDto" Property="UserCode" TextAlign="TextAlign.Center" Title="@L["User.UserCode"]" Frozen="true" Width="160px" />
+            <RadzenDataGridColumn TItem="UserDto" Property="FirstName" TextAlign="TextAlign.Center" Title="@L["User.FirstName"]" Frozen="true" Width="160px" />
+            <RadzenDataGridColumn TItem="UserDto" Property="LastName" TextAlign="TextAlign.Center" Title="@L["User.LastName"]" Frozen="true" Width="160px" />
+            <RadzenDataGridColumn TItem="UserDto" Property="Gender" TextAlign="TextAlign.Center" Title="@L["User.Gender"]" Width="160px" />
+            <RadzenDataGridColumn TItem="UserDto" Property="DOB" FormatString="{0:d}" TextAlign="TextAlign.Center" Title="@L["User.DOB"]" Width="160px">
+                <Template Context="data">
+                    @($"{data.DOB:dd/MM/yyyy}")
+                </Template>
+            </RadzenDataGridColumn>
+            <RadzenDataGridColumn TItem="UserDto" Property="PhoneNumber" TextAlign="TextAlign.Center" Title="@L["User.PhoneNumber"]" Width="160px" />
+            <RadzenDataGridColumn TItem="UserDto" Property="Email" TextAlign="TextAlign.Center" Title="@L["User.Email"]" Width="160px" />
+            <RadzenDataGridColumn TItem="UserDto" Property="IsActive" FormatString="{0:d}" TextAlign="TextAlign.Center" Title="@L["User.IsActive"]" Width="160px">
+                <Template Context="data">
+                    <RadzenSwitch @bind-Value=@data.IsActive/>
+                </Template>
+            </RadzenDataGridColumn>
+            <RadzenDataGridColumn TItem="UserDto" Filterable="false" Property="UserName" TextAlign="TextAlign.Center" Title="Action" Width="160px">
+                <Template Context="data">
+                    <RadzenButton Click="() => { GoToUpdatePage(data.Id); }" Icon="edit" ButtonStyle="ButtonStyle.Light" Variant="Variant.Flat" Size="ButtonSize.Medium">
+                    </RadzenButton>
+                    <RadzenButton Click="async () => { await ShowConfirmMessage(data.Id); }" ButtonStyle="ButtonStyle.Danger" Icon="delete" Variant="Variant.Flat" Shade="Shade.Lighter" Size="ButtonSize.Medium" Class="my-1 ms-1">
+                    </RadzenButton>
+                </Template>
+            </RadzenDataGridColumn>
+        </Columns>
+    </RadzenDataGrid>
+</RadzenCard>

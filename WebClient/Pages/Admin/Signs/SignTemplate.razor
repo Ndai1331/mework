@@ -1,0 +1,308 @@
+﻿@page "/sign-templates"
+@attribute [Authorize(Roles = "ADMIN")]
+@inherits BaseBlazorPage
+@using ButtonType = Radzen.ButtonType
+@using Core.Const
+@using Core.Enum;
+@using Contract.Signs.SignTemplates;
+@using Contract.Departments
+@using Variant = Radzen.Variant
+@using WebClient.Service.Services;
+@using WebClient.Service.Departments
+@using WebClient.Service.Signs.SignGroups
+@using WebClient.Service.Signs.SignTemplates
+@using WebClient.Service.Upload
+@using WebClient.Service.Users;
+@inject DepartmentService _departmentService;
+@inject UserManagerService _userManagerService;
+@inject NavigationManager _navigationManager
+@inject UploadService _uploadService;
+@inject SignGroupService _signGroupService;
+@inject SignTemplateService _signTemplateService;
+@inject SignTemplateSignerService _signTemplateSignerService;
+@inject SignTemplateDepartmentService _signTemplateDepartmentService;
+@inject IJSRuntime JS
+@code {
+    private async Task NavigateBack()
+    {
+        await JS.InvokeVoidAsync("history.back"); // Điều hướng quay lại trang trước
+    }
+}
+<RadzenRow>
+    <RadzenColumn class="mn-home-breadcrumb rz-col-12">
+        <RadzenColumn Class="rz-col-6">
+            <RadzenBreadCrumb>
+                <RadzenBreadCrumbItem Path="/" Icon="home" Style="font-size: 20px" />
+                <RadzenBreadCrumbItem Text="@HeaderTitle" Style="font-weight: 300" />
+            </RadzenBreadCrumb>
+        </RadzenColumn>
+        <RadzenColumn Class="rz-col-6" Style="display:flex;align-items: center; gap:5px">
+            <RadzenButton class="rz-border-radius-1" Click="@NavigateBack" Icon="arrow_back" Text="Quay lại" ButtonStyle="ButtonStyle.Danger" />
+            <RadzenButton class="rz-border-radius-1" Click="async () => {await ShowCreateOrUpdateModal(default);}" Icon="post_add" Text="@L["Create"]" />
+        </RadzenColumn>
+    </RadzenColumn>
+</RadzenRow>
+
+@if (IsLoading)
+{
+    <MudProgressLinear Color="MudBlazor.Color.Primary" Indeterminate="true" Class="my-7" />
+}
+else
+{
+    <RadzenCard class="rz-border-radius-2">
+        <Blazorise.Row Style="display:flex;align-items: center">
+            <Blazorise.Column ColumnSize="ColumnSize.Is12" Style="display:flex;align-items: center">
+                <RadzenDataGrid AllowFiltering="true" AllowColumnResize="true" AllowAlternatingRows="false" AllowSorting="true"
+                                PageSize="20" AllowPaging="true" PagerHorizontalAlign="HorizontalAlign.Left" ShowPagingSummary="true"
+                                Data="@SignTemplateList" TItem="SignTemplateDto" ColumnWidth="300px"
+                                AllowColumnPicking="true"
+                                FilterMode="FilterMode.Advanced"
+                                PageSizeOptions="PageSizeOptions"
+                                LogicalFilterOperator="LogicalFilterOperator.Or"
+                                FilterCaseSensitivity="FilterCaseSensitivity.CaseInsensitive"
+                                Style="width: 100%">
+                    <Columns>
+                        <RadzenDataGridColumn TItem="SignTemplateDto" Property="Code" TextAlign="TextAlign.Center" Title="@L["Code"]" Frozen="true" Width="100px" />
+                        <RadzenDataGridColumn TItem="SignTemplateDto" Property="Name" Title="@L["Name"]" Width="200px" />
+                        <RadzenDataGridColumn TItem="SignTemplateDto" Property="DepartmentName" Title="@L["Department"]" Width="150px" />
+                        <RadzenDataGridColumn TItem="SignTemplateDto" Property="ApprovalProcess" TextAlign="TextAlign.Center" Title="@L["ApprovalProcess"]" Width="200px">
+                            <Template Context="data">
+                                <Text>@L[$"ApprovalProcess.{data.ApprovalProcess}"]</Text>
+                            </Template>
+                        </RadzenDataGridColumn>
+                        <RadzenDataGridColumn TItem="SignTemplateDto" Property="FileName" Title="@L["FileName"]" Width="150px" />
+                        <RadzenDataGridColumn TItem="SignTemplateDto" Property="Note" Title="@L["Describe"]" />
+                        <RadzenDataGridColumn TItem="SignTemplateDto" Property="IsActive" TextAlign="TextAlign.Center" Title="@L["Status"]" Width="150px">
+                            <Template Context="data">
+                                <RadzenSwitch Value="@data.IsActive" Disabled="true" />
+                            </Template>
+                        </RadzenDataGridColumn>
+                        <RadzenDataGridColumn TItem="SignTemplateDto" Property="Name" Title="@L["Action"]" TextAlign="TextAlign.Center" Frozen="true" Width="160px" Filterable="false">
+                            <Template Context="data">
+                                <RadzenButton Click="async () => {await ShowCreateOrUpdateModal(data.Id);}" Icon="edit" ButtonStyle="ButtonStyle.Light" Variant="Variant.Flat" Size="ButtonSize.Medium">
+                                </RadzenButton>
+
+                                <RadzenButton Click="async () => { await ShowConfirmMessage(data.Id); }" ButtonStyle="ButtonStyle.Danger" Icon="delete" Variant="Variant.Flat" Shade="Shade.Lighter" Size="ButtonSize.Medium" Class="my-1 ms-1">
+                                </RadzenButton>
+                            </Template>
+                        </RadzenDataGridColumn>
+                    </Columns>
+                </RadzenDataGrid>
+            </Blazorise.Column>
+        </Blazorise.Row>
+
+    </RadzenCard>
+}
+
+<Modal @ref="CreateOrUpdateModal">
+    <ModalContent Size="ModalSize.Large" Centered="true">
+        <ModalHeader>
+            <ModalTitle>@CreateUpdateTitle</ModalTitle>
+        </ModalHeader>
+        <EditForm Model="CreateUpdateSignTemplate" OnValidSubmit="OnCreateUpdateSignTemplate">
+            <ModalBody>
+                <DataAnnotationsValidator />
+                <RadzenTabs RenderMode="TabRenderMode.Client">
+                    <Tabs>
+                        <RadzenTabsItem Text="@L["SignatureTemplate"]">
+                            <div class="container-fluid p-3">
+                                <!-- Row 1: SignGroup, Code, Name -->
+                                <div class="row mb-3">
+                                    <!-- SignGroup -->
+                                    <div class="col-md-4 col-sm-12">
+                                        <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3">
+                                            @L["SignGroup"] <Span TextColor="TextColor.Danger">*</Span>
+                                        </RadzenText>
+                                        <RadzenDropDownDataGrid Multiple="false"
+                                                                Style="width: 100%"
+                                                                AllowClear="true" AllowFiltering="false"
+                                                                FilterCaseSensitivity="FilterCaseSensitivity.CaseInsensitive"
+                                                                TextProperty="Name"
+                                                                ValueProperty="Id"
+                                                                LoadData=@GetGroups
+                                                                @bind-Value="CreateUpdateSignTemplate.SignGroupId"
+                                                                Data=@SignGroups>
+                                            <Columns>
+                                                <RadzenDropDownDataGridColumn Property="Name" Title="@L["Name"]" Width="200px" />
+                                            </Columns>
+                                        </RadzenDropDownDataGrid>
+                                    </div>
+                                    <!-- Code -->
+                                    <div class="col-md-4 col-sm-12">
+                                        <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3">
+                                            @L["Code"] <Span TextColor="TextColor.Danger">*</Span>:
+                                        </RadzenText>
+                                        <RadzenTextBox Class="w-100" @bind-Value="CreateUpdateSignTemplate.Code" />
+                                        <ValidationMessage For="@(() => CreateUpdateSignTemplate.Code)" />
+                                    </div>
+                                    <!-- Name -->
+                                    <div class="col-md-4 col-sm-12">
+                                        <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3">
+                                            @L["Name"] <Span TextColor="TextColor.Danger">*</Span>
+                                        </RadzenText>
+                                        <RadzenTextBox Class="w-100" @bind-Value="CreateUpdateSignTemplate.Name" />
+                                        <ValidationMessage For="@(() => CreateUpdateSignTemplate.Name)" />
+                                    </div>
+                                </div>
+
+                                <!-- Row 2: Describe -->
+                                <div class="row mb-3">
+                                    <div class="col-12">
+                                        <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3">
+                                            @L["Describe"]
+                                        </RadzenText>
+                                        <RadzenTextArea Class="w-100" @bind-Value="CreateUpdateSignTemplate.Note" />
+                                    </div>
+                                </div>
+
+                                <!-- Row 3: ApprovalProcess & PrintTemplate -->
+                                <div class="row mb-3">
+                                    <!-- ApprovalProcess -->
+                                    <div class="col-md-4 col-sm-12">
+                                        <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3">
+                                            @L["ApprovalProcess"]
+                                        </RadzenText>
+                                        <RadzenDropDown @bind-Value="CreateUpdateSignTemplate.ApprovalProcess"
+                                                        Data="@ApprovalProcesses"
+                                                        TextProperty="Text"
+                                                        ValueProperty="Value"
+                                                        Style="width: 100%" />
+                                    </div>
+                                    <!-- PrintTemplate & Upload -->
+                                    <div class="col-md-8 col-sm-12">
+                                        <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3">
+                                            @L["PrintTemplate"] | <Span TextColor="TextColor.Danger"><a href="/Mau_trinh_ky.docx">Tải file mẫu</a></Span>
+                                        </RadzenText>
+                                        <Div Flex="Flex.Row">
+                                            <!-- Upload File: Nhãn được tích hợp trong nút hiển thị text -->
+                                            <RZInputFile Icon="upload_file"
+                                                         Accept=".doc,.docx"
+                                                         Style="display: flex; align-items: center; min-width:123px; max-width:205px; margin:0; cursor:pointer; background-color:#dc3545"
+                                                         Text="@L["UploadFile"]"
+                                                         Event="async (e) => { await OnChangeFileAtNewModal(e); }">
+                                            </RZInputFile>
+                                            <Div Margin="Blazorise.Margin.Is2.FromStart" Flex="Flex.AlignItems.Center">
+                                                <RadzenText TextStyle="TextStyle.Caption">
+                                                    @(UploadFile?.Name ?? CreateUpdateSignTemplate.FileName)
+                                                </RadzenText>
+                                            </Div>
+                                        </Div>
+                                    </div>
+                                </div>
+
+                                <!-- Row 4: Approver Button -->
+                                <div class="row mb-3">
+                                    <div class="col-12">
+                                        <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3">
+                                            @L["Approver"]
+                                        </RadzenText>
+                                        <RadzenButton Click="@AddNewApprover" Text="@L["AddApprover"]" Icon="send" ButtonStyle="ButtonStyle.Secondary" />
+                                    </div>
+                                </div>
+
+                                <!-- Row 5: Danh sách Signers -->
+                                @foreach (var item in CreateUpdateSignTemplate.Signers)
+                                {
+                                    <div class="row mb-3">
+                                        <!-- Cột 1: FullName Dropdown & Action (Delete) -->
+                                        <div class="col-md-8 col-sm-12">
+                                            <!-- Nhãn FullName -->
+                                            <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3">
+                                                @L["FullName"]
+                                            </RadzenText>
+                                            <Blazorise.Row>
+                                                <!-- Dropdown chọn người ký -->
+                                                <Blazorise.Column ColumnSize="ColumnSize.Is8" Margin="Blazorise.Margin.Is2.FromBottom">
+                                                    <RadzenDropDownDataGrid Multiple="false"
+                                                                            Style="width: 100%"
+                                                                            AllowClear="false" AllowFiltering="true"
+                                                                            FilterCaseSensitivity="FilterCaseSensitivity.CaseInsensitive"
+                                                                            TextProperty="FullName"
+                                                                            ValueProperty="Id"
+                                                                            LoadData="@(async (args) => { await GetUserByFilters(args?.Filter, !item.IsDigital); })"
+                                                                            @bind-Value="item.UserId"
+                                                                            Data="@Users">
+                                                        <Columns>
+                                                            <RadzenDropDownDataGridColumn Property="FullName" Title="@L["Name"]" Width="200px" />
+                                                        </Columns>
+                                                    </RadzenDropDownDataGrid>
+                                                </Blazorise.Column>
+                                                <Blazorise.Column ColumnSize="ColumnSize.Is4" Margin="Blazorise.Margin.Is2.FromBottom">
+                                                    <RadzenButton Click="() => { RemoveSigner(item.Id > 0 ? item.Id : item.Index); }"
+                                                                  Text="@L["Delete"]"
+                                                                  Icon="remove"
+                                                                  ButtonStyle="ButtonStyle.Danger" />
+                                                </Blazorise.Column>
+                                            </Blazorise.Row>
+                                        </div>
+
+                                        <!-- Cột 2: DigitalSign -->
+                                        <div class="col-md-2 col-sm-6 d-flex flex-column align-items-center justify-content-center">
+                                            <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3">
+                                                @L["DigitalSign"]
+                                            </RadzenText>
+                                            <RadzenCheckBox @bind-Value="@item.IsDigital" Name="IsDigital" />
+                                        </div>
+
+                                        <!-- Cột 3: ApproveDeadline -->
+                                        <div class="col-md-2 col-sm-6 d-flex flex-column align-items-center justify-content-left">
+                                            <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3">
+                                                @L["ApproveDeadline"]
+                                            </RadzenText>
+                                            <RadzenNumeric Style="width:100%" @bind-Value="item.Deadline" />
+                                        </div>
+                                    </div>
+                                }
+
+                                <!-- Row cuối: 2 dòng cuối (2 cột mỗi dòng) -->
+                                <div class="row mb-3">
+                                    <!-- Status -->
+                                    <div class="col-md-3 col-sm-6 d-flex flex-column align-items-center justify-content-left">
+                                        <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3">
+                                            @L["Status"]
+                                        </RadzenText>
+                                        <RadzenSwitch @bind-Value="CreateUpdateSignTemplate.IsActive" />
+                                    </div>
+                                    <!-- IsEdit -->
+                                    <div class="col-md-3 col-sm-6 d-flex flex-column align-items-center justify-content-left">
+                                        <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3">
+                                            @L["IsEdit"]
+                                        </RadzenText>
+                                        <RadzenCheckBox @bind-Value="@CreateUpdateSignTemplate.IsEdit" Name="IsEdit" />
+                                    </div>
+                                </div>
+                            </div>
+                        </RadzenTabsItem>
+                        <RadzenTabsItem Text="@L["Department"]">
+                            <Div Flex="Flex.Row.JustifyContent.Between">
+                                <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3">@L["User.Departments"]</RadzenText>
+                                <RadzenTextBox @bind-Value="DepartmentFilter" Change="(args) => DepartmentFilterChanged(args)" Placeholder="Tìm phòng ban" />
+                            </Div>
+                            <RadzenTree AllowCheckBoxes="true"
+                                        @bind-CheckedValues=@SelectedDepartments
+                                        Data=@HierarchicalDepartments
+                                        Style="width:100%">
+                                <RadzenTreeLevel TextProperty="Name" ChildrenProperty="ChildDepartment"
+                                                 Expanded="(value) => true"
+                                                 HasChildren=@(e => (e as DepartmentDto).ChildDepartment.Any())>
+                                    <Template Context="data">
+                                        <div style="display: flex;width:100%;justify-content: space-between;align-items: center">
+                                            <div style="display: flex">
+                                                <RadzenIcon Icon="home_work" />
+                                                <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3" Style="margin-bottom: 0">@data.Text</RadzenText>
+                                            </div>
+                                        </div>
+                                    </Template>
+                                </RadzenTreeLevel>
+                            </RadzenTree>
+                        </RadzenTabsItem>
+                    </Tabs>
+                </RadzenTabs>
+            </ModalBody>
+            <ModalFooter>
+                <RadzenButton ButtonStyle="ButtonStyle.Light" Icon="cancel" Click="@HideCreateOrUpdateModal" Disabled="IsProcessing" Text="@L["Cancel"]" />
+                <RadzenButton Text="@L["SaveChanges"]" Icon="save" Disabled="IsProcessing" ButtonType="ButtonType.Submit" />
+            </ModalFooter>
+        </EditForm>
+    </ModalContent>
+</Modal>

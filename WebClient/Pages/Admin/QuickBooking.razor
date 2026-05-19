@@ -1,0 +1,405 @@
+﻿@page "/quick-booking"
+@attribute [Authorize(Roles = "ADMIN,STAFF")]
+@using ButtonType = Radzen.ButtonType
+@inject DoctorInfoService _doctorInfoService;
+@inject DoctorServiceService _doctorService;
+@inject QuickBookingService _quickBookingService;
+@inject ServiceService _serviceService;
+@inject UserManagerService _userManagerService;
+@inject UploadService _uploadService;
+@inject RoleManagerService _roleManagerService;
+@inject PositionService _positionService;
+@inject DepartmentService _departmentService;
+@inject CompanyService _companyService;
+@inherits BaseBlazorPage
+@using Core.Const
+@using Core.Enum
+@using WebClient.Service.QuickBookings
+@using WebClient.Service.DoctorInfos
+@using WebClient.Service.DoctorServices
+@using WebClient.Service.Services;
+@using WebClient.Service.Departments
+@using WebClient.Service.Positions
+@using WebClient.Service.Companys;
+@using WebClient.Service.JS
+@using WebClient.Service.Roles
+@using WebClient.Service.Upload
+@using WebClient.Service.Users
+@using Contract.QuickBookings;
+@using Contract.Departments
+@using Variant = Radzen.Variant
+@using Color = MudBlazor.Color
+@inject IJSRuntime JS
+@code {
+    private async Task NavigateBack()
+    {
+        await JS.InvokeVoidAsync("history.back"); 
+    }
+}
+<RadzenRow>
+    <RadzenColumn class="mn-home-breadcrumb rz-col-12">
+        <RadzenColumn Class="rz-col-6">
+            <RadzenBreadCrumb>
+                <RadzenBreadCrumbItem Path="/" Icon="home" Style="font-size: 20px" />
+                <RadzenBreadCrumbItem Text="@HeaderTitle" Style="font-weight: 300" />
+            </RadzenBreadCrumb>
+        </RadzenColumn>
+        <RadzenColumn Class="rz-col-6" Style="display:flex;align-items: center; gap:5px">
+            <RadzenButton class="rz-border-radius-1" Click="@(() => NavigateBack())" Icon="arrow_back" Text="Quay lại" ButtonStyle="ButtonStyle.Danger" />
+            <RadzenButton class="rz-border-radius-1" Text="@L["CreateQuickBooking"]" Icon="post_add" Click="@(async () => { await ShowModal(null); })" />
+            <RadzenButton class="rz-border-radius-1" Text="@L["Export"]" Click="@ExportToExcel" Icon="download" />
+        </RadzenColumn>
+    </RadzenColumn>
+</RadzenRow>
+
+
+@if (IsLoading)
+{
+    <MudProgressLinear Color="Color.Primary" Indeterminate="true" Class="my-7" />
+}
+
+
+<RadzenCard class="rz-border-radius-2">
+
+      <Blazorise.Row Style="display:flex;align-items: center">
+            <Blazorise.Column ColumnSize="ColumnSize.Is2" Style="display:flex;align-items: center">
+                <RadzenIcon Icon="calendar_today" Style="margin-right: 7px;font-size: 28px;color: deeppink" />
+                <DateRangePicker @bind-StartDate="Timeline.StartDay" @bind-EndDate="Timeline.EndDay" Ranges="DateRanges"
+                                    DateFormat="@DateFormatType.DateFormat"
+                                    OnClosed="OnChangedDate"
+                                    class="form-control form-control-md" placeholder="Select Date..." style="width:220px">
+                </DateRangePicker>
+            </Blazorise.Column>
+            <RZBR></RZBR>
+        </Blazorise.Row>
+        
+    <RadzenDataGrid AllowFiltering="true" 
+                    AllowColumnResize="true" 
+                    AllowAlternatingRows="false" 
+                    AllowSorting="true" 
+                    PageSize="20"
+                    AllowPaging="true" 
+                    PagerHorizontalAlign="HorizontalAlign.Left" 
+                    ShowPagingSummary="true"
+                    Data="@QuickBookings" 
+                    TItem="QuickBookingDto"
+                    ColumnWidth="300px"
+                    AllowColumnPicking="true"
+                    FilterMode="FilterMode.Advanced"
+                    PageSizeOptions="PageSizeOptions"
+                    LogicalFilterOperator="LogicalFilterOperator.Or"
+                    FilterCaseSensitivity="FilterCaseSensitivity.CaseInsensitive"
+                    Style="width: 100%">
+        <Columns>
+
+            <RadzenDataGridColumn TItem="QuickBookingDto" Property="FullName" TextAlign="TextAlign.Center" Title="@L["Name"]" Frozen="true" Width="160px"/>
+            <RadzenDataGridColumn TItem="QuickBookingDto" Property="Phone" TextAlign="TextAlign.Center" Title="@L["PhoneNumber"]" Frozen="true" Width="160px"/>
+            <RadzenDataGridColumn TItem="QuickBookingDto" Property="YearOfBirth" TextAlign="TextAlign.Center" Title="@L["YearOfBirth"]" Frozen="true" Width="80px"/>
+            <RadzenDataGridColumn TItem="QuickBookingDto" Property="Gender" TextAlign="TextAlign.Center" Title="@L["Gender"]" Frozen="true" Width="80px">
+                <Template Context="data">
+                    <RadzenBadge 
+                        BadgeStyle="@(data.Gender == 1 ? BadgeStyle.Success : data.Gender == 2 ? BadgeStyle.Warning : BadgeStyle.Danger)" 
+                        Text="@(data.Gender == 1 ? @L["Male"] : data.Gender == 2 ? @L["Female"] : @L["Other"])" />
+                </Template>
+            </RadzenDataGridColumn>
+            <RadzenDataGridColumn TItem="QuickBookingDto" Property="IdentityNumberOrPassport" TextAlign="TextAlign.Center" Title="@L["IdentityNumberOrPassport"]" Frozen="true" Width="160px"/>
+            <RadzenDataGridColumn TItem="QuickBookingDto" Property="Address" TextAlign="TextAlign.Center" Title="@L["Address"]" Frozen="true" Width="160px"/>
+            <RadzenDataGridColumn TItem="QuickBookingDto" Property="RegisterTime" TextAlign="TextAlign.Center" Title="@L["RegisterTime"]" Frozen="true" Width="160px"/>
+            <RadzenDataGridColumn TItem="QuickBookingDto" Property="Status" TextAlign="TextAlign.Center" Title="@L["Status"]" Frozen="true" Width="160px">
+                <Template Context="data">
+                    <RadzenBadge 
+                        BadgeStyle="@(data.Status == QuickBookingStatus.Pending ? BadgeStyle.Warning : data.Status == QuickBookingStatus.Confirmed ? BadgeStyle.Success : BadgeStyle.Danger)" 
+                        Text="@(data.Status == QuickBookingStatus.Pending ? @L["Pending"] : data.Status == QuickBookingStatus.Confirmed ? @L["Confirmed"] : @L["Canceled"])" />
+                </Template>
+            </RadzenDataGridColumn>
+            <RadzenDataGridColumn TItem="QuickBookingDto" Property="UserName" TextAlign="TextAlign.Center" Title="@L["User.UserName"]" Frozen="true" Width="160px"/>
+            <RadzenDataGridColumn TItem="QuickBookingDto" Property="DoctorFullName" TextAlign="TextAlign.Center" Title="@L["User.Doctor"]" Frozen="true" Width="160px"/>
+            <RadzenDataGridColumn TItem="QuickBookingDto" Property="Campaign" TextAlign="TextAlign.Center" Title="@L["Appointment.Campaign"]" Width="160px" />
+            <RadzenDataGridColumn TItem="QuickBookingDto" Property="Click" TextAlign="TextAlign.Center" Title="@L["Appointment.Click"]" Width="160px" />
+            <RadzenDataGridColumn TItem="QuickBookingDto"  Title="@L["Action"]" TextAlign="TextAlign.Center" Frozen="true" Width="200px" Filterable="false">
+                <Template Context="data">
+            
+
+                    <RadzenButton  Disabled="@(data.UserId != null && data.UserId != Guid.Empty)" Class="rz-border-radius-1" Click="async () => { await ShowNewUserModal(data.Id); }" Icon="post_add" ButtonStyle="ButtonStyle.Primary" Variant="Variant.Flat" Size="ButtonSize.Medium">
+                        @L["CreateUser"]
+                    </RadzenButton>
+
+                    <RadzenButton Disabled="@(data.Status == QuickBookingStatus.Confirmed)" Click="async () => { await ShowConfirmMessage(data.Id); }" ButtonStyle="ButtonStyle.Success" Icon="check" Variant="Variant.Flat" Shade="Shade.Lighter" Size="ButtonSize.Medium" Class="my-1 ms-1">
+                    </RadzenButton>
+
+                    <RadzenButton  Click="async () => { await ShowModal(data.Id); }" Icon="edit" ButtonStyle="ButtonStyle.Light" Variant="Variant.Flat" Size="ButtonSize.Medium" Class="my-1 ms-1">
+                    </RadzenButton>
+
+                    <RadzenButton Click="async () => { await ShowDeleteMessage(data.Id); }" ButtonStyle="ButtonStyle.Danger" Icon="delete" Variant="Variant.Flat" Shade="Shade.Lighter" Size="ButtonSize.Medium" Class="my-1 ms-1">
+                    </RadzenButton>
+                </Template>
+            </RadzenDataGridColumn>
+        </Columns>
+    </RadzenDataGrid>
+</RadzenCard>
+
+
+<Modal @ref="CreateOrUpdateModal">
+    <ModalContent Size="ModalSize.Large" Centered="true">
+        <ModalHeader>
+            <ModalTitle>@L["QuickBooking"]</ModalTitle>
+        </ModalHeader>
+        <EditForm Model="NewQuickBooking" OnValidSubmit="async () => { await CreateOrUpdateQuickBooking(); }">
+            <ModalBody>
+                <DataAnnotationsValidator/>
+
+                <RadzenRow>
+                    <RadzenColumn class="rz-col-12">
+                        <RadzenColumn>
+                            <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3">@L["FullName"]</RadzenText>
+                            <RadzenTextBox Class="w-100" @bind-Value="NewQuickBooking.FullName"/>
+                            <ValidationMessage For="@(() => NewQuickBooking.FullName)"/>
+                        </RadzenColumn>
+                    </RadzenColumn>
+                </RadzenRow>
+
+                <RadzenRow>
+                    <RadzenColumn Class="rz-col-4">
+                        <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3">@L["PhoneNumber"]</RadzenText>
+                        <RadzenTextBox Class="w-100" @bind-Value="NewQuickBooking.Phone"/>
+                        <ValidationMessage For="@(() => NewQuickBooking.Phone)"/>
+                    </RadzenColumn>
+                    <RadzenColumn Class="rz-col-4">
+                        <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3">@L["RegisterDate"]</RadzenText>
+                        <RadzenDatePicker Class="w-100" @bind-Value="NewQuickBooking.RegisterTime" DateFormat="dd/MM/yyyy"/>
+                        <ValidationMessage For="@(() => NewQuickBooking.RegisterTime)"/>
+                    </RadzenColumn>
+                      <RadzenColumn Class="rz-col-4">
+                        <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3">@L["RegisterTime"]</RadzenText>
+                        <RadzenDatePicker style="display: block; width: 100%" 
+                                                @bind-Value="@openDateTime" 
+                                                Change="UpdateTimeToRegisterTime"
+                                                Name="OpenTime" 
+                                                ShowTime="true" 
+                                                HourFormat="24"
+                                                TimeOnly="true"/>
+                    </RadzenColumn>
+                </RadzenRow>
+
+                <RadzenRow>
+                    <RadzenColumn class="rz-col-12">
+                        <RadzenColumn>
+                            <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3">@L["User.Doctor"]</RadzenText>
+                            <RadzenDropDownDataGrid Multiple="false"
+                                                Style="width: 100%"
+                                                AllowClear="true" AllowFiltering="true"
+                                                FilterCaseSensitivity="FilterCaseSensitivity.CaseInsensitive"
+                                                TextProperty="FullName"
+                                                ValueProperty="Id"
+                                                Change="@(async () => { await GetServicesByDoctorId(); })"
+                                                LoadData=@GetDoctors
+                                                @bind-Value="NewQuickBooking.DoctorId"
+                                                Data=@Doctors>
+                                <Columns>
+                                    <RadzenDropDownDataGridColumn Property="FullName" Title="Full Name" Width="200px"/>
+                                </Columns>
+                            </RadzenDropDownDataGrid>
+                        </RadzenColumn>
+                    </RadzenColumn>
+                </RadzenRow>
+
+                <RadzenRow>
+                    <RadzenColumn class="rz-col-12">
+                        <RadzenColumn>
+                            <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3">@L["Service"]</RadzenText>
+                            <RadzenDropDown Style="width: 100%" @bind-Value="NewQuickBooking.ServiceId" 
+                            Data="@ServiceSelects" TextProperty="Name" ValueProperty="Id" />
+                        </RadzenColumn>
+                    </RadzenColumn>
+                </RadzenRow>
+
+                <RadzenRow>
+                    <RadzenColumn class="rz-col-12">
+                        <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3">@L["Booking.Note"]</RadzenText>
+                        <RadzenTextArea Rows="6" Class="w-100" @bind-Value="NewQuickBooking.Note"/>
+                    </RadzenColumn>
+                </RadzenRow>
+                @if(NewQuickBooking.Id != Guid.Empty){
+                    <RadzenRow>
+                        <RadzenColumn class="rz-col-12">
+                            <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3">@L["Booking.ConfirmationNote"]</RadzenText>
+                            <RadzenTextArea Rows="6" Class="w-100" @bind-Value="NewQuickBooking.ConfirmationNote"/>
+                        </RadzenColumn>
+                    </RadzenRow>
+                }
+            </ModalBody>
+            <ModalFooter>
+                <RadzenButton ButtonStyle="ButtonStyle.Light" Icon="cancel" Click="@HideModal" Text="@L["Cancel"]" Disabled="IsDisable"/>
+                <RadzenButton Text="@L["SaveChanges"]" Icon="save" ButtonType="ButtonType.Submit" Disabled="IsDisable"/>
+            </ModalFooter>
+        </EditForm>
+    </ModalContent>
+</Modal>
+
+
+
+
+<Modal @ref="CreateUserModal">
+    <ModalContent Size="ModalSize.Large" Centered="true" Scrollable="false">
+        <ModalHeader>
+            <ModalTitle>@L["User"]</ModalTitle>
+            </ModalHeader>
+            <EditForm Model="NewUser" OnValidSubmit="async () => { await CreateUser(); }">
+                <ModalBody Style="overflow: auto;padding: 20px">
+                    <RadzenTabs RenderMode="TabRenderMode.Client">
+                        <Tabs>
+                            <RadzenTabsItem Text="@L["User"]">
+                                <DataAnnotationsValidator />
+                                <Blazorise.Row>
+                                    <Blazorise.Column ColumnSize="ColumnSize.Is6.OnDesktop">
+                                        <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3">@L["User.FirstName"]</RadzenText>
+                                        <RadzenTextBox Class="w-100" @bind-Value="NewUser.FirstName" />
+                                        <ValidationMessage For="@(() => NewUser.FirstName)" />
+
+                                        <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3"> @L["User.LastName"] </RadzenText>
+                                        <RadzenTextBox Class="w-100" @bind-Value="NewUser.LastName" />
+                                        <ValidationMessage For="@(() => NewUser.LastName)" />
+
+                                        <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3">@L["User.UserCode"] </RadzenText>
+                                        <RadzenTextBox Class="w-100" @bind-Value="NewUser.UserCode" />
+                                        <ValidationMessage For="@(() => NewUser.UserCode)" />
+
+                                        <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3">@L["User.PhoneNumber"] </RadzenText>
+                                        <RadzenTextBox Class="w-100" @bind-Value="NewUser.PhoneNumber" />
+                                        <ValidationMessage For="@(() => NewUser.PhoneNumber)" />
+
+                                        <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3">@L["User.Password"]</RadzenText>
+                                        <RadzenPassword Class="w-100" @bind-Value="NewUser.Password" />
+                                        <ValidationMessage For="@(() => NewUser.Password)" />
+
+                                        <RZBR></RZBR>
+                                        <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3" Style="display: inline">@L["User.IsActive"]</RadzenText>
+                                        <RadzenSwitch @bind-Value=@NewUser.IsActive />
+                                        <ValidationMessage For="@(() => NewUser.IsActive)" />
+
+
+                                    </Blazorise.Column>
+                                    <Blazorise.Column ColumnSize="ColumnSize.Is6.OnDesktop">
+                                        <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3">@L["User.PasswordConfirmation"]</RadzenText>
+                                        <RadzenPassword Class="w-100" @bind-Value="NewUser.PasswordConfirm" />
+                                        <ValidationMessage For="@(() => NewUser.PasswordConfirm)" />
+
+
+                                        <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3">@L["User.Email"]</RadzenText>
+                                        <RadzenTextBox Class="w-100" @bind-Value="NewUser.Email" />
+                                        <ValidationMessage For="@(() => NewUser.Email)" />
+                                        <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3">@L["User.DOB"]</RadzenText>
+                                        <RadzenDatePicker @bind-Value=@NewUser.DOB DateFormat="dd/MM/yyyy" Class="w-100" />
+                                        <ValidationMessage For="@(() => NewUser.DOB)" />
+
+
+
+                                        <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3">@L["User.Gender"]</RadzenText>
+                                        <RadzenRadioButtonList @bind-Value="NewUser.Gender" Style="display:flex;margin-bottom: 10px">
+                                            <Items>
+                                                @foreach (var item in (Gender[])Enum.GetValues(typeof(Gender)))
+                                            {
+                                                <RadzenRadioButtonListItem Text="@L[$"Enum:Gender:{(int)item}"]" Value="item" />
+                                            }
+                                        </Items>
+                                    </RadzenRadioButtonList>
+
+
+                                    <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3">Roles</RadzenText>
+                                    <RadzenDropDown AllowClear="true" AllowFiltering="true" FilterCaseSensitivity="FilterCaseSensitivity.CaseInsensitive"
+                                                    @bind-Value=@SelectedRoles Multiple="true" Placeholder="Select..." Data=@RoleNames
+                                                    Change="OnCreateSelectedRoles" Class="w-100" />
+
+
+                                    <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3">@L["User.Position"]</RadzenText>
+                                        <RadzenDropDown AllowClear="true" AllowFiltering="true" FilterCaseSensitivity="FilterCaseSensitivity.CaseInsensitive"
+                                                        @bind-Value=@SelectedPositionId Multiple="false"
+                                                        TextProperty="Name"
+                                                        ValueProperty="Id"
+                                                        Placeholder="Select..."
+                                                        Data=@Positions
+                                                        Class="w-100" />
+
+                                        <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3">@L["Company"]</RadzenText>
+                                        <RadzenDropDown AllowClear="true" AllowFiltering="true" FilterCaseSensitivity="FilterCaseSensitivity.CaseInsensitive"
+                                                        @bind-Value=@SelectedCompanyId
+                                                        TextProperty="Name"
+                                                        ValueProperty="Id"
+                                                        Multiple="false" Placeholder="Select..." Data=@Companies
+                                                        Class="w-100" />
+
+
+
+                                    </Blazorise.Column>
+                                </Blazorise.Row>
+
+
+                            </RadzenTabsItem>
+                            <RadzenTabsItem Text="@L["User.Departments"]">
+
+                                <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3">@L["User.Departments"]</RadzenText>
+                                <RadzenTree Data=@HierarchicalDepartments Style="width:100%"
+                                            AllowCheckBoxes="true"
+                                            @bind-CheckedValues="SelectedDepartments">
+                                    <RadzenTreeLevel TextProperty="Name" ChildrenProperty="ChildDepartment"
+                                                     Expanded="@(value => true)"
+                                                     HasChildren=@(e => (e as DepartmentDto).ChildDepartment.Any())>
+                                        <Template Context="data">
+                                            <div style="display: flex;width:100%;justify-content: space-between;align-items: center">
+                                                <div style="display: flex">
+                                                    <img src="https://upload.wikimedia.org/wikipedia/commons/4/44/BMW.svg" style="width: 20px; margin-right: 8px;" />
+                                                    <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3" Style="margin-bottom: 0">@data.Text</RadzenText>
+                                                </div>
+
+                                            </div>
+
+                                        </Template>
+                                    </RadzenTreeLevel>
+                                </RadzenTree>
+                            </RadzenTabsItem>
+
+                            <RadzenTabsItem Text="@L["User.SignConfig"]">
+                                <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3">@L["User.SignConfig"]</RadzenText>
+                                <RadzenRow Gap="20px" Style="width: 100%">
+                                    <RadzenColumn Size="6">
+                                        <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3">Key</RadzenText>
+                                        <RadzenTextBox Class="w-100" @bind-Value="NewUser.SignKey" />
+
+                                        <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3">Secret</RadzenText>
+                                        <RadzenTextBox Class="w-100" @bind-Value="NewUser.SignSecrect" />
+
+                                        <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3">Upload Sign Image</RadzenText>
+                                        <div style="display: flex;align-items: center;gap: 5px">
+                                            <MudFileUpload T="IBrowserFile" FilesChanged="UploadSignImageFiles">
+                                                <ButtonTemplate Context="data">
+                                                    <MudIconButton HtmlTag="label" Color="MudBlazor.Color.Info" Icon="@Icons.Material.Filled.PhotoCamera"
+                                                                for="@data">
+                                                    </MudIconButton>
+                                                </ButtonTemplate>
+                                            </MudFileUpload>
+                                            <div>@SignImageFile?.Name</div>
+                                        </div>
+                                    </RadzenColumn>
+                                    <RadzenColumn Size="6">
+
+                                        <MudBadge Overlap="true" Bordered="true">
+                                            <MudAvatar Image="@NewUser.SignImgageUrl" Size="MudBlazor.Size.Large"
+                                                    Style="width: 150px;height: 150px" />
+                                        </MudBadge>
+                                    </RadzenColumn>
+                                </RadzenRow>
+                            </RadzenTabsItem>
+                        </Tabs>
+
+                    </RadzenTabs>
+
+
+                </ModalBody>
+                <ModalFooter>
+                    <RadzenButton ButtonStyle="ButtonStyle.Light" Icon="cancel" Click="@HideNewUserModal" Text="@L["Cancel"]" Disabled="IsDisable" />
+                    <RadzenButton Text="@L["SaveChanges"]" Icon="save" ButtonType="ButtonType.Submit" Disabled="IsDisable" />
+                </ModalFooter>
+            </EditForm>
+        </ModalContent>
+</Modal>
+

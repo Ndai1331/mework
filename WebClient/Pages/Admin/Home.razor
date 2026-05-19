@@ -1,0 +1,1206 @@
+@page "/"
+@layout AxisLayout
+@attribute [Authorize]
+@inherits BaseBlazorPage
+
+@inject IJSRuntime JS
+
+@using Core.Const
+@using Core.Enum
+@using WebClient.Setting
+@using System.Security.Claims;
+@using Color = MudBlazor.Color
+@using Variant = Radzen.Variant
+@inject AuthenticationStateProvider AuthenticationStateProvider
+@using WebClient.Service.AppConfigs;
+@inject AppConfigService _appConfigService;
+@using Contract.AppConfigs;
+@inject HttpClient Http
+@inject MudBlazor.IDialogService DialogService
+@using Microsoft.AspNetCore.WebUtilities
+@inject IConfiguration Configuration
+
+
+
+@inject NavigationManager _navigationManager;
+
+
+@if (IsLoading)
+{
+    <MudProgressLinear Color="Color.Primary" Indeterminate="true" Class="my-7" />
+}
+else
+{
+    <div class="axis-home">
+        <RadzenRow class="rz-col-10  rz-col-md-12 rz-col-lg-10 ">
+            <AuthorizeView>
+                @if (context.User.IsInRole("PATIENT"))
+                {
+                    <div class="access-denied-container">
+                        <MudPaper Elevation="3" Class="access-denied-card">
+                            <MudIcon Icon="Icons.Material.Filled.Warning" Color="Color.Error" />
+                            <h1>Access Denied</h1>
+                            <p>Oops! You don’t have permission to view this page.</p>
+                        </MudPaper>
+                    </div>
+                }
+                else
+                {
+
+                    <RadzenRow class="rz-col-12" JustifyContent="Radzen.JustifyContent.Center" AlignItems="Radzen.AlignItems.Center">
+                        <RadzenColumn Size="9" Color="Color.Primary">
+                            <RadzenText TextStyle="TextStyle.H5" Color="Color.Primary">
+                                VPB - HỆ THỐNG QUẢN TRỊ NỘI BỘ
+                            </RadzenText>
+                        </RadzenColumn>
+                        <RadzenColumn Size="3" Color="Color.Primary" Style="text-align:right">
+                            @if (isChildMenuVisible)
+                            {
+                                <div style="justify-content:end; align-content:center">
+                                    <RadzenButton Click=@(args => BackToParentMenus()) Icon="arrow_back" Text="Quay lại" ButtonStyle="ButtonStyle.Danger" />
+                                </div>
+                            }
+                        </RadzenColumn>
+                    </RadzenRow>
+
+                    <RadzenRow class="axis-home-menu rz-col-12  rz-col-md-12 rz-col-lg-12" @onkeydown="HandleKeyPress" tabindex="0" JustifyContent="Radzen.JustifyContent.Center" AlignItems="Radzen.AlignItems.Center">
+                        @if (!isChildMenuVisible)
+                        {
+                            <!-- Menu cha -->
+                            @foreach (var menu in filteredMenus)
+                            {
+                                if (string.IsNullOrEmpty(menu.Url))
+                                {
+                                    <RadzenColumn class="menu-parent rz-col-2 rz-col-md-4 rz-col-lg-3 fade-in" @onclick="(() => ShowChildMenu(menu.Id))">
+                                        <RadzenRow JustifyContent="Radzen.JustifyContent.Center" AlignItems="Radzen.AlignItems.Center">
+                                            <RadzenColumn Size="12">
+                                                <MudAvatar Color="Color.Primary">
+                                                    <MudIcon Icon="@menu.Icon" />
+                                                </MudAvatar>
+                                            </RadzenColumn>
+                                            <RadzenColumn Size="12" Color="Color.Primary">
+                                                <RadzenText TextStyle="TextStyle.H6" class="text-uppercase" Color="Color.Primary">
+                                                    @menu.Title
+                                                </RadzenText>
+                                                <RadzenText TextStyle="TextStyle.Overline">
+                                                    @menu.Description
+                                                </RadzenText>
+                                            </RadzenColumn>
+                                        </RadzenRow>
+                                    </RadzenColumn>
+                                }
+                                else
+                                {
+                                    <RadzenColumn class="menu-parent rz-col-2 rz-col-md-4 rz-col-lg-3 fade-in" @onclick="(() => NavigateToChild(menu.Url))">
+                                        <RadzenRow JustifyContent="Radzen.JustifyContent.Center" AlignItems="Radzen.AlignItems.Center">
+                                            <RadzenColumn Size="12">
+                                                <MudAvatar Color="Color.Primary">
+                                                    <MudIcon Icon="@menu.Icon" />
+                                                </MudAvatar>
+                                            </RadzenColumn>
+                                            <RadzenColumn Size="12" Color="Color.Primary">
+                                                <RadzenText TextStyle="TextStyle.H6" class="text-uppercase" Color="Color.Primary">
+                                                    @menu.Title
+                                                </RadzenText>
+                                                <RadzenText TextStyle="TextStyle.Overline">
+                                                    @menu.Description
+                                                </RadzenText>
+                                            </RadzenColumn>
+                                        </RadzenRow>
+                                    </RadzenColumn>
+                                }
+                            }
+                        }
+                        else
+                        {
+                            <!-- Menu con -->
+                            <RadzenColumn class="menu-child rz-col-12 fade-in">
+                                <RadzenRow>
+                                    @foreach (var child in selectedChildMenus)
+                                    {
+                                        <RadzenColumn class="mn-child rz-col-4 rz-col-md-6 rz-col-lg-4"
+                                                      @onclick="(() => NavigateToChild(child.Url))">
+                                            <div class="menu-child-item">
+                                                <RadzenRow JustifyContent="Radzen.JustifyContent.Center" AlignItems="Radzen.AlignItems.Center">
+                                                    <RadzenColumn Size="3" Style="text-align:center">
+                                                        <MudAvatar Color="Color.Secondary">
+                                                            <MudIcon Icon="@child.Icon" />
+                                                        </MudAvatar>
+                                                    </RadzenColumn>
+                                                    <RadzenColumn Size="9" Color="Color.Primary">
+                                                        <RadzenText class="text-uppercase pt-2" TextStyle="TextStyle.H6" Color="Color.Primary">
+                                                            @child.Title
+                                                        </RadzenText>
+                                                        <RadzenText TextStyle="TextStyle.Overline">
+                                                            @child.Description
+                                                        </RadzenText>
+                                                    </RadzenColumn>
+                                                </RadzenRow>
+                                            </div>
+                                        </RadzenColumn>
+                                    }
+                                </RadzenRow>
+                            </RadzenColumn>
+                        }
+                    </RadzenRow>
+                    @if (!isChildMenuVisible)
+                    {
+                        <RadzenRow>
+                            <RadzenColumn Size="12" class="fade-in">
+                                <RadzenText TextStyle="TextStyle.Subtitle1" class="text-uppercase">
+                                    Truy cập nhanh
+                                </RadzenText>
+                                <div class="quickmenu-container-horizontal">
+                                    @foreach (var child in frequentChildMenus.Take(10))
+                                    {
+                                        <div class="quickmenu-item-horizontal rz-col-2 rz-col-md-4 rz-col-lg-2 fade-in" @onclick="(() => NavigateToFrequentMenu(child))">
+                                            <MudIcon Icon="@child.Icon" />
+                                            <span>@child.Title</span>
+                                        </div>
+                                    }
+                                </div>
+                            </RadzenColumn>
+                        </RadzenRow>
+                    }
+                }
+            </AuthorizeView>
+        </RadzenRow>
+    </div>
+
+}
+@code {
+    [Inject] private NavigationManager NavigationManager { get; set; } = default!;
+    private List<ChildMenu> selectedChildMenus = new();
+    private List<ChildMenu> frequentChildMenus = new();
+    private bool isChildMenuVisible = false;
+    private bool isQuickMenuVisible = true;
+    private List<Menu> filteredMenus = new();
+    private Company company;
+
+    //LOC MENU
+    // private void FilterMenusByCompanyModules(Company company)
+    // {
+    //     filteredMenus = filteredMenus.Where(menu =>
+    //     {
+    //         if (menu.Id == 22 && !company.ModuleChat) return false;
+    //         if (menu.Id == 110 && !company.ModuleWeb) return false;
+    //         if (menu.Id == 99 && !company.ModuleBusiness) return false;
+    //         if (menu.Id == 66 && !company.ModuleCrm) return false;
+    //         if (menu.Id == 55 && !company.ModuleSurvey) return false;
+    //         if (menu.Id == 33 && !company.ModuleSign) return false;
+    //         return true;
+    //     }).ToList();
+    // }
+    private void FilterMenusByRoles(List<string> userRoles)
+    {
+        filteredMenus = parentMenus
+            .Where(menu => menu.Roles.Any(role => userRoles.Contains(role))) // Kiểm tra vai trò với menu cha
+            .Select(menu =>
+            {
+                menu.Children = menu.Children
+                    .Where(child => child.Roles.Any(role => userRoles.Contains(role))) // Kiểm tra vai trò với menu con
+                    .ToList();
+                return menu;
+            })
+            .Where(menu => menu.Children.Any() || !menu.Children.Any()) // Bỏ menu nếu không có menu con phù hợp
+            .ToList();
+    }
+
+    private void ToggleQuickMenu()
+    {
+        isQuickMenuVisible = !isQuickMenuVisible;
+    }
+    private List<Menu> parentMenus = new()
+    {
+        new Menu
+        {
+            Id = 11,
+            Title = "WORKSPACE",
+            Description = "Không gian làm việc cá nhân",
+            Icon = Icons.Material.Outlined.Work,
+            Roles = new List<string> { "STAFF" },
+            Children = new List<ChildMenu>
+            {
+                new ChildMenu
+                {
+                    Id = 111,
+                    Title = "My Dashboard",
+                    Description = "Không gian làm việc cá nhân",
+                    Icon = Icons.Material.Outlined.Dashboard,
+                     Roles = new List<string> { "STAFF" },
+                    Url = "/my-dashboard"
+                },
+                new ChildMenu
+                {
+                    Id = 112,
+                    Title = "Dự án của tôi",
+                    Description = "Quản lý các dự án cá nhân tham gia",
+                    Icon = Icons.Material.Outlined.Work,
+                     Roles = new List<string> { "STAFF" },
+                    Url = "/my-project"
+                },
+                new ChildMenu
+                {
+                    Id = 113,
+                    Title = "Công việc của tôi",
+                    Description = "Quản lý các nhiệm vụ cá nhân",
+                    Icon = Icons.Material.Outlined.Task,
+                     Roles = new List<string> { "STAFF" },
+                    Url = "/my-task"
+                }
+                ,
+                new ChildMenu
+                {
+                    Id = 114,
+                    Title = "Văn bản điều hành",
+                    Description = "Văn bản & thư viện tài liệu quy trình",
+                    Icon = Icons.Material.Outlined.DocumentScanner,
+                     Roles = new List<string> { "STAFF" },
+                    Url = "/share-with-me"
+                }
+                ,
+                new ChildMenu
+                {
+                    Id = 115,
+                    Title = "Thông báo",
+                    Description = "Thông báo chung...!",
+                    Icon = Icons.Material.Outlined.Notifications,
+                     Roles = new List<string> { "STAFF" },
+                    Url = "/notifications"
+                }
+                ,
+                new ChildMenu
+                {
+                    Id = 116,
+                    Title = "Danh bạ nội bộ",
+                    Description = "Danh bạ nội bộ & đánh giá nhân viên",
+                    Icon = Icons.Material.Outlined.Contacts,
+                     Roles = new List<string> { "STAFF" },
+                    Url = "/phone-book"
+                },
+                new ChildMenu
+                {
+                    Id = 116,
+                    Title = "Đánh giá",
+                    Description = "Danh sách đánh giá nhân viên",
+                    Icon = Icons.Material.Outlined.Person,
+                     Roles = new List<string> { "STAFF" },
+                    Url = "/employee-reviews"
+                }
+            }
+        },
+         new Menu
+        {
+            Id = 22,
+            Title = "TRÒ TRUYỆN NỘI BỘ",
+            Description = "Trao đổi nội bộ",
+            Icon = Icons.Material.Outlined.Chat,
+            Roles = new List<string> { "STAFF" },
+            Url = "/chat"
+            //   Children = new List<ChildMenu>
+            // {
+            //     new ChildMenu
+            //     {
+            //         Id = 221,
+            //         Title = "Trò chuyện",
+            //         Description = "Trao đổi nội bộ",
+            //         Icon = Icons.Material.Outlined.Dashboard,
+            //         Roles = new List<string> { "STAFF" },
+            //         Url = "/chat"
+            //     }
+            // }
+
+        },
+         new Menu
+        {
+            Id = 33,
+            Title = " KÝ DUYỆT",
+            Description = "Mẫu & trình ký, ký duyệt điện tử",
+            Icon = Icons.Material.Outlined.ListAlt,
+            // Icon = Icons.Material.Outlined.Description,
+            Roles = new List<string> { "STAFF" },
+            Url = "/sign-approvals"
+            // Children = new List<ChildMenu>
+            // {
+            //     new ChildMenu
+            //     {
+            //         Id = 331,
+            //         Title = "Trình ký",
+            //         Description = "Trình ký duyệt",
+            //         Icon = Icons.Material.Outlined.List,
+            //          Roles = new List<string> { "STAFF" },
+            //         Url = "/my-signs"
+            //         // Url = "/my-file"
+            //     },
+            //     new ChildMenu
+            //     {
+            //         Id = 332,
+            //         Title = "Ký duyệt",
+            //         Description = "Văn bản chờ phê duyệt",
+            //         Icon = Icons.Material.Outlined.ListAlt,
+            //          Roles = new List<string> { "STAFF" },
+            //         Url = "/sign-approvals"
+            //         // Url = "/my-signing-file"
+            //     }
+            // }
+        },
+         new Menu
+        {
+            Id = 44,
+            Title = "SỰ KIỆN - HỌP",
+            Description = "Quản lý lịch & sự kiện",
+            Icon = Icons.Material.Outlined.Event,
+             Roles = new List<string> { "GENERALPLANNING", "ADMIN" },
+            Children = new List<ChildMenu>
+            {
+                new ChildMenu
+                {
+                    Id = 441,
+                    Title = "Nội dung họp",
+                    Description = "Quản lý nội dung họp",
+                    Icon = Icons.Material.Outlined.MeetingRoom,
+                     Roles = new List<string> { "GENERALPLANNING", "ADMIN" },
+                    Url = "/meeting-content"
+                },
+                new ChildMenu
+                {
+                    Id = 442,
+                    Title = "Sự kiện",
+                    Description = "Quản lý sự kiện",
+                    Icon = Icons.Material.Outlined.EventAvailable,
+                     Roles = new List<string> { "GENERALPLANNING" , "ADMIN"},
+                    Url = "/work-schedule"
+                }
+            }
+        },
+         new Menu
+        {
+            Id = 55,
+            Title = "Khảo sát hài lòng",
+            Description = "Quản lý chất lượng & Ý kiến KSHL",
+            Icon = Icons.Material.Outlined.Feedback,
+             Roles = new List<string> { "QUALITYMANAGER", "ADMIN" },
+            Children = new List<ChildMenu>
+            {
+                new ChildMenu
+                {
+                    Id = 551,
+                    Title = "Dashboard",
+                    Description = "Tổng quan KSHL",
+                    Icon = Icons.Material.Outlined.BarChart,
+             Roles = new List<string> { "QUALITYMANAGER", "ADMIN" },
+                    Url = "/unit-statistics"
+                },
+                new ChildMenu
+                {
+                    Id = 552,
+                    Title = "Ý kiến KSHL",
+                    Description = "Ý kiến khảo sát hài lòng",
+                    Icon = Icons.Material.Outlined.ListAlt,
+             Roles = new List<string> { "QUALITYMANAGER", "ADMIN" },
+                    Url = "/unit-reviews"
+                }
+            }
+        },
+         new Menu
+        {
+            Id = 66,
+            Title = "CHĂM SÓC KHÁCH HÀNG",
+            Description = "Lịch hẹn & chăm sóc khách hàng",
+            Icon = Icons.Material.Outlined.VerifiedUser,
+            Roles = new List<string> { "ADMIN","CS" },
+            Children = new List<ChildMenu>
+            {
+                new ChildMenu
+                {
+                    Id = 661,
+                    Title = "Quản lý lịch hẹn",
+                    Description = "Lịch hẹn khám, đăng ký dịch vụ",
+                    Icon = Icons.Material.Outlined.List,
+                     Roles = new List<string> { "ADMIN","CS" },
+                    Url = "/appointments"
+                },
+                new ChildMenu
+                {
+                    Id = 1114,
+                    Title = "Đặt lịch nhanh",
+                    Description = "đặt lịch nhanh",
+                    Icon = Icons.Material.Outlined.List,
+                    Roles = new List<string> { "ADMIN","WEBSITEMANAGER" },
+                    Url = "/quick-booking"
+                },
+                new ChildMenu
+                {
+                    Id = 662,
+                    Title = "Chiến dịch",
+                    Description = "Chiến dịch marketing",
+                    Icon = Icons.Material.Outlined.List,
+                     Roles = new List<string> { "ADMIN","CS" },
+                    Url = "/campaigns"
+                },
+                new ChildMenu
+                {
+                    Id = 663,
+                    Title = "Mẫu thông báo",
+                    Description = "Quản lý mẫu thông báo",
+                    Icon = Icons.Material.Outlined.List,
+                     Roles = new List<string> { "ADMIN","CS" },
+                    Url = "/notification-templates"
+                },
+                new ChildMenu
+                {
+                    Id = 664,
+                    Title = "Lịch sử",
+                    Description = "Lịch sử gửi thông báo",
+                    Icon = Icons.Material.Outlined.List,
+                     Roles = new List<string> { "ADMIN","CS" },
+                    Url = "/notification-histories"
+                }
+            }
+        },
+         new Menu
+        {
+            Id = 77,
+            Title = "QUẢN LÝ TÀI LIỆU",
+            Description = "Quản lý vản bản & thư viện tài liệu",
+            Icon = Icons.Material.Outlined.DocumentScanner,
+             Roles = new List<string> { "ADMIN","DOCUMENTMANAGER" },
+            Children = new List<ChildMenu>
+            {
+                new ChildMenu
+                {
+                    Id = 771,
+                    Title = "Tài liệu",
+                    Description = "Quản lý tài liệu & quy trình",
+                    Icon = Icons.Material.Outlined.DocumentScanner,
+                       Roles = new List<string> { "ADMIN","DOCUMENTMANAGER" },
+                    Url = "/document-file"
+                },
+                new ChildMenu
+                {
+                    Id = 772,
+                    Title = "Loại văn bản",
+                    Description = "Loại tài liệu & văn bản",
+                    Icon = Icons.Material.Outlined.List,
+                       Roles = new List<string> { "ADMIN","DOCUMENTMANAGER" },
+                    Url = "/file-types"
+                },
+                new ChildMenu
+                {
+                    Id = 773,
+                    Title = "Thư mục tài liệu",
+                    Description = "Thư mục tài liệu & văn bản",
+                    Icon = Icons.Material.Outlined.List,
+                       Roles = new List<string> { "ADMIN","DOCUMENTMANAGER" },
+                    Url = "/file-folders"
+                },
+                new ChildMenu
+                {
+                    Id = 774,
+                    Title = "Đơn vị ban hành",
+                    Description = "Quản lý đơn vị ban hành",
+                    Icon = Icons.Material.Outlined.List,
+                       Roles = new List<string> { "ADMIN","DOCUMENTMANAGER" },
+                    Url = "/issuing-agency"
+                }
+            }
+        },
+        //  new Menu
+        // {
+        //     Id = 88,
+        //     Title = "BÁO CÁO",
+        //     Description = "Hệ thống báo cáo nội bộ",
+        //     Icon = Icons.Material.Outlined.Report,
+        //        Roles = new List<string> { "ADMIN","REPORTS" },
+        //     Children = new List<ChildMenu>
+        //     {
+        //         new ChildMenu
+        //         {
+        //             Id = 881,
+        //             Title = "Báo cáo công việc",
+        //             Description = "Tổng quan dự án & công việc",
+        //             Icon = Icons.Material.Outlined.List,
+        //              Roles = new List<string> { "ADMIN","REPORTS" },
+        //             Url = "/report"
+        //         }
+        //         ,
+        //         new ChildMenu
+        //         {
+        //             Id = 882,
+        //             Title = "Dự án",
+        //             Description = "Theo dõi giám sát dự án",
+        //              Roles = new List<string> { "ADMIN","REPORTS" },
+        //             Icon = Icons.Material.Outlined.List,
+        //             Url = "/project"
+        //         }
+        //         ,
+        //         new ChildMenu
+        //         {
+        //             Id = 883,
+        //             Title = "Công việc",
+        //             Description = "Theo dõi giám sát nhiệm vụ",
+        //              Roles = new List<string> { "ADMIN","REPORTS" },
+        //             Icon = Icons.Material.Outlined.List,
+        //             Url = "/tasks"
+        //         },
+        //         new ChildMenu
+        //         {
+        //             Id = 884,
+        //             Title = "Kudo Box",
+        //             Description = "Ý kiến đánh giá nhân viên",
+        //              Roles = new List<string> { "ADMIN","REPORTS" },
+        //             Icon = Icons.Material.Outlined.List,
+        //             Url = "/user-reviews"
+        //         }
+        //     }
+        // },
+         new Menu
+        {
+            Id = 99,
+            Title = "DOANH NGHIỆP",
+            Description = "Doanh nghiệp & Thẻ khách hàng",
+            Icon = Icons.Material.Outlined.AddBusiness,
+             Roles = new List<string> { "ADMIN","CASHIER" },
+            Children = new List<ChildMenu>
+            {
+                new ChildMenu
+                {
+                    Id = 991,
+                    Title = "Dashboard",
+                    Description = "Tổng quan KSK",
+                    Icon = Icons.Material.Outlined.List,
+                    Roles = new List<string> { "ADMIN" },
+                    Url = "/dashboard-companies"
+                },
+                new ChildMenu
+                {
+                    Id = 992,
+                    Title = "Loại thẻ",
+                    Description = "Loại thẻ khách hàng",
+                    Icon = Icons.Material.Outlined.List,
+                    Roles = new List<string> { "ADMIN","CASHIER" },
+                    Url = "/card-types"
+                },
+                new ChildMenu
+                {
+                    Id = 993,
+                    Title = "Quản lý thẻ",
+                    Description = "Danh sách - đăng ký thẻ",
+                    Icon = Icons.Material.Outlined.List,
+                    Roles = new List<string> { "ADMIN","CASHIER" },
+                    Url = "/customer-cards"
+                },
+                new ChildMenu
+                {
+                    Id = 994,
+                    Title = "Hạn mức & Nạp",
+                    Description = "Quản lý hạn mức & nạp tiền",
+                    Icon = Icons.Material.Outlined.List,
+                    Roles = new List<string> { "ADMIN","CASHIER" },
+                    Url = "/customer-card-deposits"
+                },
+                new ChildMenu
+                {
+                    Id = 995,
+                    Title = "Thanh toán",
+                    Description = "Thanh toán & Báo cáo",
+                    Icon = Icons.Material.Outlined.List,
+                    Roles = new List<string> { "ADMIN","CASHIER" },
+                    Url = "/customer-card-payments"
+                },
+                new ChildMenu
+                {
+                    Id = 996,
+                    Title = "Khách hàng",
+                    Description = "Quản lý khách hàng",
+                    Icon = Icons.Material.Outlined.List,
+                    Roles = new List<string> { "ADMIN","CASHIER" },
+                    Url = "/company-users"
+                },
+                new ChildMenu
+                {
+                    Id = 997,
+                    Title = "Kết quả khám",
+                    Description = "Quản lý lịch sử KCB",
+                    Icon = Icons.Material.Outlined.List,
+                    Roles = new List<string> { "ADMIN" },
+                    Url = "/company-result-examinations"
+                }
+            }
+        },
+        new Menu
+        {
+            Id = 100,
+            Title = "DANH MỤC",
+            Description = "Hệ thống danh mục dùng chung",
+            Icon = Icons.Material.Outlined.Category,
+            Roles = new List<string> { "ADMIN","MANAGECATEGORIES" },
+            Children = new List<ChildMenu>
+            {
+                new ChildMenu
+                {
+                    Id = 1001,
+                    Title = "Mã bệnh ICD10",
+                    Description = "Danh mục mã bệnh",
+                    Icon = Icons.Material.Outlined.List,
+                    Roles = new List<string> { "ADMIN","MANAGECATEGORIES" },
+                    Url = "/icd10s"
+                },
+                new ChildMenu
+                {
+                    Id = 1002,
+                    Title = "Bộ phận",
+                    Description = "Danh mục phòng ban",
+                    Icon = Icons.Material.Outlined.List,
+                    Roles = new List<string> { "ADMIN","MANAGECATEGORIES" },
+                    Url = "/departments"
+                },
+                new ChildMenu
+                {
+                    Id = 1003,
+                    Title = "Vị trí",
+                    Description = "Danh mục vị trí làm việc",
+                    Icon = Icons.Material.Outlined.List,
+                    Roles = new List<string> { "ADMIN","MANAGECATEGORIES" },
+                    Url = "/positions"
+                },
+                new ChildMenu
+                {
+                    Id = 1004,
+                    Title = "Huyết áp",
+                    Description = "Chỉ số huyết áp & tư vấn",
+                    Icon = Icons.Material.Outlined.List,
+                    Roles = new List<string> { "ADMIN","MANAGECATEGORIES" },
+                    Url = "/blood-pressures"
+                }
+                ,
+                new ChildMenu
+                {
+                    Id = 1005,
+                    Title = "Nhóm máu",
+                    Description = "Danh mục nhóm máu",
+                    Icon = Icons.Material.Outlined.List,
+                    Roles = new List<string> { "ADMIN","MANAGECATEGORIES" },
+                    Url = "/blood-types"
+                }
+                ,
+                new ChildMenu
+                {
+                    Id = 1006,
+                    Title = "Đường huyết",
+                    Description = "Chỉ số đường huyết & tư vấn",
+                    Icon = Icons.Material.Outlined.List,
+                    Roles = new List<string> { "ADMIN","MANAGECATEGORIES" },
+                    Url = "/glycemicIndexs"
+                },
+                new ChildMenu
+                {
+                    Id = 1007,
+                    Title = "BMI",
+                    Description = "Chỉ số cơ thể & tư vấn",
+                    Icon = Icons.Material.Outlined.List,
+                    Roles = new List<string> { "ADMIN","MANAGECATEGORIES" },
+                    Url = "/bmis"
+                }
+                ,
+                new ChildMenu
+                {
+                    Id = 1008,
+                    Title = "Quốc gia",
+                    Description = "Danh mục quốc gia",
+                    Icon = Icons.Material.Outlined.List,
+                    Roles = new List<string> { "ADMIN","MANAGECATEGORIES" },
+                    Url = "/countrys"
+                }
+                 ,
+                new ChildMenu
+                {
+                    Id = 1009,
+                    Title = "Tỉnh thành",
+                    Description = "Danh mục tỉnh thành",
+                    Icon = Icons.Material.Outlined.List,
+                    Roles = new List<string> { "ADMIN","MANAGECATEGORIES" },
+                    Url = "/provinces"
+                }
+                 ,
+                new ChildMenu
+                {
+                    Id = 1010,
+                    Title = "Quận/huyện",
+                    Description = "Danh mục quận/huyện",
+                    Icon = Icons.Material.Outlined.List,
+                    Roles = new List<string> { "ADMIN","MANAGECATEGORIES" },
+                    Url = "/districts"
+                }
+                ,
+                new ChildMenu
+                {
+                    Id = 1011,
+                    Title = "Phường/xã",
+                    Description = "Danh mục phường/xã",
+                    Icon = Icons.Material.Outlined.List,
+                    Roles = new List<string> { "ADMIN","MANAGECATEGORIES" },
+                    Url = "/wards"
+                },
+                new ChildMenu
+                {
+                    Id = 1012,
+                    Title = "Vị trí KSHL",
+                    Description = "Vị trí khảo sát hài lòng",
+                    Icon = Icons.Material.Outlined.List,
+                    Roles = new List<string> { "ADMIN","MANAGECATEGORIES" },
+                    Url = "/units"
+                },
+                 new ChildMenu
+                {
+                    Id = 333,
+                    Title = "Mẫu trình ký",
+                    Description = "Mẫu trình phê duyệt",
+                    Icon = Icons.Material.Outlined.ListAlt,
+                     Roles = new List<string> { "STAFF" },
+                    Url = "/sign-templates"
+                    // Url = "/my-template-sign-file"
+                },
+                new ChildMenu
+                {
+                    Id = 334,
+                    Title = "Nhóm trình ký",
+                    Description = "Các nhóm trình phê duyệt",
+                    Icon = Icons.Material.Outlined.ListAlt,
+                     Roles = new List<string> { "STAFF" },
+                    Url = "/sign-groups"
+                    // Url = "/my-project-template"
+                },
+                 new ChildMenu
+                {
+                    Id = 334,
+                    Title = "Mẫu dự án",
+                    Description = "Mẫu quy trình dự án",
+                    Icon = Icons.Material.Outlined.ListAlt,
+                     Roles = new List<string> { "STAFF" },
+                     Url = "/my-project-template"
+                },
+                new ChildMenu
+                {
+                    Id = 1013,
+                    Title = "Nhóm KSHL",
+                    Description = "Nhóm khảo sát hài lòng",
+                    Icon = Icons.Material.Outlined.List,
+                    Roles = new List<string> { "ADMIN","MANAGECATEGORIES" },
+                    Url = "/unit-types"
+                }
+            }
+        },
+        new Menu
+        {
+            Id = 110,
+            Title = "QUẢN TRỊ WEB",
+            Description = "Quản lý trang thông tin điện tử",
+            Icon = Icons.Material.Outlined.Web,
+            Roles = new List<string> { "ADMIN","WEBSITEMANAGER" },
+            Children = new List<ChildMenu>
+            {
+                new ChildMenu
+                {
+                    Id = 1113,
+                    Title = "Dashboard",
+                    Description = "Tổng quan về trang thông tin",
+                    Icon = Icons.Material.Outlined.DashboardCustomize,
+                     Roles = new List<string> { "ADMIN","WEBSITEMANAGER" },
+                    Url = "/dashboard-web"
+                },
+
+                new ChildMenu
+                {
+                    Id = 1115,
+                    Title = "Chuyên mục tin",
+                    Description = "Quản lý chuyên mục tin",
+                    Icon = Icons.Material.Outlined.List,
+                     Roles = new List<string> { "ADMIN","WEBSITEMANAGER" },
+                    Url = "/post-categories"
+                },
+                new ChildMenu
+                {
+                    Id = 1116,
+                    Title = "Tin tức",
+                    Description = "Quản lý tin tức",
+                    Icon = Icons.Material.Outlined.List,
+                     Roles = new List<string> { "ADMIN","WEBSITEMANAGER" },
+                    Url = "/posts"
+                },
+                 new ChildMenu
+                {
+                    Id = 1117,
+                    Title = "Nhóm dịch vụ",
+                    Description = "Quản lý nhóm dịch vụ",
+                    Icon = Icons.Material.Outlined.List,
+                     Roles = new List<string> { "ADMIN","WEBSITEMANAGER" },
+                    Url = "/service-types"
+                },
+                new ChildMenu
+                {
+                    Id = 1118,
+                    Title = "Dịch vụ",
+                    Description = "Quản lý dịch vụ",
+                    Icon = Icons.Material.Outlined.List,
+                     Roles = new List<string> { "ADMIN","WEBSITEMANAGER" },
+                    Url = "/services"
+                },
+                new ChildMenu
+                {
+                    Id = 1119,
+                    Title = "Chuyên khoa",
+                    Description = "Quản lý chuyên khoa",
+                    Icon = Icons.Material.Outlined.List,
+                     Roles = new List<string> { "ADMIN","WEBSITEMANAGER" },
+                    Url = "/specialties"
+                },
+                new ChildMenu
+                {
+                    Id = 1120,
+                    Title = "Chuyên gia",
+                    Description = "Quản lý thông tin chuyên gia",
+                    Icon = Icons.Material.Outlined.List,
+                     Roles = new List<string> { "ADMIN","WEBSITEMANAGER" },
+                    Url = "/doctor-infos"
+                },
+                new ChildMenu
+                {
+                    Id = 1121,
+                    Title = "Khách hàng",
+                    Description = "Quản lý thông tin khách hàng",
+                    Icon = Icons.Material.Outlined.List,
+                     Roles = new List<string> { "ADMIN","WEBSITEMANAGER" },
+                    Url = "/patients"
+                },
+                new ChildMenu
+                {
+                    Id = 1122,
+                    Title = "Banner",
+                    Description = "Quản lý banner web/app",
+                    Icon = Icons.Material.Outlined.List,
+                     Roles = new List<string> { "ADMIN","WEBSITEMANAGER" },
+                    Url = "/web-banners"
+                },
+                new ChildMenu
+                {
+                    Id = 1123,
+                    Title = "Menu",
+                    Description = "Quản lý Menu",
+                    Icon = Icons.Material.Outlined.List,
+                     Roles = new List<string> { "ADMIN","WEBSITEMANAGER" },
+                    Url = "/web-menus"
+                }
+
+            }
+        },
+         new Menu
+        {
+            Id = 120,
+            Title = "QUẢN TRỊ HỆ THỐNG",
+            Description = "Quản trị hệ thống",
+            Icon = Icons.Material.Outlined.AdminPanelSettings,
+             Roles = new List<string> { "ADMIN"},
+            Children = new List<ChildMenu>
+            {
+                new ChildMenu
+                {
+                    Id = 1201,
+                    Title = "Công ty",
+                    Description = "Quản lý công ty",
+                    Icon = Icons.Material.Outlined.List,
+                    Roles = new List<string> { "ADMIN"},
+                    Url = "/companies"
+                },
+                new ChildMenu
+                {
+                    Id = 1202,
+                    Title = "Người dùng",
+                    Description = "Quản lý người dùng",
+                    Icon = Icons.Material.Outlined.VerifiedUser,
+                    Roles = new List<string> { "ADMIN"},
+                    Url = "/users"
+                }
+                ,
+                new ChildMenu
+                {
+                    Id = 1203,
+                    Title = "Vai trò",
+                    Description = "Vai trò hệ thống",
+                    Icon = Icons.Material.Outlined.SupervisedUserCircle,
+                    Roles = new List<string> { "ADMIN"},
+                    Url = "/roles"
+                }
+                ,
+                new ChildMenu
+                {
+                    Id = 1204,
+                    Title = "Cấu hình",
+                    Description = "Cấu hình hệ thống",
+                    Icon = Icons.Material.Outlined.Settings,
+                    Roles = new List<string> { "ADMIN"},
+                    Url = "/app-config"
+                }
+                 ,
+                new ChildMenu
+                {
+                    Id = 1205,
+                    Title = "Lịch sử",
+                    Description = "Lịch sử tác động hệ thống",
+                    Icon = Icons.Material.Outlined.Settings,
+                    Roles = new List<string> { "ADMIN"},
+                    Url = "/app-history"
+                }
+            }
+        },
+    };
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadFrequentChildMenusFromLocalStorage();
+        UpdateFrequentChildMenus();
+        //loc menu
+        var authState = await AuthenticationStateProvider.GetAuthenticationStateAsync();
+        var user = authState.User;
+
+        if (user.Identity?.IsAuthenticated == true)
+        {
+            var roles = user.Claims.Where(c => c.Type == ClaimTypes.Role).Select(c => c.Value).ToList();
+
+            FilterMenusByWebMenuConfig(); // Lọc menu theo WebMenu từ cấu hình
+            FilterMenusByRoles(roles);
+        }
+
+    }
+
+
+
+    private void ShowChildMenu(int parentId)
+    {
+        NavigationManager.NavigateTo($"/?childmenu={parentId}", forceLoad: false);
+    }
+    protected override void OnParametersSet()
+    {
+        var uri = new Uri(NavigationManager.Uri);
+        var query = QueryHelpers.ParseQuery(uri.Query);
+        if (query.TryGetValue("childmenu", out var childMenuValue) && int.TryParse(childMenuValue, out int parentId))
+        {
+            var menu = parentMenus.FirstOrDefault(m => m.Id == parentId);
+            if (menu != null)
+            {
+                selectedChildMenus = new List<ChildMenu>(menu.Children);
+                isChildMenuVisible = true;
+            }
+        }
+        else
+        {
+            isChildMenuVisible = false;
+            selectedChildMenus.Clear();
+        }
+    }
+    private void BackToParentMenus()
+    {
+        NavigationManager.NavigateTo("/", forceLoad: false);
+    }
+
+    private async Task NavigateToChild(string url)
+    {
+        if (url == "/chat")
+        {
+            //open new browser tab
+            await JS.InvokeVoidAsync("open", url, "_blank");
+            return;
+        }
+
+
+        var selectedChild = selectedChildMenus.FirstOrDefault(m => m.Url == url);
+        if (selectedChild != null)
+        {
+            var existingChild = frequentChildMenus.FirstOrDefault(c => c.Id == selectedChild.Id);
+            if (existingChild != null)
+            {
+                existingChild.Frequency++;
+            }
+            else
+            {
+                frequentChildMenus.Add(new ChildMenu
+                    {
+                        Id = selectedChild.Id,
+                        Title = selectedChild.Title,
+                        Description = selectedChild.Description,
+                        Icon = selectedChild.Icon,
+                        Url = selectedChild.Url,
+                        Frequency = 1
+                    });
+            }
+
+            UpdateFrequentChildMenus();
+            await SaveFrequentChildMenusToLocalStorage();
+        }
+        NavigationManager.NavigateTo(url);
+    }
+
+
+
+
+    private async Task NavigateToFrequentMenu(ChildMenu child)
+    {
+        var existingChild = frequentChildMenus.FirstOrDefault(c => c.Id == child.Id);
+        if (existingChild != null)
+        {
+            existingChild.Frequency++;
+        }
+        else
+        {
+            frequentChildMenus.Add(new ChildMenu
+                {
+                    Id = child.Id,
+                    Title = child.Title,
+                    Description = child.Description,
+                    Icon = child.Icon,
+                    Url = child.Url,
+                    Frequency = 1
+                });
+        }
+        UpdateFrequentChildMenus();
+        await SaveFrequentChildMenusToLocalStorage();
+        NavigationManager.NavigateTo(child.Url);
+    }
+
+    private void UpdateFrequentChildMenus()
+    {
+        frequentChildMenus = frequentChildMenus
+            .OrderByDescending(c => c.Frequency)
+            .Take(20)
+            .ToList();
+
+        Console.WriteLine("Updated FrequentChildMenus: " + System.Text.Json.JsonSerializer.Serialize(frequentChildMenus));
+    }
+
+
+    public abstract class MenuBase
+    {
+        public int Id { get; set; }
+        public string Title { get; set; } = string.Empty;
+        public string Url { get; set; } = string.Empty;
+        public string Icon { get; set; } = string.Empty;
+        public int Frequency { get; set; } = 0;
+    }
+
+    public class Menu : MenuBase
+    {
+        public string Description { get; set; } = string.Empty;
+        public List<ChildMenu> Children { get; set; } = new();
+        public List<string> Roles { get; set; } = new(); // Vai trò cho Menu
+
+    }
+
+    public class ChildMenu : MenuBase
+    {
+        public string Description { get; set; } = string.Empty;
+        public string Icon { get; set; } = string.Empty;
+        public List<string> Roles { get; set; } = new(); // Vai trò cho Menu
+
+
+    }
+    // Định nghĩa model Company theo cấu trúc JSON mà API trả về
+    public class Company
+    {
+        public int Id { get; set; }
+        public string Code { get; set; }
+        public string Name { get; set; }
+        public string Phone { get; set; }
+        public string Email { get; set; }
+        public string Icon { get; set; }
+        public string Logo { get; set; }
+        public string ChatUrl { get; set; }
+        public string WebUrl { get; set; }
+        public string AboutUrl { get; set; }
+        public string SocialUrl { get; set; }
+        public string PrimaryColor { get; set; }
+        public string SecondaryColor { get; set; }
+        public DateTime StartDate { get; set; }
+        public DateTime ExpiredDate { get; set; }
+        public string Note { get; set; }
+        public string Address { get; set; }
+        public object Versions { get; set; }
+        public bool IsActive { get; set; }
+        public bool HideText { get; set; }
+        public bool ModuleChat { get; set; }
+        public bool ModuleSign { get; set; }
+        public bool ModuleCrm { get; set; }
+        public bool ModuleBusiness { get; set; }
+        public bool ModuleSurvey { get; set; }
+        public bool ModuleWeb { get; set; }
+
+    }
+    private async Task SaveFrequentChildMenusToLocalStorage()
+    {
+        try
+        {
+            if (frequentChildMenus != null && frequentChildMenus.Any())
+            {
+                var data = System.Text.Json.JsonSerializer.Serialize(frequentChildMenus);
+                await JS.InvokeVoidAsync("localStorage.setItem", "frequentChildMenus", data);
+                Console.WriteLine("FrequentChildMenus saved successfully.");
+            }
+            else
+            {
+                Console.WriteLine("FrequentChildMenus is null or empty. Nothing to save.");
+            }
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Error saving FrequentChildMenus: {ex.Message}");
+        }
+    }
+
+    private async Task LoadFrequentChildMenusFromLocalStorage()
+    {
+        try
+        {
+            var data = await JS.InvokeAsync<string>("localStorage.getItem", "frequentChildMenus");
+            if (!string.IsNullOrEmpty(data))
+            {
+                frequentChildMenus = System.Text.Json.JsonSerializer.Deserialize<List<ChildMenu>>(data) ?? new List<ChildMenu>();
+                Console.WriteLine("Loaded FrequentChildMenus: " + System.Text.Json.JsonSerializer.Serialize(frequentChildMenus));
+            }
+            else
+            {
+                Console.WriteLine("No data found in LocalStorage for FrequentChildMenus.");
+            }
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Error loading FrequentChildMenus: {ex.Message}");
+        }
+    }
+
+    private void HandleKeyPress(KeyboardEventArgs e)
+    {
+        if ((e.Key == "Escape" || e.Key == "Backspace") && isChildMenuVisible)
+        {
+            BackToParentMenus();
+        }
+    }
+
+    private void FilterMenusByWebMenuConfig()
+    {
+       
+        foreach (var menu in parentMenus.ToList())
+        {
+            string configKey = $"WebHome:{menu.Id}";
+            bool? isEnabled = Configuration.GetValue<bool?>(configKey);
+
+            Console.WriteLine($"Menu {menu.Title} (Id: {menu.Id}) - Enabled: {isEnabled}");
+
+            if (isEnabled.HasValue && !isEnabled.Value)
+            {
+                parentMenus.Remove(menu);
+            }
+        }
+        filteredMenus = parentMenus;
+    }
+
+
+}

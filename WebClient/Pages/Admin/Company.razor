@@ -1,0 +1,172 @@
+﻿@page "/companies"
+@attribute [Authorize(Roles = "ADMIN,MANAGECATEGORIES")]
+@using ButtonType = Radzen.ButtonType
+@inject CompanyService _companyService;
+@inherits BaseBlazorPage
+@using Core.Const
+@using WebClient.Service.Companys
+@using Contract.Companies;
+@using Variant = Radzen.Variant
+@inject IJSRuntime JS
+@code {
+    private async Task NavigateBack()
+    {
+        await JS.InvokeVoidAsync("history.back"); // Điều hướng quay lại trang trước
+    }
+
+}
+<RadzenRow>
+    <RadzenColumn class="mn-home-breadcrumb rz-col-12">
+        <RadzenColumn Class="rz-col-6">
+            <RadzenBreadCrumb>
+                <RadzenBreadCrumbItem Path="/" Icon="home" Style="font-size: 20px" />
+                <RadzenBreadCrumbItem Text="@HeaderTitle" Style="font-weight: 300" />
+            </RadzenBreadCrumb>
+        </RadzenColumn>
+        <RadzenColumn Class="rz-col-6" Style="display:flex;align-items: center; gap:5px">
+            <RadzenButton class="rz-border-radius-1" Click="@(() => NavigateBack())" Icon="arrow_back" Text="Quay lại" ButtonStyle="ButtonStyle.Danger" />
+            <RadzenButton class="rz-border-radius-1" Text="@L["Create"]" Icon="post_add" Click="@ShowNewModal" />
+        </RadzenColumn>
+    </RadzenColumn>
+</RadzenRow>
+
+
+<RadzenCard class="rz-border-radius-2">
+    <RadzenDataGrid AllowFiltering="true" AllowColumnResize="true" AllowAlternatingRows="false" AllowSorting="true" PageSize="20" AllowPaging="true" PagerHorizontalAlign="HorizontalAlign.Left" ShowPagingSummary="true"
+                    Data="@Companys" TItem="CompanyDto" ColumnWidth="300px"
+                    AllowColumnPicking="true"
+                    FilterMode="FilterMode.Advanced"
+                    PageSizeOptions="PageSizeOptions"
+                    LogicalFilterOperator="LogicalFilterOperator.Or"
+                    FilterCaseSensitivity="FilterCaseSensitivity.CaseInsensitive"
+                    Style="width: 100%">
+        <Columns>
+
+            <RadzenDataGridColumn TItem="CompanyDto" Property="Code" TextAlign="TextAlign.Center" Title="@L["Code"]" Frozen="true" Width="160px" />
+            <RadzenDataGridColumn TItem="CompanyDto" Property="Name" TextAlign="TextAlign.Center" Title="@L["Name"]"
+                Frozen="true" Width="160px" />
+            <RadzenDataGridColumn TItem="CompanyDto" Property="ContractNo" TextAlign="TextAlign.Center"
+                Title="@L["ContractNo"]" Width="160px" />
+            <RadzenDataGridColumn TItem="CompanyDto" Property="ContractDate" TextAlign="TextAlign.Center"
+                Title="@L["ContractDate"]" />
+            <RadzenDataGridColumn TItem="CompanyDto" Property="Address" TextAlign="TextAlign.Center"
+                Title="@L["Address"]" />
+            <RadzenDataGridColumn TItem="CompanyDto" Property="Tel" TextAlign="TextAlign.Center" Title="@L["Tel"]" />
+            <RadzenDataGridColumn TItem="CompanyDto" Property="ODX" TextAlign="TextAlign.Center" Title="@L["ODX"]"
+                Width="160px" />
+            <RadzenDataGridColumn TItem="CompanyDto" Property="Name" Title="@L["Action"]" TextAlign="TextAlign.Center"
+                Width="160px" Filterable="false">
+                <Template Context="data">
+                    <RadzenButton Click="async () => { await ShowEditingModal(data); }" Icon="edit" ButtonStyle="ButtonStyle.Light" Variant="Variant.Flat" Size="ButtonSize.Medium">
+                    </RadzenButton>
+
+                    <RadzenButton Click="async () => { await ShowConfirmMessage(data.Id); }" ButtonStyle="ButtonStyle.Danger" Icon="delete" Variant="Variant.Flat" Shade="Shade.Lighter" Size="ButtonSize.Medium" Class="my-1 ms-1">
+                    </RadzenButton>
+                </Template>
+            </RadzenDataGridColumn>
+        </Columns>
+    </RadzenDataGrid>
+</RadzenCard>
+
+
+<Modal @ref="CreateModal">
+    <ModalContent Size="ModalSize.Large" Centered="true">
+        <ModalHeader>
+            <ModalTitle>@L["Company"]</ModalTitle>
+        </ModalHeader>
+        <EditForm Model="NewCompany" OnValidSubmit="async () => { await CreateCompany(); }">
+            <ModalBody>
+
+                <DataAnnotationsValidator/>
+                       <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3">@L["Code"]</RadzenText>
+                <RadzenTextBox Class="w-100" @bind-Value="NewCompany.Code"/>
+                <ValidationMessage For="@(() => NewCompany.Code)"/>
+
+                <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3">@L["Name"]</RadzenText>
+                <RadzenTextBox Class="w-100" @bind-Value="NewCompany.Name"/>
+                <ValidationMessage For="@(() => NewCompany.Name)"/>
+
+
+
+
+                <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3">@L["ContractNo"]</RadzenText>
+                <RadzenTextBox Class="w-100" @bind-Value="NewCompany.ContractNo" />
+                <ValidationMessage For="@(() => NewCompany.ContractNo)" />
+
+                <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3">@L["ContractDate"]</RadzenText>
+                <RadzenDatePicker Class="w-100" DateFormat="dd/MM/yyyy" @bind-Value="NewCompany.ContractDate" />
+                <ValidationMessage For="@(() => NewCompany.ContractDate)" />
+
+                <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3">@L["Address"]</RadzenText>
+                <RadzenTextBox Class="w-100" @bind-Value="NewCompany.Address" />
+                <ValidationMessage For="@(() => NewCompany.Address)" />
+
+                <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3">@L["Tel"]</RadzenText>
+                <RadzenTextBox Class="w-100" @bind-Value="NewCompany.Tel" />
+                <ValidationMessage For="@(() => NewCompany.Tel)" />
+
+
+
+
+                <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3">@L["ODX"]</RadzenText>
+                <RadzenNumeric Class="w-100" @bind-Value="NewCompany.ODX"/>
+                <ValidationMessage For="@(() => NewCompany.ODX)"/>
+                
+            </ModalBody>
+            <ModalFooter>
+                <RadzenButton ButtonStyle="ButtonStyle.Light" Icon="cancel" Click="@HideNewModal" Text="@L["Cancel"]" Disabled="IsDisable"/>
+                <RadzenButton Text="@L["SaveChanges"]" Icon="save" ButtonType="ButtonType.Submit" Disabled="IsDisable"/>
+            </ModalFooter>
+        </EditForm>
+    </ModalContent>
+</Modal>
+
+<Modal @ref="EditingModal">
+    <ModalContent Size="ModalSize.Large" Centered="true">
+        <ModalHeader>
+            <ModalTitle>@L["Company"]</ModalTitle>
+        </ModalHeader>
+        <EditForm Model="EditingCompany" OnValidSubmit="async () => { await UpdateCompany(); }">
+
+            <ModalBody>
+                <DataAnnotationsValidator/>
+                <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3">@L["Code"]</RadzenText>
+                <RadzenTextBox Class="w-100" @bind-Value="EditingCompany.Code" />
+                <ValidationMessage For="@(() => EditingCompany.Code)" />
+
+                <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3">@L["Name"]</RadzenText>
+                <RadzenTextBox Class="w-100" @bind-Value="EditingCompany.Name" />
+                <ValidationMessage For="@(() => EditingCompany.Name)" />
+
+
+
+                <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3">@L["ContractNo"]</RadzenText>
+                <RadzenTextBox Class="w-100" @bind-Value="EditingCompany.ContractNo" />
+                <ValidationMessage For="@(() => EditingCompany.ContractNo)" />
+
+                <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3">@L["ContractDate"]</RadzenText>
+                <RadzenDatePicker Class="w-100" DateFormat="dd/MM/yyyy" @bind-Value="EditingCompany.ContractDate" />
+                <ValidationMessage For="@(() => EditingCompany.ContractDate)" />
+
+                <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3">@L["Address"]</RadzenText>
+                <RadzenTextBox Class="w-100" @bind-Value="EditingCompany.Address" />
+                <ValidationMessage For="@(() => EditingCompany.Address)" />
+
+                <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3">@L["Tel"]</RadzenText>
+                <RadzenTextBox Class="w-100" @bind-Value="EditingCompany.Tel" />
+                <ValidationMessage For="@(() => EditingCompany.Tel)" />
+
+
+                <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3">@L["ODX"]</RadzenText>
+                <RadzenNumeric Class="w-100" @bind-Value="EditingCompany.ODX" />
+                <ValidationMessage For="@(() => EditingCompany.ODX)" />
+
+                
+            </ModalBody>
+            <ModalFooter>
+                <RadzenButton ButtonStyle="ButtonStyle.Light" Icon="cancel" Click="@HideEditModal" Text="@L["Cancel"]" Disabled="IsDisable"/>
+                <RadzenButton Text="@L["SaveChanges"]" Icon="save" ButtonType="ButtonType.Submit" Disabled="IsDisable"/>
+            </ModalFooter>
+        </EditForm>
+    </ModalContent>
+</Modal>

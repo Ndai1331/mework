@@ -1,0 +1,190 @@
+﻿@page "/blood-pressures"
+@attribute [Authorize(Roles = "ADMIN,MANAGECATEGORIES")]
+@using ButtonType = Radzen.ButtonType
+@inject BloodPressureService _bloodPressureService;
+@inherits BaseBlazorPage
+@using Core.Const
+@using Core.Enum;
+@using WebClient.Service.BloodPressures
+@using Contract.BloodPressures;
+@using Variant = Radzen.Variant
+@inject IJSRuntime JS
+@code {
+    private async Task NavigateBack()
+    {
+        await JS.InvokeVoidAsync("history.back"); // Điều hướng quay lại trang trước
+    }
+
+}
+<RadzenRow>
+    <RadzenColumn class="mn-home-breadcrumb rz-col-12">
+        <RadzenColumn Class="rz-col-6">
+            <RadzenBreadCrumb>
+                <RadzenBreadCrumbItem Path="/" Icon="home" Style="font-size: 20px" />
+                <RadzenBreadCrumbItem Text="@HeaderTitle" Style="font-weight: 300" />
+            </RadzenBreadCrumb>
+        </RadzenColumn>
+        <RadzenColumn Class="rz-col-6" Style="display:flex;align-items: center; gap:5px">
+            <RadzenButton class="rz-border-radius-1" Click="@(() => NavigateBack())" Icon="arrow_back" Text="Quay lại" ButtonStyle="ButtonStyle.Danger" />
+            <RadzenButton class="rz-border-radius-1" Text="@L["Create"]" Icon="post_add" Click="@ShowNewModal" />
+        </RadzenColumn>
+    </RadzenColumn>
+</RadzenRow>
+
+
+<RadzenCard class="rz-border-radius-2">
+    <RadzenDataGrid AllowFiltering="true" AllowColumnResize="true" AllowAlternatingRows="false" AllowSorting="true" PageSize="20" AllowPaging="true" PagerHorizontalAlign="HorizontalAlign.Left" ShowPagingSummary="true"
+                    Data="@BloodPressures" TItem="BloodPressureDto" ColumnWidth="300px"
+                    AllowColumnPicking="true"
+                    FilterMode="FilterMode.Advanced"
+                    PageSizeOptions="PageSizeOptions"
+                    LogicalFilterOperator="LogicalFilterOperator.Or"
+                    FilterCaseSensitivity="FilterCaseSensitivity.CaseInsensitive"
+                    Style="width: 100%">
+        <Columns>
+
+            <RadzenDataGridColumn TItem="BloodPressureDto" Property="Title" TextAlign="TextAlign.Left" Title="@L["Title"]" Width="220px" />
+            <RadzenDataGridColumn TItem="BloodPressureDto" Property="HATTMin" TextAlign="TextAlign.Center" Title="@L["HATTMin"]" Width="60px" />
+            <RadzenDataGridColumn TItem="BloodPressureDto" Property="HATTMax" TextAlign="TextAlign.Center" Title="@L["HATTMax"]" Width="60px" />
+            <RadzenDataGridColumn TItem="BloodPressureDto" Property="HATTrMin" TextAlign="TextAlign.Center" Title="@L["HATTrMin"]" Width="60px" />
+            <RadzenDataGridColumn TItem="BloodPressureDto" Property="HATTrMax" TextAlign="TextAlign.Center" Title="@L["HATTrMax"]" Width="60px" />
+            <RadzenDataGridColumn TItem="BloodPressureDto" Property="Description" TextAlign="TextAlign.Left" Title="@L["Description"]" Width="360px" />
+            <RadzenDataGridColumn TItem="BloodPressureDto" Property="ODX" TextAlign="TextAlign.Center" Title="@L["ODX"]" Width="60px" />
+            <RadzenDataGridColumn TItem="BloodPressureDto" Property="Name" Title="@L["Action"]" TextAlign="TextAlign.Center" Frozen="true" Width="120px" Filterable="false">
+                <Template Context="data">
+                    <RadzenButton Click="async () => { await ShowEditingModal(data); }" Icon="edit" ButtonStyle="ButtonStyle.Light" Variant="Variant.Flat" Size="ButtonSize.Medium">
+                    </RadzenButton>
+
+                    <RadzenButton Click="async () => { await ShowConfirmMessage(data.Id); }" ButtonStyle="ButtonStyle.Danger" Icon="delete" Variant="Variant.Flat" Shade="Shade.Lighter" Size="ButtonSize.Medium" Class="my-1 ms-1">
+                    </RadzenButton>
+                </Template>
+            </RadzenDataGridColumn>
+        </Columns>
+    </RadzenDataGrid>
+</RadzenCard>
+
+
+<Modal @ref="CreateModal">
+    <ModalContent Size="ModalSize.Large" Centered="true">
+        <ModalHeader>
+            <ModalTitle>@L["BloodPressure"]</ModalTitle>
+        </ModalHeader>
+        <EditForm Model="NewBloodPressure" OnValidSubmit="async () => { await CreateBloodPressure(); }">
+            <ModalBody>
+                <RadzenRow>
+                    <RadzenColumn Size="12" SizeMD="12" class="rz-text-align-md-start">
+                        <DataAnnotationsValidator />
+                        <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3">@L["Title"]</RadzenText>
+                        <RadzenTextBox Class="w-100" @bind-Value="NewBloodPressure.Title" />
+                        <ValidationMessage For="@(() => NewBloodPressure.Title)" />
+                    </RadzenColumn>
+                </RadzenRow>
+                <RadzenRow>
+                    <RadzenColumn Size="6" SizeMD="6" class="rz-text-align-md-start">
+                        <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3">@L["HATTMin"]</RadzenText>
+                        <RadzenNumeric Class="w-100" @bind-Value="NewBloodPressure.HATTMin" />
+                        <ValidationMessage For="@(() => NewBloodPressure.HATTMin)" />
+                    </RadzenColumn>
+                    <RadzenColumn Size="6" SizeMD="6">
+                        <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3">@L["HATTMax"]</RadzenText>
+                        <RadzenNumeric Class="w-100" @bind-Value="NewBloodPressure.HATTMax" />
+                        <ValidationMessage For="@(() => NewBloodPressure.HATTMax)" />
+                    </RadzenColumn>
+                </RadzenRow>
+                <RadzenRow>
+                    <RadzenColumn Size="6" SizeMD="6" class="rz-text-align-md-start">
+                        <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3">@L["HATTrMin"]</RadzenText>
+                        <RadzenNumeric Class="w-100" @bind-Value="NewBloodPressure.HATTrMin" />
+                        <ValidationMessage For="@(() => NewBloodPressure.HATTrMin)" />
+                    </RadzenColumn>
+                    <RadzenColumn Size="6" SizeMD="6">
+                        <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3">@L["HATTrMax"]</RadzenText>
+                        <RadzenNumeric Class="w-100" @bind-Value="NewBloodPressure.HATTrMax" />
+                        <ValidationMessage For="@(() => NewBloodPressure.HATTrMax)" />
+                    </RadzenColumn>
+                </RadzenRow>
+                <RadzenRow>
+                    <RadzenColumn Size="12" SizeMD="12" class="rz-text-align-md-start">
+                        <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3">@L["Description"]</RadzenText>
+                        <RadzenTextArea Class="w-100" Cols="30" Rows="5" @bind-Value="NewBloodPressure.Description" />
+                        <ValidationMessage For="@(() => NewBloodPressure.Description)" />
+                    </RadzenColumn>
+                </RadzenRow>
+                <RadzenRow>
+                    <RadzenColumn Size="12" SizeMD="12" class="rz-text-align-md-start">
+                        <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3">@L["ODX"]</RadzenText>
+                        <RadzenNumeric Style="width:60px" @bind-Value="NewBloodPressure.ODX" />
+                        <ValidationMessage For="@(() => NewBloodPressure.ODX)" />
+                    </RadzenColumn>
+                </RadzenRow>
+            </ModalBody>
+            <ModalFooter>
+                <RadzenButton ButtonStyle="ButtonStyle.Light" Icon="cancel" Click="@HideNewModal" Text="@L["Cancel"]" Disabled="IsDisable" />
+                <RadzenButton Text="@L["SaveChanges"]" Icon="save" ButtonType="ButtonType.Submit" Disabled="IsDisable" />
+            </ModalFooter>
+        </EditForm>
+    </ModalContent>
+</Modal>
+
+<Modal @ref="EditingModal">
+    <ModalContent Size="ModalSize.Large" Centered="true">
+        <ModalHeader>
+            <ModalTitle>@L["BloodPressure"]</ModalTitle>
+        </ModalHeader>
+        <EditForm Model="EditingBloodPressure" OnValidSubmit="async () => { await UpdateBloodPressure(); }">
+            <ModalBody>
+                <RadzenRow>
+                    <RadzenColumn Size="12" SizeMD="12" class="rz-text-align-md-start">
+                        <DataAnnotationsValidator />
+                        <DataAnnotationsValidator />
+                        <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3">@L["Title"]</RadzenText>
+                        <RadzenTextBox Class="w-100" @bind-Value="EditingBloodPressure.Title" />
+                        <ValidationMessage For="@(() => EditingBloodPressure.Title)" />
+                    </RadzenColumn>
+                </RadzenRow>
+                <RadzenRow>
+                    <RadzenColumn Size="6" SizeMD="6" class="rz-text-align-md-start">
+                        <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3">@L["HATTMin"]</RadzenText>
+                        <RadzenNumeric Class="w-100" @bind-Value="EditingBloodPressure.HATTMin" />
+                        <ValidationMessage For="@(() => EditingBloodPressure.HATTMin)" />
+                    </RadzenColumn>
+                    <RadzenColumn Size="6" SizeMD="6">
+                        <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3">@L["HATTMax"]</RadzenText>
+                        <RadzenNumeric Class="w-100" @bind-Value="EditingBloodPressure.HATTMax" />
+                        <ValidationMessage For="@(() => EditingBloodPressure.HATTMax)" />
+                    </RadzenColumn>
+                </RadzenRow>
+                <RadzenRow>
+                    <RadzenColumn Size="6" SizeMD="6" class="rz-text-align-md-start">
+                        <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3">@L["HATTrMin"]</RadzenText>
+                        <RadzenNumeric Class="w-100" @bind-Value="EditingBloodPressure.HATTrMin" />
+                        <ValidationMessage For="@(() => EditingBloodPressure.HATTrMin)" />
+                    </RadzenColumn>
+                    <RadzenColumn Size="6" SizeMD="6">
+                        <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3">@L["HATTrMax"]</RadzenText>
+                        <RadzenNumeric Class="w-100" @bind-Value="EditingBloodPressure.HATTrMax" />
+                        <ValidationMessage For="@(() => EditingBloodPressure.HATTrMax)" />
+                    </RadzenColumn>
+                </RadzenRow>
+                <RadzenRow>
+                    <RadzenColumn Size="12" SizeMD="12" class="rz-text-align-md-start">
+                        <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3">@L["Description"]</RadzenText>
+                        <RadzenTextArea Class="w-100" Cols="30" Rows="5" @bind-Value="EditingBloodPressure.Description" />
+                        <ValidationMessage For="@(() => EditingBloodPressure.Description)" />
+                    </RadzenColumn>
+                </RadzenRow>
+                <RadzenRow>
+                    <RadzenColumn Size="12" SizeMD="12" class="rz-text-align-md-start">
+                        <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3">@L["ODX"]</RadzenText>
+                        <RadzenNumeric Class="w-100" @bind-Value="EditingBloodPressure.ODX" />
+                        <ValidationMessage For="@(() => EditingBloodPressure.ODX)" />
+                    </RadzenColumn>
+                </RadzenRow>
+            </ModalBody>
+            <ModalFooter>
+                <RadzenButton ButtonStyle="ButtonStyle.Light" Icon="cancel" Click="@HideEditModal" Text="@L["Cancel"]" Disabled="IsDisable" />
+                <RadzenButton Text="@L["SaveChanges"]" Icon="save" ButtonType="ButtonType.Submit" Disabled="IsDisable" />
+            </ModalFooter>
+        </EditForm>
+    </ModalContent>
+</Modal>

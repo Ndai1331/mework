@@ -1,0 +1,190 @@
+﻿@page "/bmis"
+@attribute [Authorize(Roles = "ADMIN,MANAGECATEGORIES")]
+@using ButtonType = Radzen.ButtonType
+@inject BMIService _bmiService;
+@inherits BaseBlazorPage
+@using Core.Const
+@using Core.Enum;
+@using WebClient.Service.BMIs
+@using Contract.BMIs;
+@using Variant = Radzen.Variant
+@inject IJSRuntime JS
+@code {
+    private async Task NavigateBack()
+    {
+        await JS.InvokeVoidAsync("history.back"); // Điều hướng quay lại trang trước
+    }
+
+}
+<RadzenRow>
+    <RadzenColumn class="mn-home-breadcrumb rz-col-12">
+        <RadzenColumn Class="rz-col-6">
+            <RadzenBreadCrumb>
+                <RadzenBreadCrumbItem Path="/" Icon="home" Style="font-size: 20px" />
+                <RadzenBreadCrumbItem Text="@HeaderTitle" Style="font-weight: 300" />
+            </RadzenBreadCrumb>
+        </RadzenColumn>
+        <RadzenColumn Class="rz-col-6" Style="display:flex;align-items: center; gap:5px">
+            <RadzenButton class="rz-border-radius-1" Click="@(() => NavigateBack())" Icon="arrow_back" Text="Quay lại" ButtonStyle="ButtonStyle.Danger" />
+            <RadzenButton class="rz-border-radius-1" Text="@L["Create"]" Icon="post_add" Click="@ShowNewModal" />
+        </RadzenColumn>
+    </RadzenColumn>
+</RadzenRow>
+
+
+<RadzenCard class="rz-border-radius-2">
+    <RadzenDataGrid AllowFiltering="true" AllowColumnResize="true" AllowAlternatingRows="false" AllowSorting="true" PageSize="20" AllowPaging="true" PagerHorizontalAlign="HorizontalAlign.Left" ShowPagingSummary="true"
+                    Data="@BMIs" TItem="BMIDto" ColumnWidth="300px"
+                    AllowColumnPicking="true"
+                    FilterMode="FilterMode.Advanced"
+                    PageSizeOptions="PageSizeOptions"
+                    LogicalFilterOperator="LogicalFilterOperator.Or"
+                    FilterCaseSensitivity="FilterCaseSensitivity.CaseInsensitive"
+                    Style="width: 100%">
+        <Columns>
+
+            <RadzenDataGridColumn TItem="BMIDto" Property="Title" TextAlign="TextAlign.Left" Title="@L["Title"]" Width="260px" />
+            <RadzenDataGridColumn TItem="BMIDto" Property="Gender" TextAlign="TextAlign.Center" Title="@L["Gender"]" Width="120px" />
+            <RadzenDataGridColumn TItem="BMIDto" Property="Min" TextAlign="TextAlign.Center" Title="@L["Min"]" Width="80px" />
+            <RadzenDataGridColumn TItem="BMIDto" Property="Max" TextAlign="TextAlign.Center" Title="@L["Max"]" Width="80px" />
+            <RadzenDataGridColumn TItem="BMIDto" Property="Description" TextAlign="TextAlign.Left" Title="@L["Description"]" Width="320px" />
+            <RadzenDataGridColumn TItem="BMIDto" Property="ODX" TextAlign="TextAlign.Center" Title="@L["ODX"]" Frozen="true" Width="60px" />
+            <RadzenDataGridColumn TItem="BMIDto" Property="Name" Title="@L["Action"]" TextAlign="TextAlign.Center" Frozen="true" Width="100px" Filterable="false">
+                <Template Context="data">
+                    <RadzenButton Click="async () => { await ShowEditingModal(data); }" Icon="edit" ButtonStyle="ButtonStyle.Light" Variant="Variant.Flat" Size="ButtonSize.Medium">
+                    </RadzenButton>
+
+                    <RadzenButton Click="async () => { await ShowConfirmMessage(data.Id); }" ButtonStyle="ButtonStyle.Danger" Icon="delete" Variant="Variant.Flat" Shade="Shade.Lighter" Size="ButtonSize.Medium" Class="my-1 ms-1">
+                    </RadzenButton>
+                </Template>
+            </RadzenDataGridColumn>
+        </Columns>
+    </RadzenDataGrid>
+</RadzenCard>
+
+
+<Modal @ref="CreateModal">
+    <ModalContent Size="ModalSize.Large" Centered="true">
+        <ModalHeader>
+            <ModalTitle>@L["BMI"]</ModalTitle>
+            </ModalHeader>
+            <EditForm Model="NewBMI" OnValidSubmit="async () => { await CreateBMI(); }">
+                <ModalBody>
+                    <RadzenRow>
+                        <RadzenColumn Size="12" SizeMD="12" class="rz-text-align-md-start">
+                            <DataAnnotationsValidator />
+                            <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3">@L["Title"]</RadzenText>
+                            <RadzenTextBox Class="w-100" @bind-Value="NewBMI.Title" />
+                            <ValidationMessage For="@(() => NewBMI.Title)" />
+                        </RadzenColumn>
+                    </RadzenRow>
+                    <RadzenRow>
+                        <RadzenColumn Size="4" SizeMD="4" class="rz-text-align-md-start">
+                            <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3">@L["User.Gender"]</RadzenText>
+                            <RadzenRadioButtonList @bind-Value="NewBMI.Gender" Style="display:flex;margin-bottom: 10px">
+                                <Items>
+                                    @foreach (var item in (Gender[])Enum.GetValues(typeof(Gender)))
+                                {
+                                    <RadzenRadioButtonListItem Text="@L[$"Enum:Gender:{(int)item}"]" Value="item" />
+                                }
+                            </Items>
+                        </RadzenRadioButtonList>
+                    </RadzenColumn>
+                    <RadzenColumn Size="4" SizeMD="4" class="rz-text-align-md-start">
+                        <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3">@L["Min"]</RadzenText>
+                            <RadzenNumeric Class="w-100" @bind-Value="NewBMI.Min" />
+                            <ValidationMessage For="@(() => NewBMI.Min)" />
+                        </RadzenColumn>
+                        <RadzenColumn Size="4" SizeMD="4" class="rz-text-align-md-start">
+                            <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3">@L["Max"]</RadzenText>
+                            <RadzenNumeric Class="w-100" @bind-Value="NewBMI.Max" />
+                            <ValidationMessage For="@(() => NewBMI.Max)" />
+                        </RadzenColumn>
+                    </RadzenRow>
+                    <RadzenRow>
+                        <RadzenColumn Size="12" SizeMD="12" class="rz-text-align-md-start">
+                            <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3">@L["Description"]</RadzenText>
+                            <RadzenTextArea Class="w-100" Cols="30" Rows="8" @bind-Value="NewBMI.Description" />
+                            <ValidationMessage For="@(() => NewBMI.Description)" />
+                        </RadzenColumn>
+                    </RadzenRow>
+                    <RadzenRow>
+                        <RadzenColumn Size="12" SizeMD="12" class="rz-text-align-md-start">
+                            <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3">@L["ODX"]</RadzenText>
+                            <RadzenNumeric Style="width:80px" @bind-Value="NewBMI.ODX" />
+                            <ValidationMessage For="@(() => NewBMI.ODX)" />
+                        </RadzenColumn>
+                    </RadzenRow>
+
+                </ModalBody>
+                <ModalFooter>
+                    <RadzenButton ButtonStyle="ButtonStyle.Light" Icon="cancel" Click="@HideNewModal" Text="@L["Cancel"]" Disabled="IsDisable" />
+                    <RadzenButton Text="@L["SaveChanges"]" Icon="save" ButtonType="ButtonType.Submit" Disabled="IsDisable" />
+                </ModalFooter>
+            </EditForm>
+        </ModalContent>
+    </Modal>
+
+    <Modal @ref="EditingModal">
+        <ModalContent Size="ModalSize.Large" Centered="true">
+            <ModalHeader>
+                <ModalTitle>@L["BMI"]</ModalTitle>
+            </ModalHeader>
+            <EditForm Model="EditingBMI" OnValidSubmit="async () => { await UpdateBMI(); }">
+
+                <ModalBody>
+                    <RadzenRow>
+                        <RadzenColumn Size="12" SizeMD="12" class="rz-text-align-md-start">
+                            <DataAnnotationsValidator />
+                            <DataAnnotationsValidator />
+                            <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3">@L["Title"]</RadzenText>
+                            <RadzenTextBox Class="w-100" @bind-Value="EditingBMI.Title" />
+                            <ValidationMessage For="@(() => EditingBMI.Title)" />
+
+                        </RadzenColumn>
+                    </RadzenRow>
+                    <RadzenRow>
+                        <RadzenColumn Size="4" SizeMD="4" class="rz-text-align-md-start">
+                            <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3">@L["User.Gender"]</RadzenText>
+                            <RadzenRadioButtonList @bind-Value="EditingBMI.Gender" Style="display:flex;margin-bottom: 10px">
+                                <Items>
+                                    @foreach (var item in (Gender[])Enum.GetValues(typeof(Gender)))
+                                {
+                                    <RadzenRadioButtonListItem Text="@L[$"Enum:Gender:{(int)item}"]" Value="item" />
+                                }
+                            </Items>
+                        </RadzenRadioButtonList>
+                    </RadzenColumn>
+                    <RadzenColumn Size="4" SizeMD="4" class="rz-text-align-md-start">
+                        <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3">@L["Min"]</RadzenText>
+                            <RadzenNumeric Class="w-100" @bind-Value="EditingBMI.Min" />
+                            <ValidationMessage For="@(() => EditingBMI.Min)" />
+                        </RadzenColumn>
+                        <RadzenColumn Size="4" SizeMD="4" class="rz-text-align-md-start">
+                            <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3">@L["Max"]</RadzenText>
+                            <RadzenNumeric Class="w-100" @bind-Value="EditingBMI.Max" />
+                            <ValidationMessage For="@(() => EditingBMI.Max)" />
+                        </RadzenColumn>
+                    </RadzenRow>
+                    <RadzenRow>
+                        <RadzenColumn Size="12" SizeMD="12" class="rz-text-align-md-start">
+                            <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3">@L["Description"]</RadzenText>
+                            <RadzenTextArea Class="w-100" Cols="30" Rows="3" @bind-Value="EditingBMI.Description" />
+                            <ValidationMessage For="@(() => EditingBMI.Description)" />
+                        </RadzenColumn>
+                    </RadzenRow>
+                    <RadzenRow>
+                        <RadzenColumn Size="12" SizeMD="12" class="rz-text-align-md-start">
+                            <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3">@L["ODX"]</RadzenText>
+                            <RadzenNumeric Class="w-100" @bind-Value="EditingBMI.ODX" />
+                            <ValidationMessage For="@(() => EditingBMI.ODX)" />
+                        </RadzenColumn>
+                    </RadzenRow>
+                </ModalBody>
+                <ModalFooter>
+                    <RadzenButton ButtonStyle="ButtonStyle.Light" Icon="cancel" Click="@HideEditModal" Text="@L["Cancel"]" Disabled="IsDisable" />
+                    <RadzenButton Text="@L["SaveChanges"]" Icon="save" ButtonType="ButtonType.Submit" Disabled="IsDisable" />
+                </ModalFooter>
+            </EditForm>
+        </ModalContent>
+    </Modal>

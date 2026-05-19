@@ -1,0 +1,224 @@
+﻿@page "/my-signing-file"
+@attribute [Authorize]
+@inherits BaseBlazorPage
+@using ButtonType = Radzen.ButtonType
+@using Microsoft.AspNetCore.Components
+@using Variant = Radzen.Variant
+@using DialogService = Radzen.DialogService
+@using WebClient.Service.JS
+@using WebClient.Service.Users
+@using WebClient.Service.SigningFiles
+@using Color = MudBlazor.Color
+@using Contract.SigningFiles;
+@using Core.Const
+@using WebClient.Service.IssuingAgencys
+@using WebClient.Service.DocumentTypes
+
+@inject DocumentTypeService _documentTypeService;
+@inject IssuingAgencyService _issuingAgencyService;
+@inject SigningFileService _mySigningFileService;
+@inject NavigationManager _navigationManager;
+@inject DialogService DialogService
+@inject UserManagerService _userManagerService;
+@inject DownloadFileService _downloadFileService;
+@inject IJSRuntime jsRuntime
+@inject IJSRuntime JS
+@code {
+    private async Task NavigateBack()
+    {
+        await JS.InvokeVoidAsync("history.back"); // Điều hướng quay lại trang trước
+    }
+
+}
+<RadzenRow>
+    <RadzenColumn class="mn-home-breadcrumb rz-col-12">
+        <RadzenColumn Class="rz-col-6">
+            <RadzenBreadCrumb>
+                <RadzenBreadCrumbItem Path="/" Icon="home" Style="font-size: 20px" />
+                <RadzenBreadCrumbItem Text="@HeaderTitle" Style="font-weight: 300" />
+            </RadzenBreadCrumb>
+        </RadzenColumn>
+        <RadzenColumn Class="rz-col-6" Style="display:flex;align-items: center; gap:5px">
+            <RadzenButton class="rz-border-radius-1" Click="@(() => NavigateBack())" Icon="arrow_back" Text="Quay lại" ButtonStyle="ButtonStyle.Danger" />
+            <RadzenButton Text="@L["Sign"]" Click="@SignFiles" Icon="edit" />
+        </RadzenColumn>
+    </RadzenColumn>
+</RadzenRow>
+
+@if (IsLoading)
+{
+    <MudProgressLinear Color="Color.Primary" Indeterminate="true" Class="my-7" />
+}
+else
+{
+    <RadzenCard class="rz-border-radius-2">
+        <Blazorise.Row Style="display:flex;align-items: center">
+            <Blazorise.Column ColumnSize="ColumnSize.Is3" Style="display:flex;align-items: center">
+                <RadzenIcon Icon="calendar_today" Style="margin-right: 7px;font-size: 28px;color: deeppink" />
+                <DateRangePicker @bind-StartDate="Timeline.StartDay"
+                                 @bind-EndDate="Timeline.EndDay" Ranges="DateRanges" DateFormat="@DateFormatType.DateFormat" OnClosed="OnChangedDate" class="form-control form-control-md" placeholder="Select Date...">
+                </DateRangePicker>
+            </Blazorise.Column>
+
+            <Blazorise.Column ColumnSize="ColumnSize.Is2" Style="display:flex;align-items: center">
+                <RadzenDropDown AllowClear="true" AllowFiltering="true" FilterCaseSensitivity="FilterCaseSensitivity.CaseInsensitive"
+                                @bind-Value=@Filter.IssuingAgencyId Multiple="false"
+                                Change="GetMySigningFiles"
+                                TextProperty="Name"
+                                ValueProperty="Id"
+                                Placeholder="@L["SelectAgency"]"
+                                Data=@HierarchicalIssuingAgencies
+                                Class="w-100" />
+            </Blazorise.Column>
+
+            <Blazorise.Column ColumnSize="ColumnSize.Is2" Style="display:flex;align-items: center">
+
+                <RadzenDropDown AllowClear="true" AllowFiltering="true" FilterCaseSensitivity="FilterCaseSensitivity.CaseInsensitive"
+                                @bind-Value=@Filter.FileTypeId Multiple="false"
+                                TextProperty="Name"
+                                Change="GetMySigningFiles"
+                                ValueProperty="Id"
+                                Placeholder="@L["SelectType"]"
+                                Data=@FileTypes
+                                Class="w-100" />
+            </Blazorise.Column>
+
+
+            <Blazorise.Column ColumnSize="ColumnSize.Is2" Style="display:flex;align-items: center">
+
+                <RadzenDropDown AllowClear="true" AllowFiltering="true" FilterCaseSensitivity="FilterCaseSensitivity.CaseInsensitive"
+                                @bind-Value=@Filter.IsSigned Multiple="false"
+                                TextProperty="Text"
+                                Change="GetMySigningFiles"
+                                ValueProperty="Value"
+                                Placeholder="@L["SelectReceiverSign"]"
+                                Data=@ReceiverSignDataFilters
+                                Class="w-100" />
+            </Blazorise.Column>
+
+
+            <Blazorise.Column ColumnSize="ColumnSize.Is3" Style="display:flex;align-items: center">
+
+                <div class="search-input">
+                    <RadzenTextBox Trim="true" Placeholder="Search..." @onkeyup="async (ars) => await OnEnterKeyPressed(ars)" @bind-Value="Filter.Text" class="w-100" Style="border: none;outline: none" />
+                </div>
+                <RadzenButton Click="@GetMySigningFiles" Icon="search" Style="border-radius: 0" />
+
+            </Blazorise.Column>
+
+        </Blazorise.Row>
+    </RadzenCard>
+    <RZBR></RZBR>
+    <RadzenCard class="rz-border-radius-2">
+
+        <Blazorise.Row>
+
+            <Blazorise.Column ColumnSize="ColumnSize.Is12">
+                <div class="col-12 col-md-12">
+                    <RadzenDataGrid AllowFiltering="true" AllowColumnResize="true" AllowAlternatingRows="false" AllowSorting="true" PageSize="20" AllowPaging="true" PagerHorizontalAlign="HorizontalAlign.Left" ShowPagingSummary="true"
+                                    Data="@MySigningFiles" TItem="SigningFileDto" ColumnWidth="300px"
+                                    AllowColumnPicking="true"
+                                    FilterMode="FilterMode.Advanced"
+                                    PageSizeOptions="PageSizeOptions"
+                                    LogicalFilterOperator="LogicalFilterOperator.Or"
+                                    FilterCaseSensitivity="FilterCaseSensitivity.CaseInsensitive"
+                                    IsLoading="IsLoading"
+                                    Filter="ShowLoading"
+                                    Sort="ShowLoading"
+                                    SelectionMode="DataGridSelectionMode.Multiple"
+                                    FilterPopupRenderMode="PopupRenderMode.OnDemand"
+                                    @ref="grid"
+                                    Style="width: 100%">
+                        <Columns>
+                            <RadzenDataGridColumn TItem="SigningFileDto" TextAlign="TextAlign.Center" Width="50px" Sortable="false" Filterable="false">
+                                <HeaderTemplate>
+                                    <RadzenCheckBox TabIndex="-1" TriState="false" TValue="bool?"
+                                                    InputAttributes="@(new Dictionary<string,object>(){ { "aria-label", "Select all" }})"
+                                                    Value="@(selectedSigningFiles == null || selectedSigningFiles?.Any() != true ? false : !MySigningFiles.All(i => selectedSigningFiles.Contains(i)) ? null : MySigningFiles.Any(i => selectedSigningFiles.Contains(i)))"
+                                                    Change="@(args => selectedSigningFiles = args == true ? MySigningFiles.ToList() : null)" />
+                                </HeaderTemplate>
+                                <Template Context="data">
+                                    @if (!data.DisableSign)
+                                    {
+                                        <RadzenCheckBox TabIndex="-1" TriState="false" Value="@(selectedSigningFiles != null && selectedSigningFiles.Contains(data))" InputAttributes="@(new Dictionary<string,object>(){ { "aria-label", "Select item" }})"
+                                                        TValue="bool" Change=@(args => { if(!allowRowSelectOnRowClick) { grid.SelectRow(data); }}) />
+                                    }
+
+                                </Template>
+                            </RadzenDataGridColumn>
+
+
+                            <RadzenDataGridColumn TItem="SigningFileDto" Property="FileName" Title="Action" TextAlign="TextAlign.Left" Filterable="false" Width="100px">
+                                <Template Context="data">
+
+                                    <RadzenButton ButtonStyle="ButtonStyle.Light" Icon="remove_red_eye" Click="() => { ShowFile(data); }" Variant="Variant.Flat" Shade="Shade.Lighter" Size="ButtonSize.Medium" Class="my-1 ms-1">
+                                    </RadzenButton>
+                                    @if (!data.DisableSign)
+                                    {
+                                        <RadzenButton Icon="edit" Click="async () => { await ShowModalComment(data); }" Variant="Variant.Flat" Shade="Shade.Lighter" Size="ButtonSize.Medium" Class="my-1 ms-1">
+                                        </RadzenButton>
+                                    }
+                                    else
+                                    {
+                                        <RadzenButton Icon="edit" Click="async () => { await ShowModalComment(data); }" Variant="Variant.Flat" Shade="Shade.Default" Disabled Size="ButtonSize.Medium" Class="my-1 ms-1">
+                                         </RadzenButton>
+                                    }
+                                </Template>
+                            </RadzenDataGridColumn>
+                            <RadzenDataGridColumn TItem="SigningFileDto" Property="Name" TextAlign="TextAlign.Left" Title="@L["Name"]" Width="350px" />
+                            <RadzenDataGridColumn TItem="SigningFileDto" TextAlign="TextAlign.Center" Property="IsReceiverSign" Title="@L["IsReceiverSign"]" Width="120px">
+                                <Template Context="data">
+                                    @{
+                                        if (data.IsReceiverSign == true)
+                                        {
+                                            <RadzenBadge IsPill="true" BadgeStyle="BadgeStyle.Success" Text="Đã ký" />
+                                        }
+                                        else
+                                        {
+                                            <RadzenBadge IsPill="true" BadgeStyle="BadgeStyle.Danger" Text="Chưa ký" />
+                                        }
+                                    }
+
+                                </Template>
+                            </RadzenDataGridColumn>
+
+                            <RadzenDataGridColumn TItem="SigningFileDto" Property="SenderFullName" TextAlign="TextAlign.Center" Title="@L["SenderFullName"]" Width="160px" />
+                            <RadzenDataGridColumn TItem="SigningFileDto" Property="FileCode" Visible="false" TextAlign="TextAlign.Center" Title="@L["Code"]" Width="140px" />
+                            <RadzenDataGridColumn TItem="SigningFileDto" Property="FileTypeName" TextAlign="TextAlign.Center" Title="@L["Type"]" Width="160px" />
+                            <RadzenDataGridColumn TItem="SigningFileDto" Property="IssuingAgencyName" TextAlign="TextAlign.Center" Title="@L["DocumentFile.IssuingAgency"]" Width="160px" />
+                            <RadzenDataGridColumn TItem="SigningFileDto" Property="FileFolderName" TextAlign="TextAlign.Center" Title="@L["FileFolder"]" Width="160px" />
+                            <RadzenDataGridColumn TItem="SigningFileDto" Property="SentDate" TextAlign="TextAlign.Center" Title="@L["MyFile.SentDate"]" Width="160px">
+                                <Template Context="data">
+                                    @($"{data.SentDate:dd/MM/yyyy}")
+                                </Template>
+                            </RadzenDataGridColumn>
+
+                        </Columns>
+                    </RadzenDataGrid>
+                </div>
+            </Blazorise.Column>
+        </Blazorise.Row>
+    </RadzenCard>
+
+}
+
+
+
+
+<Modal @ref="CommentModal">
+    <ModalContent Size="ModalSize.Default" Centered="true">
+        <ModalHeader>
+            <ModalTitle>@L["Comment"]</ModalTitle>
+        </ModalHeader>
+        <ModalBody>
+            <Blazorise.Row>
+                <MudTextField T="string" Adornment="Adornment.End" AdornmentIcon="@Icons.Material.Filled.Send" AdornmentColor="MudBlazor.Color.Primary" Label="Comment" Variant="MudBlazor.Variant.Outlined" @bind-Value="@signFileComment" Text="@signFileComment" Lines="2" />
+            </Blazorise.Row>
+        </ModalBody>
+        <ModalFooter>
+            <RadzenButton ButtonStyle="ButtonStyle.Light" Icon="cancel" Click="@HideCommentModal" Text="@L["Cancel"]" />
+            <RadzenButton Text="@L["Sign"]" Icon="edit" Click="@SignSingleFile" ButtonType="ButtonType.Submit" />
+        </ModalFooter>
+    </ModalContent>
+</Modal>
+

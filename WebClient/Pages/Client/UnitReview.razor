@@ -1,0 +1,129 @@
+﻿@page "/bv-199/unit-review/{TypeId:guid?}"
+@page "/qlcl/unit-review/{TypeId:guid?}"
+
+@layout DefaultLayout
+@inherits BaseBlazorPage
+@inject UnitReviewService _unitReviewService;
+@inject UnitService _unitService;
+@inject UploadService _uploadService;
+@inject DialogService DialogService
+@using WebClient.Service.UnitReviews
+@using WebClient.Service.Units
+@using WebClient.Service.Upload
+@using DialogService = Radzen.DialogService
+@using DialogOptions = Radzen.DialogOptions
+@using Size = MudBlazor.Size
+
+<link href="/css/unit-review.css" rel="stylesheet" />
+
+<title>@HeaderTitle</title>
+<meta name="Nhằm mục tiêu nâng cao chất lượng khám, chữa bệnh, đáp ứng sự hài lòng người bệnh, Bệnh viện tổ chức khảo sát để tìm hiểu nguyện vọng người bệnh. Các ý kiến Bệnh viện bảo đảm giữ bí mật thông tin và không ảnh hưởng đến việc điều trị. Xin trân trọng cảm ơn!" content="">
+
+<div class="unit-review-container">
+    <div class="unit-review-logo-container">
+        <RadzenImage Path="Images/Logo/brand.png" Class="unit-review-logo" />
+    </div>
+
+    <h1 class="unit-review-title">Khảo Sát Hài Lòng</h1>
+
+    <div class="unit-review-list-container">
+        <RadzenDataList WrapItems="true" AllowPaging="true" Data="@ReviewsWithNav" TItem="ReviewWithNavPropertiesModel" PageSize="20" PagerHorizontalAlign="HorizontalAlign.Left" ShowPagingSummary="true">
+            <Template Context="data">
+                <RadzenCard Class="unit-review-card">
+                    <Blazorise.Row>
+                        <Blazorise.Column ColumnSize="ColumnSize.Is3.OnDesktop.Is4.OnMobile" Class="unit-review-image-container">
+                            <RadzenImage Path="@data.Unit.ImageUrl" Class="unit-review-image" />
+                        </Blazorise.Column>
+                        <Blazorise.Column ColumnSize="ColumnSize.Is9.OnDesktop.Is8.OnMobile" Class="unit-review-info-container">
+                            <div>
+                                <RadzenBadge Text="@data.Unit.Name" Class="unit-review-badge" />
+                            </div>
+                            <div class="unit-review-rating-container">
+                                <MudRating MaxValue="5" @bind-SelectedValue="data.Rating" Size="Size.Large" />
+                            </div>
+                        </Blazorise.Column>
+                    </Blazorise.Row>
+                </RadzenCard>
+            </Template>
+        </RadzenDataList>
+    </div>
+
+    <div class="unit-review-button-container">
+        <RadzenButton Click="async () => { await CreateUnitReviewsWithDetail(); }" 
+                      ButtonStyle="ButtonStyle.Info" 
+                      Text="Đánh Giá" 
+                      Icon="rate_review" 
+                      Size="ButtonSize.Large" 
+                      Class="unit-review-button" />
+    </div>
+</div>
+
+
+
+
+
+@code{
+    string fileName;
+    long? fileSize;
+
+    async Task ShowInlineDialog()
+    {
+        EnclosedFile = null;
+        PhoneNumber = "";
+        var result = await DialogService.OpenAsync("Bạn có muốn góp ý kiến vào các bộ phận?", ds =>
+            
+            @<div class="unit-review-dialog-container">
+                <div class="unit-review-dialog-image-container">
+                    <RadzenImage Path="Images/Logo/online-review-feature-image-1024x640.png" Class="unit-review-dialog-image" />
+                </div>
+                <h3 class="unit-review-dialog-title">Bạn có muốn góp ý kiến vào các bộ phận?</h3>
+                <div class="unit-review-dialog-form">
+                    <div class="unit-review-dialog-field">
+                        <label class="unit-review-dialog-label">Họ tên</label>
+                        <RadzenTextBox @bind-Value="FullName" 
+                                       Placeholder="Nhập họ tên (không bắt buộc)" 
+                                       Class="unit-review-dialog-input" 
+                                       MaxLength="100" />
+                    </div>
+                    <div class="unit-review-dialog-field">
+                        <label class="unit-review-dialog-label">Số điện thoại</label>
+                        <RadzenTextBox @bind-Value="PhoneNumber" 
+                                       Placeholder="Nhập số điện thoại (ví dụ: 0901234567)" 
+                                       Class="unit-review-dialog-input" 
+                                       MaxLength="15" />
+                    </div>
+                    <div class="unit-review-dialog-field">
+                        <label class="unit-review-dialog-label">Góp ý</label>
+                        <RadzenTextArea Placeholder="Nhập vào đây..." @bind-Value="ReviewNote" Rows="6" Cols="30" Class="unit-review-dialog-textarea" />
+                    </div>
+                    <div class="unit-review-file-input-wrapper">
+                        <RZInputFile Icon="upload_file" 
+                                     Accept="image/png, image/jpeg, image/gif"
+                                     Text="Chọn tệp đính kèm" 
+                                     Event="async (e) => {await  OnChangeFileAtNewModal(e); }"></RZInputFile>
+                    </div>
+                </div>
+                <div class="unit-review-dialog-buttons">
+                    <RadzenButton Text="Gửi" 
+                                  Click="async () => await HideDiaLog(ds)" 
+                                  Class="unit-review-dialog-button unit-review-dialog-button-ok" />
+                    <RadzenButton Text="Hủy" 
+                                  Click="() => ds.Close(false)" 
+                                  ButtonStyle="ButtonStyle.Light" 
+                                  Class="unit-review-dialog-button unit-review-dialog-button-cancel" />
+                </div>
+            </div>,new DialogOptions(){Width = "90vw", Style = "max-width: 600px;", ShowTitle = false});
+    }
+
+    void OnChange(string value, string name)
+    {
+      
+    }
+
+    void OnError(UploadErrorEventArgs args, string name)
+    {
+     
+    }
+
+}
+}

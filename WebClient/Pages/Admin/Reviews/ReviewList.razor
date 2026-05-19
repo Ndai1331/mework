@@ -1,0 +1,104 @@
+﻿
+@page "/employee-reviews"
+@using Contract.UserReviews
+@using Core.Const
+@inherits BaseBlazorPage
+@attribute [Authorize]
+<RadzenRow>
+    <RadzenColumn class="mn-home-breadcrumb rz-col-12">
+        <RadzenColumn Class="rz-col-6">
+            <RadzenBreadCrumb>
+                <RadzenBreadCrumbItem Path="/" Icon="home" Style="font-size: 20px" />
+                <RadzenBreadCrumbItem Text="Danh sách đánh giá" Style="font-weight: 300" />
+            </RadzenBreadCrumb>
+        </RadzenColumn>
+        <RadzenColumn Class="rz-col-6" Style="display:flex;align-items: center; gap:5px">
+            <RadzenButton class="rz-border-radius-1" Click="@(() => NavigateBack())" Icon="arrow_back" Text="Quay lại" ButtonStyle="ButtonStyle.Danger" />
+        </RadzenColumn>
+    </RadzenColumn>
+</RadzenRow>
+
+<RadzenRow>
+    <RadzenColumn class="rz-col-12">
+        <Blazorise.Row Style="display:flex;align-items: center">
+            <Blazorise.Column ColumnSize="ColumnSize.Is3" Style="display: flex;align-items: center">
+                <RadzenIcon Icon="calendar_today" Style="margin-right: 7px;font-size: 28px;color: deeppink" />
+                <DateRangePicker @bind-StartDate="Timeline.StartDay" @bind-EndDate="Timeline.EndDay" Ranges="DateRanges" DateFormat="@DateFormatType.DateFormat" OnClosed="OnChangedDate" class="form-control form-control-md" placeholder="Select Date...">
+                </DateRangePicker>
+            </Blazorise.Column>
+        </Blazorise.Row>
+        <RadzenCard class="rz-mt-2" >
+                <RadzenTabs RenderMode="TabRenderMode.Client" >
+                    <Tabs>
+                        <RadzenTabsItem Text="Danh sách">
+                            <RadzenDataGrid class="rz-mt-2"
+                                AllowFiltering="true"
+                                AllowColumnResize="true"
+                                AllowAlternatingRows="false"
+                                AllowSorting="true"
+                                PageSize="20"
+                                AllowPaging="true"
+                                PagerHorizontalAlign="HorizontalAlign.Left"
+                                ShowPagingSummary="true"
+                                Count="@TotalItem"
+                                Data="@Reviews"
+                                LoadData="@GetReviews"
+                                TItem="UserReviewDto"
+                                ColumnWidth="300px"
+                                AllowColumnPicking="true"
+                                FilterMode="FilterMode.Simple"
+                                PageSizeOptions="PageSizeOptions"
+                                IsLoading="IsLoading"
+                                Style="width: 100%">
+                                <Columns>
+                                    <RadzenDataGridColumn TItem="UserReviewDto" Property="ReviewerFullName" TextAlign="TextAlign.Center" Title="Tên người đánh giá" Frozen="true" Width="*">
+                                        <Template Context="data">
+                                            @(!string.IsNullOrEmpty(data.ReviewerFullName) ? data.ReviewerFullName : "Ẩn danh")
+                                        </Template>
+                                    </RadzenDataGridColumn>
+                                    <RadzenDataGridColumn TItem="UserReviewDto" Property="ReviewerPhone" TextAlign="TextAlign.Center" Title="SĐT người đánh giá" Frozen="true" Width="160px" />
+                                    <RadzenDataGridColumn TItem="UserReviewDto" Property="LevelSatisfaction" TextAlign="TextAlign.Center" Title="Kết quả đánh giá" Frozen="true" Width="*">
+                                    </RadzenDataGridColumn>
+                                    <RadzenDataGridColumn TItem="UserReviewDto" Property="ReviewDate" FormatString="{0:d}" TextAlign="TextAlign.Center" Title="Ngày đánh giá" Width="160px">
+                                        <Template Context="data">
+                                            @(data.ReviewDate  != null ? $"{data.ReviewDate:dd/MM/yyyy HH:mm:ss}" : "")
+                                        </Template>
+                                    </RadzenDataGridColumn>
+                                    <RadzenDataGridColumn TItem="UserReviewDto" Property="Note" TextAlign="TextAlign.Center" Title="Nội dung đánh giá" Frozen="true" Width="400px" />
+                                    <RadzenDataGridColumn TItem="UserReviewDto" Property="UserFullName" TextAlign="TextAlign.Center" Title="Tên nhân viên" Width="250px" />
+                                    <RadzenDataGridColumn TItem="UserReviewDto" Property="AttachedImageURL" TextAlign="TextAlign.Center" Title="File đính kèm" Width="250px" />
+                                    <RadzenDataGridColumn TItem="UserReviewDto" Property="Id" TextAlign="TextAlign.Center" Filterable="false" Sortable="false" Width="100px" >
+                                        <Template Context="data">
+                                            <RadzenButton Text="Xoá" ButtonStyle="ButtonStyle.Danger" Click="@(async() => await  DeleteReview(data.Id))" />
+                                        </Template>
+                                    </RadzenDataGridColumn>
+                                </Columns>
+                            </RadzenDataGrid>
+                        </RadzenTabsItem>
+                        <RadzenTabsItem Text="Biểu đồ">
+                            <RadzenChart>
+                                <RadzenColumnSeries Data="@Report.EmployeeReviews" CategoryProperty="UserFullName" Title="Tổng đánh giá" LineType="LineType.Dashed" ValueProperty="TotalReviews">
+                                    <RadzenSeriesDataLabels Visible="true" />
+                                </RadzenColumnSeries>
+                                <!-- <RadzenColumnSeries Data="@Report.EmployeeReviews" CategoryProperty="UserFullName" Title="Trung bình" ValueProperty="AvgReviews">
+                                    <RadzenSeriesDataLabels Visible="true" />
+                                </RadzenColumnSeries> -->
+                                <RadzenColumnOptions Radius="5" Width="20" />
+
+                                <RadzenValueAxis  Min="0" Max="@Max" Step="@Step">
+                                    <RadzenGridLines Visible="true" />
+                                    <RadzenAxisTitle Text="Đánh giá" />
+                                </RadzenValueAxis>
+                            </RadzenChart>
+
+                            <RadzenChart>
+                                <RadzenPieSeries Data="@Report.TypeOfReviews" Title="Tổng đánh giá" CategoryProperty="LevelSatisfaction" ValueProperty="TotalReviews">
+                                    <RadzenSeriesDataLabels Visible="true" />
+                                </RadzenPieSeries>
+                            </RadzenChart>
+                        </RadzenTabsItem>
+                    </Tabs>
+                </RadzenTabs>
+            </RadzenCard>
+    </RadzenColumn>
+</RadzenRow>

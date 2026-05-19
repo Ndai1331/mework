@@ -1,0 +1,81 @@
+﻿@page "/review/doctor-list"
+@layout DefaultLayout
+@using Contract.UserReviews
+@using ButtonType = Radzen.ButtonType
+@inject UserManagerService _userManagerService;
+@inject UserReviewService _userReviewService;
+@inject GreetingCardService _greetingCardService;
+@inherits BaseBlazorPage
+@inject UploadService _uploadService;
+@using WebClient.Service.Upload
+@using WebClient.Service.UserReviews
+@using WebClient.Service.Users
+@using Orientation = Radzen.Orientation
+@using AlignItems = Radzen.AlignItems
+@using Color = MudBlazor.Color
+@using Variant = MudBlazor.Variant
+@using Size = MudBlazor.Size
+@using Core.Const
+@using WebClient.Service.GreetingCards
+
+@if (IsLoading)
+{
+    <MudProgressLinear Color="Color.Primary" Indeterminate="true" Class="my-7" />
+}
+else
+{
+    <div class="doctor-container">
+        <RadzenCard class="rz-border-radius-2">
+            <Blazorise.Row Style="display:flex;align-items: center; text-align:center">
+                <h1>ĐÁNH GIÁ KHẢO SÁT SỰ HÀI LÒNG</h1>
+            </Blazorise.Row>
+            <Blazorise.Row Style="display:flex;align-items: flex-end">
+                <Blazorise.Column ColumnSize="ColumnSize.Is6" Style="display: flex;align-items: flex-end; display:none">
+                    <RadzenIcon Icon="calendar_today" Style="margin-right: 7px;font-size: 28px;color: deeppink" />
+                    <DateRangePicker @bind-StartDate="Timeline.StartDay" @bind-EndDate="Timeline.EndDay" Ranges="DateRanges" DateFormat="@DateFormatType.DateFormat" OnClosed="OnChangedDate" class="form-control form-control-md" placeholder="Select Date...">
+                    </DateRangePicker>
+                </Blazorise.Column>
+
+                <Blazorise.Column ColumnSize="ColumnSize.Is12" Style="display:flex;align-items: flex-end">
+                    <div class="search-input">
+                        <RadzenTextBox Trim="true" Placeholder="Tìm theo tên bác sĩ" @onkeyup="async (ars) => await OnEnterKeyPressed(ars)" @bind-Value="Filter.Text" class="w-100" Style="border: none;outline: none" />
+                    </div>
+                    <RadzenButton Click="async () => { await GetUsers(); }" Icon="search" Style="border-radius: 0" />
+                </Blazorise.Column>
+            </Blazorise.Row>
+            <Blazorise.Row>
+                <RadzenDataList Style="height:600px;overflow:auto;" WrapItems="true" AllowPaging="false" Data="@Users">
+                    <Template Context="user">
+                        <RadzenCard class="doctor-review" @onclick="async () => await NavigateToPublicReviewDoctor(user.Id)">
+                            <RadzenStack Orientation="Orientation.Horizontal" AlignItems="AlignItems.Start">
+                                <RadzenImage Path="@user.AvatarURL" Style="width: 80px; height: 80px; border-radius: 50%" />
+                                <RadzenStack Gap="0">
+                                    <RadzenText TextStyle="TextStyle.Body1">
+                                        <b>@($"{user.FullName}")</b>
+
+                                    </RadzenText>
+                                    <RadzenText TextStyle="TextStyle.Overline" class="rz-display-flex rz-mt-2 rz-mb-0">Bộ Phận</RadzenText>
+                                    <RadzenText TextStyle="TextStyle.Body1">
+                                        <b>
+                                            @foreach (var item in user.Departments)
+                                            {
+                                                <RadzenText TextStyle="TextStyle.Caption">
+                                                    @item
+                                                </RadzenText>
+                                            }
+                                        </b>
+                                    </RadzenText>
+                                    <RadzenText TextStyle="TextStyle.Overline" class="rz-display-flex rz-mt-2 rz-mb-0">SĐT: @user.PhoneNumber</RadzenText>
+                                    </RadzenStack>
+                                    <RadzenStack Orientation="Orientation.Horizontal" AlignItems="AlignItems.Center" Gap="5px">
+                                        <MudIcon Icon="@Icons.Material.Filled.Star" Color="@(user.Reviews != null && user.Reviews.Count > 0 ? Color.Secondary : Color.Default)" />
+                                        @user.AverageLevelSatisfaction
+                                </RadzenStack>
+                            </RadzenStack>
+                        </RadzenCard>
+                    </Template>
+                </RadzenDataList>
+            </Blazorise.Row>
+        </RadzenCard>
+    </div>
+}

@@ -1,0 +1,275 @@
+﻿@page "/appointments"
+@attribute [Authorize(Roles = "ADMIN,WEBSITEMANAGER,CS")]
+@inherits BaseBlazorPage
+@inject AppointmentService _appointmentService;
+
+@using ButtonType = Radzen.ButtonType
+@using WebClient.Service.Patients;
+@inject PatientService _patientService;
+@inject ServiceService _serviceService;
+@inject DoctorInfoService _doctorInfoService;
+@using Contract.Appointments;
+@using Core.Const
+@using Core.Enum
+@using Color = MudBlazor.Color
+@using Variant = Radzen.Variant
+@using System.Globalization
+@using WebClient.Service.DoctorInfos
+@using WebClient.Service.Services
+@using WebClient.Service.Appointments
+@using Size = MudBlazor.Size
+@using Orientation = Radzen.Orientation
+@using JustifyContent = Radzen.JustifyContent
+@inject NavigationManager _navigationManager;
+@inject IJSRuntime JS
+@code {
+    private async Task NavigateBack()
+    {
+        await JS.InvokeVoidAsync("history.back"); // Điều hướng quay lại trang trước
+    }
+
+}
+<RadzenRow>
+    <RadzenColumn class="mn-home-breadcrumb rz-col-12">
+        <RadzenColumn Class="rz-col-6">
+            <RadzenBreadCrumb>
+                <RadzenBreadCrumbItem Path="/" Icon="home" Style="font-size: 20px" />
+                <RadzenBreadCrumbItem Text="@HeaderTitle" Style="font-weight: 300" />
+            </RadzenBreadCrumb>
+        </RadzenColumn>
+        <RadzenColumn Class="rz-col-6" Style="display:flex;align-items: center; gap:5px">
+            <RadzenButton class="rz-border-radius-1" Click="@NavigateBack" Icon="arrow_back" Text="Quay lại" ButtonStyle="ButtonStyle.Danger" />
+            <RadzenButton class="rz-border-radius-1" Click="@ShowCreateOrUpdateModal" Icon="post_add" Text="@L["Create"]" />
+            <RadzenButton class="rz-border-radius-1" Text="@L["Export"]" Click="@ExportToExcel" Icon="download" />
+        </RadzenColumn>
+    </RadzenColumn>
+</RadzenRow>
+
+
+@if (IsLoading)
+{
+    <MudProgressLinear Color="Color.Primary" Indeterminate="true" Class="my-7" />
+}
+else
+{
+    <RadzenCard class="rz-border-radius-2">
+
+        <Blazorise.Row Style="display:flex;align-items: center">
+            <Blazorise.Column ColumnSize="ColumnSize.Is2" Style="display:flex;align-items: center">
+                <RadzenIcon Icon="calendar_today" Style="margin-right: 7px;font-size: 28px;color: deeppink" />
+                <DateRangePicker @bind-StartDate="Timeline.StartDay" @bind-EndDate="Timeline.EndDay" Ranges="DateRanges"
+                                 DateFormat="@DateFormatType.DateFormat"
+                                 OnClosed="OnChangedDate"
+                                 class="form-control form-control-md" placeholder="Select Date..." style="width:220px">
+                </DateRangePicker>
+            </Blazorise.Column>
+            <RZBR></RZBR>
+        </Blazorise.Row>
+
+
+        <Blazorise.Row Style="display:flex;align-items: center">
+            <Blazorise.Column ColumnSize="ColumnSize.Is12" Style="display:flex;align-items: center">
+                <RadzenDataGrid AllowFiltering="true" AllowColumnResize="true" AllowAlternatingRows="false" AllowSorting="true"
+                                PageSize="20" AllowPaging="true" PagerHorizontalAlign="HorizontalAlign.Left" ShowPagingSummary="true"
+                                Data="@AppointmentList" TItem="AppointmentDto" ColumnWidth="300px"
+                                AllowColumnPicking="true"
+                                FilterMode="FilterMode.Advanced"
+                                PageSizeOptions="PageSizeOptions"
+                                LogicalFilterOperator="LogicalFilterOperator.Or"
+                                FilterCaseSensitivity="FilterCaseSensitivity.CaseInsensitive"
+                                Style="width: 100%">
+                    <Columns>
+
+                        @*<RadzenDataGridColumn TItem="AppointmentDto"  Property="Id" TextAlign="TextAlign.Center" Title="@L["Appointment.BookingId"]" Frozen="true" Width="160px" />*@
+                        <RadzenDataGridColumn TItem="AppointmentDto" Property="MedicalCheckUpCode" TextAlign="TextAlign.Center" Title="@L["Appointment.MedicalCheckUpCode"]" Frozen="true" Width="160px" />
+
+                        <RadzenDataGridColumn TItem="AppointmentDto" Property="PatientName" Title="@L["Appointment.CustomerInfo"]" Sortable="false" Filterable="false" Width="160px">
+                            <Template Context="data">
+                                <RadzenStack Gap="0">
+                                    <RadzenText TextStyle="TextStyle.Body1" Style="text-transform:uppercase" Class="rz-mb-0">@data.PatientName</RadzenText>
+                                    <RadzenText TextStyle="TextStyle.Overline">@data.PatientPhone</RadzenText>
+                                </RadzenStack>
+                            </Template>
+                        </RadzenDataGridColumn>
+
+                        <RadzenDataGridColumn TItem="AppointmentDto" Property="TotalAmount" TextAlign="TextAlign.Center" Title="@L["Appointment.TotalAmount"]" Frozen="true" Width="160px" />
+
+                        <RadzenDataGridColumn TItem="AppointmentDto" Property="Status" TextAlign="TextAlign.Center" Title="@L["Appointment.Status"]" Width="160px">
+                            <Template Context="data">
+                                <MudIcon Icon="@Icons.Material.Filled.Stop" Color="SetColorByBookingStatus((int)data.Status)" /> @L[$"Enum:BookingAppointmentStatusType:{(int)data.Status}"]
+                            </Template>
+                        </RadzenDataGridColumn>
+
+
+                        <RadzenDataGridColumn TItem="AppointmentDto" Property="PaymentStatus" TextAlign="TextAlign.Center" Title="@L["Appointment.PaymentStatus"]" Width="160px">
+                            <Template Context="data">
+                                <MudIcon Icon="@Icons.Material.Filled.Stop" Color="SetColorByPaymentStatus((int)data.PaymentStatus)" /> @L[$"Enum:PaymentStatusType:{(int)data.PaymentStatus}"]
+                            </Template>
+                        </RadzenDataGridColumn>
+                        <RadzenDataGridColumn TItem="AppointmentDto" Property="AppointmentDate" TextAlign="TextAlign.Center" Title="@L["Appointment.AppointmentDate"]" FormatString="{0:d}" Frozen="true" Width="160px" />
+                        <RadzenDataGridColumn TItem="AppointmentDto" Property="Campaign" TextAlign="TextAlign.Center" Title="@L["Appointment.Campaign"]" Width="160px" />
+                        <RadzenDataGridColumn TItem="AppointmentDto" Property="Click" TextAlign="TextAlign.Center" Title="@L["Appointment.Click"]" Width="160px" />
+                        <RadzenDataGridColumn TItem="AppointmentDto" Property="Name" Title="@L["Action"]" TextAlign="TextAlign.Center" Frozen="true" Width="160px" Filterable="false">
+                            <Template Context="data">
+                                <RadzenButton Click="async () => { await ViewDetailAppointment(data.Id); }" Icon="visibility" ButtonStyle="ButtonStyle.Light" Variant="Variant.Flat" Size="ButtonSize.Medium">
+                                </RadzenButton>
+                            </Template>
+                        </RadzenDataGridColumn>
+                    </Columns>
+                </RadzenDataGrid>
+
+            </Blazorise.Column>
+        </Blazorise.Row>
+
+    </RadzenCard>
+}
+
+<Modal @ref="CreateOrUpdateModal">
+    <ModalContent Size="ModalSize.Large" Centered="true">
+        <ModalHeader>
+            <ModalTitle>@L["CreateAppointment"]</ModalTitle>
+        </ModalHeader>
+        <EditForm Model="CreateUpdateAppointmentModel" OnValidSubmit="async () => { await OnCreateUpdateAppointment(); }">
+            <ModalBody>
+
+                <DataAnnotationsValidator />
+                <RadzenCard>
+                    <Blazorise.Row>
+                        <Blazorise.Column ColumnSize="ColumnSize.Is3">
+                            <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3">@L["Appointment.AppointmentDate"]</RadzenText>
+                            <RadzenDatePicker @bind-Value=@CreateUpdateAppointmentModel.AppointmentDate DateFormat="dd/MM/yyyy" Class="w-100" />
+                            <ValidationMessage For="@(() => CreateUpdateAppointmentModel.AppointmentDate)" />
+                        </Blazorise.Column>
+                        <Blazorise.Column ColumnSize="ColumnSize.Is3">
+                            <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3">@L["Appointment.PaymentMethods"]</RadzenText>
+                            <RadzenDropDown AllowClear="true" AllowFiltering="false" FilterCaseSensitivity="FilterCaseSensitivity.CaseInsensitive"
+                                            @bind-Value=@SelectedPaymentMethods Multiple="false"
+                                            TextProperty="Text"
+                                            ValueProperty="Value"
+                                            Placeholder="Select..."
+                                            Data=@PaymentMethods
+                                            Class="w-100">
+                                <Template Context="data">
+                                    @L[$"Enum:EPaymentMethod:{data.Value}"]
+                                </Template>
+                            </RadzenDropDown>
+                            <ValidationMessage For="@(() => CreateUpdateAppointmentModel.PaymentMethods)" />
+                        </Blazorise.Column>
+
+                        <Blazorise.Column ColumnSize="ColumnSize.Is3">
+                            <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3">@L["Appointment.PaymentStatus"]</RadzenText>
+                            <RadzenDropDown AllowClear="true" AllowFiltering="false" FilterCaseSensitivity="FilterCaseSensitivity.CaseInsensitive"
+                                            @bind-Value=@SelectedPaymentStatus Multiple="false"
+                                            TextProperty="Text"
+                                            ValueProperty="Value"
+                                            Placeholder="Select..."
+                                            Data=@PaymentStatus
+                                            Class="w-100">
+                                <Template Context="data">
+                                    <MudIcon Icon="@Icons.Material.Filled.Stop" Color="SetColorByPaymentStatus(data.Value)" /> @L[$"Enum:PaymentStatusType:{data.Value}"]
+                                </Template>
+                            </RadzenDropDown>
+
+                            <ValidationMessage For="@(() => CreateUpdateAppointmentModel.PaymentStatus)" />
+                        </Blazorise.Column>
+                        <Blazorise.Column ColumnSize="ColumnSize.Is3" TextAlign="TextAlign.End">
+                            <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3">@L["Appointment.Status"]</RadzenText>
+                            <RadzenDropDown AllowClear="true" AllowFiltering="false" FilterCaseSensitivity="FilterCaseSensitivity.CaseInsensitive"
+                                            @bind-Value=@SelectedStatus Multiple="false"
+                                            TextProperty="Text"
+                                            ValueProperty="Value"
+                                            Placeholder="Select..."
+                                            Data=@BookingAppointmentStatusTypes
+                                            Class="w-100">
+                                <Template Context="data">
+                                    <MudIcon Icon="@Icons.Material.Filled.Stop" Color="SetColorByBookingStatus(data.Value)" />  @L[$"Enum:BookingAppointmentStatusType:{data.Value}"]
+                                </Template>
+                            </RadzenDropDown>
+                            <ValidationMessage For="@(() => CreateUpdateAppointmentModel.Status)" />
+                        </Blazorise.Column>
+                    </Blazorise.Row>
+                    <Blazorise.Row>
+                        <Blazorise.Column ColumnSize="ColumnSize.Is6">
+                            <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3">@L["Patient"]</RadzenText>
+                            <RadzenDropDownDataGrid Multiple="false"
+                                                    Style="width: 100%"
+                                                    AllowClear="true" AllowFiltering="true"
+                                                    FilterCaseSensitivity="FilterCaseSensitivity.CaseInsensitive"
+                                                    TextProperty="FullName"
+                                                    ValueProperty="Id"
+                                                    @bind-Value=@CreateUpdateAppointmentModel.PatientId Data=@Patients>
+
+                                <Columns>
+                                    <RadzenDropDownDataGridColumn Property="FullName" Title="@L["FullName"]" Width="150px" />
+                                    <RadzenDropDownDataGridColumn Property="PhoneNumber" Title="@L["PhoneNumber"]" Width="100px" />
+                                    <RadzenDropDownDataGridColumn Property="UserCode" Title="@L["User.UserCode"]" Width="100px" />
+                                </Columns>
+                            </RadzenDropDownDataGrid>
+                            <ValidationMessage For="@(() => CreateUpdateAppointmentModel.PatientId)" />
+                        </Blazorise.Column>
+                        <Blazorise.Column ColumnSize="ColumnSize.Is6">
+                            <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3">@L["Doctor"]</RadzenText>
+                            <RadzenDropDownDataGrid Multiple="false"
+                                                    Style="width: 100%"
+                                                    AllowClear="true" AllowFiltering="true"
+                                                    FilterCaseSensitivity="FilterCaseSensitivity.CaseInsensitive"
+                                                    TextProperty="DoctorInfo.DoctorName"
+                                                    ValueProperty="DoctorInfo.DoctorId"
+                                                    @bind-Value=@CreateUpdateAppointmentModel.DoctorId Data=@Doctors>
+
+                                <Columns>
+                                    <RadzenDropDownDataGridColumn Property="User.FullName" Title="@L["FullName"]" Width="150px" />
+                                    <RadzenDropDownDataGridColumn Property="User.PhoneNumber" Title="@L["PhoneNumber"]" Width="100px" />
+                                    <RadzenDropDownDataGridColumn Property="User.UserCode" Title="@L["User.UserCode"]" Width="100px" />
+                                </Columns>
+                            </RadzenDropDownDataGrid>
+
+                        </Blazorise.Column>
+                        <Blazorise.Column ColumnSize="ColumnSize.Is9">
+                            <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3">@L["Service"]</RadzenText>
+                            <RadzenDropDownDataGrid Multiple="true"
+                                                    Style="width: 100%"
+                                                    AllowClear="true" AllowFiltering="true"
+                                                    FilterCaseSensitivity="FilterCaseSensitivity.CaseInsensitive"
+                                                    TextProperty="Name"
+                                                    ValueProperty="Id"
+                                                    Change=@(args => OnServiceChange())
+                                                    @bind-Value=@CreateUpdateAppointmentModel.ServiceIds
+                                                    Data=@Services>
+                                <Columns>
+                                    <RadzenDropDownDataGridColumn Property="Name" Title="@L["Name"]" Width="150px" />
+                                    <RadzenDropDownDataGridColumn Property="Charges" Title="@L["Charges"]" Width="100px" />
+                                    <RadzenDropDownDataGridColumn Property="OldCharges" Title="@L["OldCharges"]" Width="100px" />
+                                </Columns>
+                            </RadzenDropDownDataGrid>
+                        </Blazorise.Column>
+                        <Blazorise.Column ColumnSize="ColumnSize.Is3">
+                            <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3"> @L["Appointment.TotalAmount"] </RadzenText>
+                            <RadzenNumeric @oninput="@(e => CreateUpdateAppointmentModel.TotalAmount = Convert.ToDecimal(e.Value))" Disabled="true" Class="w-100" Format="N0" @bind-Value="CreateUpdateAppointmentModel.TotalAmount" />
+                        </Blazorise.Column>
+                        <Blazorise.Column ColumnSize="ColumnSize.Is12">
+                            <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3"> @L["Appointment.PaymentNotes"] </RadzenText>
+                            <RadzenTextArea Class="w-100" Rows="5" @bind-Value="CreateUpdateAppointmentModel.PaymentNotes" />
+                        </Blazorise.Column>
+                    </Blazorise.Row>
+                </RadzenCard>
+            </ModalBody>
+            <ModalFooter>
+                <RadzenButton ButtonStyle="ButtonStyle.Light" Icon="cancel" Click="@HideCreateOrUpdateModal" Text="@L["Cancel"]" Disabled="IsDisable" />
+                <RadzenButton Text="@L["SaveChanges"]" Icon="save" ButtonType="ButtonType.Submit" Disabled="IsDisable" />
+            </ModalFooter>
+        </EditForm>
+    </ModalContent>
+</Modal>
+
+@code {
+    protected override void OnInitialized()
+    {
+        // Nếu EndDay chưa có giá trị, gán mặc định là StartDay + 7 ngày
+        if (Timeline.EndDay == null && Timeline.StartDay != null)
+        {
+            Timeline.EndDay = Timeline.EndDay?.AddDays(7);
+        }
+    }
+
+}

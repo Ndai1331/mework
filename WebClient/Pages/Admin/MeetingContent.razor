@@ -1,0 +1,217 @@
+﻿@page "/meeting-content"
+@attribute [Authorize(Roles = "ADMIN,GENERALPLANNING")]
+@using WebClient.Service.MeetingContents
+@using ButtonType = Radzen.ButtonType
+@inject MeetingContentService _meetingContentService;
+@inject ClipboardService _clipboardService
+@inject TooltipService _tooltipService
+@inherits BaseBlazorPage
+@using Contract.MeetingContents;
+@using Core.Enum
+@using WebClient.Service.JS
+@using WebClient.Service.Upload
+@using Variant = Radzen.Variant
+@using Color = MudBlazor.Color
+@inject NavigationManager _navigationManager;
+@inject UploadService _uploadService;
+@inject IJSRuntime JS
+@code {
+    private async Task NavigateBack()
+    {
+        await JS.InvokeVoidAsync("history.back"); // Điều hướng quay lại trang trước
+    }
+
+}
+<RadzenRow>
+    <RadzenColumn class="mn-home-breadcrumb rz-col-12">
+        <RadzenColumn Class="rz-col-6">
+            <RadzenBreadCrumb>
+                <RadzenBreadCrumbItem Path="/" Icon="home" Style="font-size: 20px" />
+                <RadzenBreadCrumbItem Text="@HeaderTitle" Style="font-weight: 300" />
+            </RadzenBreadCrumb>
+        </RadzenColumn>
+        <RadzenColumn Class="rz-col-6" Style="display:flex;align-items: center; gap:5px">
+            <RadzenButton class="rz-border-radius-1" Click="@(() => NavigateBack())" Icon="arrow_back" Text="Quay lại" ButtonStyle="ButtonStyle.Danger" />
+            <RadzenButton class="rz-border-radius-1" Text="@L["Create"]" Icon="post_add" Click="@ShowNewModal"/>
+        </RadzenColumn>
+    </RadzenColumn>
+</RadzenRow>
+
+
+<RadzenCard class="rz-border-radius-2">
+    <RadzenDataGrid AllowFiltering="true" AllowColumnResize="true" AllowAlternatingRows="false" AllowSorting="true" PageSize="20" AllowPaging="true" PagerHorizontalAlign="HorizontalAlign.Left" ShowPagingSummary="true"
+                    Data="@MeetingContents" TItem="MeetingContentDto" ColumnWidth="300px"
+                    FilterMode="FilterMode.Advanced"
+                    LogicalFilterOperator="LogicalFilterOperator.Or"
+                    FilterCaseSensitivity="FilterCaseSensitivity.CaseInsensitive"
+                    AllowColumnPicking="true"
+                    IsLoading="IsLoading"
+                    Style="width: 100%">
+        <Columns>
+            <RadzenDataGridColumn TItem="MeetingContentDto" TextAlign="TextAlign.Center" Property="Name" Title="@L["Name"]" Width="160px" />
+            <RadzenDataGridColumn TItem="MeetingContentDto" TextAlign="TextAlign.Center" Property="Node" Title="@L["Node"]" Width="160px" />
+            <RadzenDataGridColumn TItem="MeetingContentDto" TextAlign="TextAlign.Center" Property="IsPublic" Title="@L["IsPublic"]" Width="160px" />
+
+            <RadzenDataGridColumn TItem="MeetingContentDto" TextAlign="TextAlign.Center" Property="CreationTime" Title="@L["CreationTime"]" Width="160px">
+                <Template Context="data">
+                    @($"{data.CreationTime:dd/MM/yyyy}")
+                </Template>
+
+            </RadzenDataGridColumn>
+            <RadzenDataGridColumn TItem="MeetingContentDto" Property="Name" TextAlign="TextAlign.Center" Title="@L["Action"]" Width="160px" Filterable="false">
+                <Template Context="data">
+                    <RadzenButton Click="async () => { await ShowEditingModal(data); }" Icon="edit" ButtonStyle="ButtonStyle.Light" Variant="Variant.Flat" Size="ButtonSize.Medium">
+                    </RadzenButton>
+                    <RadzenButton Click="async () => { await ShowConfirmMessage(data.Id); }" ButtonStyle="ButtonStyle.Danger" Icon="delete" Variant="Variant.Flat" Shade="Shade.Lighter" Size="ButtonSize.Medium" Class="my-1 ms-1">
+                    </RadzenButton>
+                </Template>
+            </RadzenDataGridColumn>
+        </Columns>
+    </RadzenDataGrid>
+</RadzenCard>
+
+@code {
+    // reference to the modal component
+    private Modal modalRef;
+
+    private bool cancelClose;
+
+    private Task ShowModal()
+    {
+        return modalRef.Show();
+    }
+
+    private Task CloseModal()
+    {
+        cancelClose = false;
+
+        return modalRef.Hide();
+    }
+
+    private Task TryCloseModal()
+    {
+        cancelClose = true;
+
+        return modalRef.Hide();
+    }
+
+    private Task OnModalClosing(ModalClosingEventArgs e)
+    {
+        // just set Cancel to prevent modal from closing
+        e.Cancel = cancelClose
+            || e.CloseReason != CloseReason.UserClosing;
+
+        return Task.CompletedTask;
+    }
+}
+<Modal @ref="CreateModal" Closing="@OnModalClosing">
+    <ModalContent Size="ModalSize.ExtraLarge">
+        <ModalHeader>
+            <ModalTitle>@L["MeetingContent"]</ModalTitle>
+            </ModalHeader>
+
+            <EditForm Model="NewMeetingContent" OnValidSubmit="async () => { await CreateMeetingContent(); }">
+                <ModalBody>
+                    <RadzenRow>
+                        <RadzenColumn Size="12" SizeMD="6">
+                            
+                                <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3">@L["Name"]</RadzenText>
+                            <RadzenTextBox Placeholder="Tiêu đề cuộc họp" Class="w-100" @bind-Value="NewMeetingContent.Name" />
+                                <DataAnnotationsValidator />
+                                <ValidationMessage For="@(() => NewMeetingContent.Name)" />
+                           
+                        </RadzenColumn>
+                        <RadzenColumn Size="4" SizeMD="2">
+                            
+                                <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3">@L["CreationTime"]</RadzenText>
+                                <RadzenDatePicker Class="w-100" @bind-Value="NewMeetingContent.CreationTime" DateFormat="dd/MM/yyyy" />
+                                <ValidationMessage For="@(() => NewMeetingContent.CreationTime)" />
+                           
+                        </RadzenColumn>
+                        <RadzenColumn Size="4" SizeMD="2">
+                            <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3">@L["UploadFile"]</RadzenText>
+                            <RZInputFile Icon="upload_file"
+                                         Accept=".pdf, application/vnd.ms-excel, application/vnd.openxmlformats-officedocument.spreadsheetml.sheet
+                                        , application / msword, application / vnd.openxmlformats - officedocument.wordprocessingml.document"
+                                         Style="display: flex;align-items: center;margin: 0;cursor: pointer;background-color: #3e2cdd"
+                                         Text="@L["UploadFile"]" Event="async (e) => { await OnChangeFileAtNewModal(e); }">
+                            </RZInputFile>
+                        </RadzenColumn>
+                        <RadzenColumn Size="4" SizeMD="2">
+                            <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3">@L["IsPublic"]</RadzenText>
+                            <RadzenSwitch @bind-Value=@NewMeetingContent.IsPublic />
+                            <ValidationMessage For="@(() => NewMeetingContent.IsPublic)" />
+                        </RadzenColumn>
+                    </RadzenRow>
+                    <RadzenRow>
+                        <RadzenColumn Size="12" SizeMD="12">
+                            <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3">@L["MeetingContent"]</RadzenText>
+                            <RadzenTextArea Placeholder="Nội dung họp..." @bind-Value="NewMeetingContent.Node" Rows="25" Cols="30" Class="w-100" />
+                            <ValidationMessage For="@(() => NewMeetingContent.Node)" />
+                        </RadzenColumn>
+                    </RadzenRow>
+                </ModalBody>
+                <ModalFooter>
+                    <RadzenButton ButtonStyle="ButtonStyle.Light" Icon="cancel" Click="@HideEditModal" Text="@L["Cancel"]" />
+                    <RadzenButton Text="@L["SaveChanges"]" Icon="save" ButtonType="ButtonType.Submit" Disabled="IsDisable" />
+                </ModalFooter>
+            </EditForm>
+
+        </ModalContent>
+
+    </Modal>
+
+    <Modal @ref="EditingModal" Closing="@OnModalClosing">
+        <ModalContent Size="ModalSize.ExtraLarge">
+            <ModalHeader>
+                <ModalTitle>@L["MeetingContent"]</ModalTitle>
+            </ModalHeader>
+            <EditForm Model="EditingMeetingContent" OnValidSubmit="async () => { await UpdateMeetingContent(); }">
+                <ModalBody>
+                    <RadzenRow>
+                        <RadzenColumn Size="12" SizeMD="6">
+                            <DataAnnotationsValidator />
+                            <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3">@L["Name"]</RadzenText>
+                            <RadzenTextBox Class="w-100" @bind-Value="EditingMeetingContent.Name" />
+                            <ValidationMessage For="@(() => EditingMeetingContent.Name)" />
+                             
+                           
+                        </RadzenColumn>
+                        <RadzenColumn Size="4" SizeMD="2">
+                            <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3">@L["StartDay"]</RadzenText>
+                            <RadzenDatePicker Class="w-100" @bind-Value="EditingMeetingContent.CreationTime" DateFormat="dd/MM/yyyy" />
+                            <ValidationMessage For="@(() => EditingMeetingContent.CreationTime)" />
+                             
+                           
+                        </RadzenColumn>
+                        <RadzenColumn Size="4" SizeMD="2">
+                            <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3">@L["UploadFile"]</RadzenText>
+
+                            <RZInputFile Icon="upload_file"
+                                         Accept=".pdf, application/vnd.ms-excel, application/vnd.openxmlformats-officedocument.spreadsheetml.sheet
+                                        , application / msword, application / vnd.openxmlformats - officedocument.wordprocessingml.document"
+                                         Style="display: flex;align-items: center;margin: 0;cursor: pointer;background-color: #3e2cdd"
+                                         Text="@L["UploadFile"]" Event="async (e) => { await OnChangeFileAtEditModal(e); }">
+                            </RZInputFile>
+                        </RadzenColumn>
+                        <RadzenColumn Size="4" SizeMD="2">
+                            <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3">@L["IsPublic"]</RadzenText>
+                            <RadzenSwitch @bind-Value=@EditingMeetingContent.IsPublic />
+                            <ValidationMessage For="@(() => EditingMeetingContent.IsPublic)" />
+                        </RadzenColumn>
+                    </RadzenRow>
+                    <RadzenRow>
+                        <RadzenColumn Size="12" SizeMD="12">
+                            <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3">@L["MeetingContent"]</RadzenText>
+                            <RadzenTextArea Placeholder="Nội dung họp..." @bind-Value="EditingMeetingContent.Node" Rows="20" Cols="30" Class="w-100" />
+                            <ValidationMessage For="@(() => EditingMeetingContent.Node)" />
+                        </RadzenColumn>
+                    </RadzenRow>
+                </ModalBody>
+                <ModalFooter>
+                    <RadzenButton ButtonStyle="ButtonStyle.Light" Icon="cancel" Click="@HideEditModal" Text="@L["Cancel"]" />
+                    <RadzenButton Text="@L["SaveChanges"]" Icon="save" ButtonType="ButtonType.Submit" Disabled="IsDisable" />
+                </ModalFooter>
+            </EditForm>
+        </ModalContent>
+    </Modal>

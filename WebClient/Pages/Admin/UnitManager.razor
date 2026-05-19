@@ -1,0 +1,181 @@
+﻿@page "/units"
+@attribute [Authorize(Roles = "ADMIN,,MANAGECATEGORIES")]
+@using WebClient.Service.Upload
+@using ButtonType = Radzen.ButtonType
+@using WebClient.Service.Units
+@inject UnitService _unitService;
+@inject UploadService _uploadService;
+@using Contract.Units
+@using Variant = Radzen.Variant
+@using DialogService = Radzen.DialogService
+@inherits BaseBlazorPage
+@inject DialogService DialogService
+
+@inject IJSRuntime JS
+@code {
+    private async Task NavigateBack()
+    {
+        await JS.InvokeVoidAsync("history.back"); // Điều hướng quay lại trang trước
+    }
+
+}
+<RadzenRow>
+    <RadzenColumn class="mn-home-breadcrumb rz-col-12">
+        <RadzenColumn Class="rz-col-6">
+            <RadzenBreadCrumb>
+                <RadzenBreadCrumbItem Path="/" Icon="home" Style="font-size: 20px" />
+                <RadzenBreadCrumbItem Text="@HeaderTitle" Style="font-weight: 300" />
+            </RadzenBreadCrumb>
+        </RadzenColumn>
+        <RadzenColumn Class="rz-col-6" Style="display:flex;align-items: center; gap:5px">
+            <RadzenButton class="rz-border-radius-1" Click="@(() => NavigateBack())" Icon="arrow_back" Text="Quay lại" ButtonStyle="ButtonStyle.Danger" />
+            <RadzenButton class="rz-border-radius-1" Text="@L["Create"]" Icon="post_add" Click="@ShowNewModal" />
+        </RadzenColumn>
+    </RadzenColumn>
+</RadzenRow>
+
+<RadzenCard class="rz-border-radius-2">
+    <RadzenDataGrid AllowFiltering="true" AllowColumnResize="true" AllowAlternatingRows="false" PageSize="20" AllowPaging="true" PagerHorizontalAlign="HorizontalAlign.Left" ShowPagingSummary="true"
+                    Data="@Units" TItem="UnitWithNavPropertiesDto" ColumnWidth="300px"
+                    AllowSorting="true"
+                    FilterMode="FilterMode.Advanced"
+                    FilterCaseSensitivity="FilterCaseSensitivity.CaseInsensitive"
+                    AllowColumnPicking="true"
+                    PageSizeOptions="PageSizeOptions"
+                    LogicalFilterOperator="LogicalFilterOperator.Or" Style="width: 100%">
+        <Columns>
+
+            <RadzenDataGridColumn TItem="UnitWithNavPropertiesDto" Property="Unit.ImageUrl" Title="Photo" Frozen="true" Width="80px" TextAlign="TextAlign.Center" Filterable="false">
+                <Template Context="data">
+                    <RadzenImage Path="@data.Unit.ImageUrl" class="rz-gravatar" Style="width: 64px;height: 64px"/>
+                </Template>
+            </RadzenDataGridColumn>
+
+            <RadzenDataGridColumn TItem="UnitWithNavPropertiesDto" TextAlign="TextAlign.Center" Property="Unit.Name" Title="@L["Name"]" Frozen="true" Width="160px"/>
+            <RadzenDataGridColumn TItem="UnitWithNavPropertiesDto" Property="Unit.Note" Title="@L["Node"]" Frozen="true" Width="160px"/>
+            <RadzenDataGridColumn TItem="UnitWithNavPropertiesDto" TextAlign="TextAlign.Center" Property="Unit.Odx" Title="@L["ODX"]" Frozen="true" Width="80px"/>
+            <RadzenDataGridColumn TItem="UnitWithNavPropertiesDto" Property="Unit.IsActive" Title="@L["Active"]" Frozen="true" Width="80px">
+                <Template Context="data">
+                    <RadzenSwitch @bind-Value=@data.Unit.IsActive Disabled="true"/>
+                </Template>
+
+            </RadzenDataGridColumn>
+
+            <RadzenDataGridColumn TItem="UnitWithNavPropertiesDto" Property="UnitType.Name" Title="@L["Type"]" Frozen="true" Width="160px"/>
+
+            <RadzenDataGridColumn TItem="UnitWithNavPropertiesDto" TextAlign="TextAlign.Center" Property="Unit.Note" Title="@L["Action"]" Frozen="true" Width="160px" Filterable="false">
+                <Template Context="data">
+                    <RadzenButton Click="() => { ShowEditingModal(data); }" Icon="edit" ButtonStyle="ButtonStyle.Light" Variant="Variant.Flat" Size="ButtonSize.Medium">
+                    </RadzenButton>
+                    <RadzenButton Click="async () => { await ShowConfirmMessage(data.Unit.Id); }" ButtonStyle="ButtonStyle.Danger" Icon="delete" Variant="Variant.Flat" Shade="Shade.Lighter" Size="ButtonSize.Medium" Class="my-1 ms-1">
+                    </RadzenButton>
+                </Template>
+            </RadzenDataGridColumn>
+        </Columns>
+    </RadzenDataGrid>
+</RadzenCard>
+
+
+<Modal @ref="CreateModal">
+    <ModalContent Size="ModalSize.Large" Centered="true">
+        <ModalHeader>
+            <ModalTitle>@L["Unit"]</ModalTitle>
+        </ModalHeader>
+        <EditForm Model="NewUnit" OnValidSubmit="CreateUnit" enctype="multipart/form-data">
+            <ModalBody>
+                <DataAnnotationsValidator/>
+                <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3">@L["Name"]</RadzenText>
+                <RadzenTextBox Class="w-100" @bind-Value="NewUnit.Name"/>
+                <ValidationMessage For="@(() => NewUnit.Name)"/>
+
+
+                <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3">@L["Note"]</RadzenText>
+                <RadzenTextBox Class="w-100" @bind-Value="NewUnit.Note"/>
+                <ValidationMessage For="@(() => NewUnit.Note)"/>
+
+                <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3">@L["ODX"]</RadzenText>
+                <RadzenNumeric TValue="int" @bind-Value="NewUnit.Odx" Class="w-100"/>
+                <ValidationMessage For="@(() => NewUnit.Odx)"/>
+
+                <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3">@L["Type"]</RadzenText>
+                <RadzenDropDown AllowClear="true" AllowFiltering="true" FilterCaseSensitivity="FilterCaseSensitivity.CaseInsensitive"
+                                Multiple="false" Placeholder="Select..." Data=@Types
+                                TValue="string"
+                                TextProperty="Name"
+                                ValueProperty="Id"
+                                Change="OnNewSelectedTypes" Class="w-100"/>
+
+                <div style="margin-top: 5px"></div>
+                <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3" Style="display: inline">@L["Active"]</RadzenText>
+                <RadzenSwitch @bind-Value=@NewUnit.IsActive />
+                <ValidationMessage For="@(() => NewUnit.IsActive)"/>
+
+                <div style="margin-top: 5px"></div>
+
+                <RZInputFile Icon="upload_file"
+                             Accept="image/png, image/jpeg, image/gif" Text="@L["UploadImage"]"
+                             Style="display: flex;align-items: center;min-width:123px;max-width: 150px;margin-bottom: 0;cursor: pointer;background-color: indigo"
+                             Event="async (e) => { await OnChangeFileAtNewModal(e); }">
+                </RZInputFile>
+
+
+            </ModalBody>
+            <ModalFooter>
+                <RadzenButton ButtonStyle="ButtonStyle.Light" Icon="cancel" Click="@HideNewModal" Text="@L["Cancel"]" Disabled="IsDisable"/>
+                <RadzenButton Text="@L["SaveChanges"]" Icon="save" ButtonType="ButtonType.Submit" Disabled="IsDisable"/>
+            </ModalFooter>
+        </EditForm>
+    </ModalContent>
+</Modal>
+
+
+<Modal @ref="EditingModal">
+    <ModalContent Size="ModalSize.Large" Centered="true">
+        <ModalHeader>
+            <ModalTitle>@L["Unit"]</ModalTitle>
+        </ModalHeader>
+        <EditForm Model="EditingUnit" OnValidSubmit="async () => { await UpdateUnit(); }">
+
+            <ModalBody>
+                <DataAnnotationsValidator/>
+                <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3">@L["Name"]</RadzenText>
+                <RadzenTextBox Class="w-100" @bind-Value="EditingUnit.Name"/>
+                <ValidationMessage For="@(() => EditingUnit.Name)"/>
+
+
+                <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3">@L["Note"]</RadzenText>
+                <RadzenTextBox Class="w-100" @bind-Value="EditingUnit.Note"/>
+                <ValidationMessage For="@(() => EditingUnit.Note)"/>
+
+                <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3">@L["ODX"]</RadzenText>
+                <RadzenNumeric TValue="int" @bind-Value="EditingUnit.Odx" Class="w-100"/>
+                <ValidationMessage For="@(() => EditingUnit.Odx)"/>
+
+                <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3">@L["Type"]</RadzenText>
+                <RadzenDropDown AllowClear="true" AllowFiltering="true" FilterCaseSensitivity="FilterCaseSensitivity.CaseInsensitive"
+                                Multiple="false" Placeholder="Select..." Data=@Types
+                                TextProperty="Name"
+                                ValueProperty="Id"
+                                @bind-Value="OnEditSelectedTypeId"
+                                Change="OnEditSelectedTypes" Class="w-100"/>
+
+                <div style="margin-top: 8px"></div>
+                <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3" Style="display: inline">@L["Active"]</RadzenText>
+                <RadzenSwitch @bind-Value=@EditingUnit.IsActive />
+                <ValidationMessage For="@(() => EditingUnit.IsActive)" />
+                <div style="margin-top: 5px"></div>
+                <RZInputFile Icon="upload_file"
+                             Accept="image/png, image/jpeg, image/gif"
+                             Text="@L["UploadImage"]"
+                             Style="display: flex;align-items: center;min-width:123px;max-width: 150px;margin-bottom: 0;cursor: pointer;background-color: indigo"
+                             Event="async (e) => { await OnChangeFileAtEditModal(e); }">
+                </RZInputFile>
+            </ModalBody>
+            
+            <ModalFooter>
+                <RadzenButton ButtonStyle="ButtonStyle.Light" Icon="cancel" Click="@HideEditingModal" Text="@L["Cancel"]" Disabled="IsDisable"/>
+                <RadzenButton Text="@L["SaveChanges"]" Icon="save" ButtonType="ButtonType.Submit" Disabled="IsDisable"/>
+            </ModalFooter>
+        </EditForm>
+    </ModalContent>
+</Modal>

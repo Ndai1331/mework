@@ -1,0 +1,109 @@
+﻿<Project Sdk="Microsoft.NET.Sdk.Web">
+
+    <PropertyGroup>
+        <TargetFramework>net8.0</TargetFramework>
+        <Nullable>enable</Nullable>
+        <ImplicitUsings>enable</ImplicitUsings>
+         <WarningLevel>0</WarningLevel>
+    </PropertyGroup>
+
+    <ItemGroup>
+      <Compile Remove="MyAttributes\**" />
+      <Compile Remove="wwwroot\Images_\**" />
+      <Content Remove="MyAttributes\**" />
+      <Content Remove="wwwroot\Images_\**" />
+      <EmbeddedResource Remove="MyAttributes\**" />
+      <EmbeddedResource Remove="wwwroot\Images_\**" />
+      <None Remove="MyAttributes\**" />
+      <None Remove="wwwroot\Images_\**" />
+      <None Remove="Service\MyFiles\" />
+      <None Remove="Service\TemplateSignFiles\" />
+      <Content Remove="wwwroot\data\" />
+    </ItemGroup>
+
+    <ItemGroup>
+      <Content Remove="wwwroot\css\invoice.css" />
+    </ItemGroup>
+
+    <ItemGroup>
+      <None Include="wwwroot\css\bootstrap\bootstrap.min.css" />
+      <None Include="wwwroot\css\bootstrap\bootstrap.min.css.map" />
+      <None Include="wwwroot\css\open-iconic\FONT-LICENSE" />
+      <None Include="wwwroot\css\open-iconic\font\css\open-iconic-bootstrap.min.css" />
+      <None Include="wwwroot\css\open-iconic\font\fonts\open-iconic.eot" />
+      <None Include="wwwroot\css\open-iconic\font\fonts\open-iconic.otf" />
+      <None Include="wwwroot\css\open-iconic\font\fonts\open-iconic.svg" />
+      <None Include="wwwroot\css\open-iconic\font\fonts\open-iconic.ttf" />
+      <None Include="wwwroot\css\open-iconic\font\fonts\open-iconic.woff" />
+      <None Include="wwwroot\css\open-iconic\ICON-LICENSE" />
+      <None Include="wwwroot\css\open-iconic\README.md" />
+      <None Include="wwwroot\css\invoice.css" />
+      <None Include="wwwroot\css\site.css" />
+      <None Include="wwwroot\favicon.ico" />
+    </ItemGroup>
+
+    <ItemGroup>
+      <PackageReference Include="AutoMapper" Version="12.0.0" />
+      <PackageReference Include="BlazorDateRangePicker" Version="4.3.0" />
+      <PackageReference Include="Blazored.LocalStorage" Version="4.3.0" />
+      <PackageReference Include="Blazorise.Bootstrap" Version="1.1.4.1" />
+      <PackageReference Include="Blazorise.Components" Version="1.1.5" />
+      <PackageReference Include="Blazorise.Generator.Features" Version="1.2.4" />
+      <PackageReference Include="Blazorise.Icons.FontAwesome" Version="1.1.4.1" />
+      <PackageReference Include="EPPlus" Version="6.1.2" />
+      <PackageReference Include="FirebaseAdmin" Version="2.4.0" />
+      <PackageReference Include="FluentValidation" Version="11.5.1" />
+      <PackageReference Include="Microsoft.Extensions.Configuration.Abstractions" Version="8.0.0" />
+      <PackageReference Include="Microsoft.IdentityModel.Tokens" Version="6.10.0" />
+      <PackageReference Include="MudBlazor" Version="6.1.9" />
+      <PackageReference Include="QRCoder" Version="1.6.0" />
+      <PackageReference Include="Radzen.Blazor" Version="4.32.1" />
+      <PackageReference Include="Refit" Version="6.3.2" />
+      <PackageReference Include="Refit.HttpClientFactory" Version="6.3.2" />
+      <PackageReference Include="Refit.Newtonsoft.Json" Version="6.3.2" />
+      <PackageReference Include="System.IdentityModel.Tokens.Jwt" Version="6.10.0" />
+      <PackageReference Include="System.Text.Json" Version="8.0.0" />
+      <PackageReference Include="Volo.Abp.Autofac" Version="6.0.0" />
+      <PackageReference Include="Volo.Abp.Http.Client" Version="6.0.0" />
+      <PackageReference Include="Syncfusion.Blazor.WordProcessor" Version="23.2.7" />
+      <PackageReference Include="Syncfusion.Blazor.Themes" Version="23.2.7" />
+      <PackageReference Include="Syncfusion.DocIORenderer.Net.Core" Version="23.2.7" />
+      <PackageReference Include="CorePush" Version="4.2.1" />
+      <!-- <PackageReference Include=".BlazorJS.SocketIO" Version="1.3.2" /> -->
+      <PackageReference Include="Microsoft.AspNetCore.SignalR.Client" Version="8.0.10" />
+      <PackageReference Include="HtmlAgilityPack" Version="1.11.72" />
+    </ItemGroup>
+
+    <ItemGroup>
+      <ProjectReference Include="..\Contract\Contract.csproj" />
+      <ProjectReference Include="..\Core\Core.csproj" />
+    </ItemGroup>
+
+    <ItemGroup>
+      <Folder Include="wwwroot\excels\userExcelSample" />
+      <Folder Include="Service\MyFiles\" />
+      <Folder Include="Service\TemplateSignFiles\" />
+      <Folder Include="wwwroot\data\" />
+    </ItemGroup>
+
+    <ItemGroup>
+      <_ContentIncludedByDefault Remove="Components\RZInputFile.razor" />
+      <_ContentIncludedByDefault Remove="Pages\Components\RZInputFile.razor" />
+    </ItemGroup>
+
+    <ItemGroup>
+      <Content Update="appsettings.json">
+        <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+      </Content>
+      <Content Update="LanguageResources\App.en-US.json">
+        <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+      </Content>
+      <Content Update="LanguageResources\App.vi-VI.json">
+        <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+      </Content>
+      <Content Update="Pages\Admin\Services\CreateService.razor">
+        <ExcludeFromSingleFile>true</ExcludeFromSingleFile>
+      </Content>
+    </ItemGroup>
+
+</Project>

@@ -1,0 +1,174 @@
+﻿@page "/issuing-agency"
+@attribute [Authorize(Roles = "ADMIN,DOCUMENTMANAGER")]
+@using ButtonType = Radzen.ButtonType
+@inject IssuingAgencyService _issuingAgencyService;
+@inherits BaseBlazorPage
+@using WebClient.Service.IssuingAgencys
+@using Contract.IssuingAgencys;
+@using Variant = Radzen.Variant
+
+@inject IJSRuntime JS
+@code {
+    private async Task NavigateBack()
+    {
+        await JS.InvokeVoidAsync("history.back"); // Điều hướng quay lại trang trước
+    }
+
+}
+<RadzenRow>
+    <RadzenColumn class="mn-home-breadcrumb rz-col-12">
+        <RadzenColumn Class="rz-col-6">
+            <RadzenBreadCrumb>
+                <RadzenBreadCrumbItem Path="/" Icon="home" Style="font-size: 20px" />
+                <RadzenBreadCrumbItem Text="@HeaderTitle" Style="font-weight: 300" />
+            </RadzenBreadCrumb>
+        </RadzenColumn>
+        <RadzenColumn Class="rz-col-6" Style="display:flex;align-items: center; gap:5px">
+            <RadzenButton class="rz-border-radius-1" Click="@(() => NavigateBack())" Icon="arrow_back" Text="Quay lại" ButtonStyle="ButtonStyle.Danger" />
+            <RadzenButton class="rz-border-radius-1" Text="@L["Create"]" Icon="post_add" Click="@ShowNewModal" />
+        </RadzenColumn>
+    </RadzenColumn>
+</RadzenRow>
+
+
+<RadzenCard class="rz-border-radius-2">
+    <RadzenTree Data=@HierarchicalAgencies Style="width:100%">
+        <RadzenTreeLevel TextProperty="Name" ChildrenProperty="ChildAgencies"
+                         HasChildren=@(e => (e as IssuingAgencyDto).ChildAgencies.Any())
+                         Expanded="@(value => true)">
+            <Template >
+                <div style="display: flex;width:100%;justify-content: space-between;align-items: center">
+                    <div style="display: flex">
+                        <RadzenIcon Icon="approval" />
+                        <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3" Style="margin-bottom: 0">@context.Text</RadzenText>
+                    </div>
+
+                    <div>
+                        <RadzenButton Icon="edit" Click="async () => { await ShowEditingModal(context.Value); }" ButtonStyle="ButtonStyle.Light" Variant="Variant.Flat" Size="ButtonSize.Medium">
+                        </RadzenButton>
+                        <RadzenButton Click="async () => { await ShowConfirmMessage(context.Value); }" ButtonStyle="ButtonStyle.Danger" Icon="delete" Variant="Variant.Flat" Shade="Shade.Lighter" Size="ButtonSize.Medium" Class="my-1 ms-1">
+                        </RadzenButton>
+                    </div>
+                </div>
+
+            </Template>
+        </RadzenTreeLevel>
+    </RadzenTree>
+</RadzenCard>
+
+
+<Modal @ref="CreateModal">
+    <ModalContent Size="ModalSize.Large" Centered="true">
+        <ModalHeader>
+            <ModalTitle>@L["IssuingAgency"]</ModalTitle>
+        </ModalHeader>
+        <EditForm Model="NewIssuingAgency" OnValidSubmit="async () => { await CreateIssuingAgency(); }">
+
+
+            <ModalBody>
+
+                <RadzenTabs RenderMode="TabRenderMode.Client">
+                    <Tabs>
+                        <RadzenTabsItem Text="@L["IssuingAgency.Information"]">
+                            <DataAnnotationsValidator/>
+                            <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3">@L["Name"]</RadzenText>
+                            <RadzenTextBox Class="w-100" @bind-Value="NewIssuingAgency.Name"/>
+                            <ValidationMessage For="@(() => NewIssuingAgency.Name)"/>
+
+                            <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3">@L["Code"]</RadzenText>
+                            <RadzenTextBox Class="w-100" @bind-Value="NewIssuingAgency.Code"/>
+                            <ValidationMessage For="@(() => NewIssuingAgency.Code)"/>
+
+                            <RZBR></RZBR>
+                           <RZBR></RZBR>
+                            <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3">@L["ODX"]</RadzenText>
+                            <RadzenNumeric Class="w-100" @bind-Value="NewIssuingAgency.ODX"/>
+                            <ValidationMessage For="@(() => NewIssuingAgency.ODX)"/>
+                        </RadzenTabsItem>
+
+                        <RadzenTabsItem Text="@L["IssuingAgency"]">
+                            <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3">Parent File Agency</RadzenText>
+                            <RadzenTree Data=@HierarchicalAgencies Style="width:100%" Change="OnChangeNewIssuingAgency">
+                                <RadzenTreeLevel TextProperty="Name" ChildrenProperty="ChildAgencies"
+                                                 Expanded="(value) => true"
+                                                 HasChildren=@(e => (e as IssuingAgencyDto).ChildAgencies.Any())>
+                                    <Template Context="data">
+                                        <div style="display: flex;width:100%;justify-content: space-between;align-items: center">
+                                            <div style="display: flex">
+                                                <RadzenIcon Icon="approval" />
+                                                <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3" Style="margin-bottom: 0">@data.Text</RadzenText>
+                                            </div>
+                                        </div>
+
+                                    </Template>
+                                </RadzenTreeLevel>
+                            </RadzenTree>
+
+                        </RadzenTabsItem>
+                    </Tabs>
+                </RadzenTabs>
+
+
+            </ModalBody>
+            <ModalFooter>
+                <RadzenButton ButtonStyle="ButtonStyle.Light" Icon="cancel" Click="@HideNewModal" Text="@L["Cancel"]" Disabled="IsDisable"/>
+                <RadzenButton Text="@L["SaveChanges"]" Icon="save" ButtonType="ButtonType.Submit" Disabled="IsDisable"/>
+            </ModalFooter>
+        </EditForm>
+    </ModalContent>
+</Modal>
+
+<Modal @ref="EditModal">
+    <ModalContent Size="ModalSize.Large" Centered="true">
+        <ModalHeader>
+            <ModalTitle>@L["IssuingAgency"]</ModalTitle>
+        </ModalHeader>
+        <EditForm Model="EditingIssuingAgency" OnValidSubmit="async () => { await UpdateIssuingAgency(); }">
+
+            <ModalBody>
+
+                <RadzenTabs RenderMode="TabRenderMode.Client">
+                    <Tabs>
+                        <RadzenTabsItem Text="Agency Information">
+                            <DataAnnotationsValidator/>
+                            <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3">@L["Name"]</RadzenText>
+                            <RadzenTextBox Class="w-100" @bind-Value="EditingIssuingAgency.Name"/>
+                            <ValidationMessage For="@(() => EditingIssuingAgency.Name)"/>
+
+                            <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3">@L["Code"]</RadzenText>
+                            <RadzenTextBox Class="w-100" @bind-Value="EditingIssuingAgency.Code"/>
+                            <ValidationMessage For="@(() => EditingIssuingAgency.Code)"/>
+                            <RZBR></RZBR>
+                            <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3">@L["ODX"]</RadzenText>
+                            <RadzenNumeric Class="w-100" @bind-Value="EditingIssuingAgency.ODX"/>
+                            <ValidationMessage For="@(() => EditingIssuingAgency.ODX)"/>
+
+                        </RadzenTabsItem>
+                        <RadzenTabsItem Text="Agencys">
+                            <RadzenTree Data=@HierarchicalAgencies Style="width:100%" Change="OnChangeUpdateIssuingAgency">
+                                <RadzenTreeLevel TextProperty="Name" ChildrenProperty="ChildAgencies"
+                                                 HasChildren=@(e => (e as IssuingAgencyDto).ChildAgencies.Any())
+                                                 Selected="(value) => (value as IssuingAgencyDto).Id == EditingIssuingAgencyId"
+                                                 Expanded="(value) => true">
+                                    <Template Context="data">
+                                        <div style="display: flex;width:100%;justify-content: space-between;align-items: center">
+                                            <div style="display: flex">
+                                                <RadzenIcon Icon="approval" />
+                                                <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3" Style="margin-bottom: 0">@data.Text</RadzenText>
+                                            </div>
+                                        </div>
+
+                                    </Template>
+                                </RadzenTreeLevel>
+                            </RadzenTree>
+                        </RadzenTabsItem>
+                    </Tabs>
+                </RadzenTabs>
+            </ModalBody>
+            <ModalFooter>
+                <RadzenButton ButtonStyle="ButtonStyle.Light" Icon="cancel" Click="@HideEditModal" Text="@L["Cancel"]" Disabled="IsDisable"/>
+                <RadzenButton Text="@L["SaveChanges"]" Icon="save" ButtonType="ButtonType.Submit" Disabled="IsDisable"/>
+            </ModalFooter>
+        </EditForm>
+    </ModalContent>
+</Modal>

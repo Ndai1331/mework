@@ -1,0 +1,285 @@
+﻿@using Website.Services.Auth;
+@inject IAuthService authService
+@{
+    var service = ViewData["Service"] as Contract.Services.ServiceDto;
+    var serviceRelated = ViewData["ServiceRelated"] as List<Contract.Services.ServiceDto>;
+
+    ViewData["Title"] = service?.Name;
+    ViewData["UserId"] = authService.GetUserId();
+
+    var title = !string.IsNullOrEmpty(service?.SeoTitle) ? service?.SeoTitle : service?.Name;
+    var desc = !string.IsNullOrEmpty(service?.SeoDescription) ? service?.SeoDescription : service?.Description;
+
+    if (!string.IsNullOrEmpty(title))
+        ViewData["SEOTitle"] = title;
+
+    if (!string.IsNullOrEmpty(desc))
+        ViewData["SEODescription"] = desc;
+
+    if (!string.IsNullOrEmpty(service?.SeoKeyword))
+        ViewData["SEOKeyword"] = service?.SeoKeyword;
+}
+
+@section Headers {
+    <link href="~/css/pages/shared/breadcrumb.css" rel="stylesheet" asp-append-version="true" />
+    <link href="~/css/pages/shared/top-banner.css" rel="stylesheet" asp-append-version="true" />
+    <link href="~/css/pages/shared/note-panel.css" rel="stylesheet" asp-append-version="true" />
+    <link href="~/css/pages/service/service.css" rel="stylesheet" asp-append-version="true" />
+    <link href="~/css/pages/service/servicedetail.css" rel="stylesheet" asp-append-version="true" />
+}
+
+@section Scripts {
+    <script src="~/js/pages/service/service.js"></script>
+}
+
+<!-- Start Banner
+============================================= -->
+<section class="banner-section">
+    <div class="top-banner-carousel owl-carousel owl-theme text-center">
+        <div class="item">
+            <div class="banner-item">
+                <div class="banner-body">
+                    <img src="/uploads/banner-page.png" alt="Gói dịch vụ">
+                    <div class="banner-body-content">
+                        <div class="container banner-body-content-header">
+                            <div class="banner-title">
+                                <div class="banner-title-content">
+                                   
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="breadcrumb-panel">
+        <div class="container breadcrumb-body">
+            <ul class="breadcrumb">
+                <li>
+                    <a  href="/">
+                        <span>
+                            <svg focusable="false" aria-hidden="true" viewBox="0 0 24 24" data-testid="HomeIcon">
+                                <path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"></path>
+                            </svg>Trang chủ
+                        </span>
+                    </a>
+                </li>
+                <li><span>Gói dịch vụ</span></li>
+            </ul>
+        </div>
+    </div>
+</section>
+
+<section class="service-section container d-flex flex-wrap">
+    <div class="d-flex service-info w-100">
+        <div class="img-thumb-panel">
+            <div class="img-thumb">
+                <img alt="@Html.Raw(service?.Name)" sizes="100vw" src="@service?.ImageUrl" decoding="async" data-nimg="fill" loading="lazy" style="position: absolute; height: 100%; width: 100%; inset: 0px; color: transparent;">
+            </div>
+        </div>
+        <div class="service-info-header">
+            <h1 class="content-title">@Html.Raw(service?.Name)</h1>
+            <div class="retail-price-panel">
+                <p class="retail-price">
+                    Giá: <span class="price">@service?.Charges.ToString("#,##0") đ</span>
+                </p>
+            </div>
+            <div class="button-pannel">
+                <div class="d-flex gap-2">
+                    <button class="btn-custom btn-service" tabindex="0" type="button" data-serviceId="@service?.Id" data-UserId="@ViewData["UserId"]" onclick="registerService(this)">
+                        <svg class="custom-svg-icon" focusable="false" aria-hidden="true" viewBox="0 0 24 24" data-testid="CalendarMonthIcon">
+                            <path d="M19 4h-1V2h-2v2H8V2H6v2H5c-1.11 0-1.99.9-1.99 2L3 20c0 1.1.89 2 2 2h14c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 16H5V10h14v10zM9 14H7v-2h2v2zm4 0h-2v-2h2v2zm4 0h-2v-2h2v2zm-8 4H7v-2h2v2zm4 0h-2v-2h2v2zm4 0h-2v-2h2v2z"></path>
+                        </svg>
+                        <span class="btn-content text-ellipses">Đăng ký ngay</span>
+                    </button>
+                    <button class="btn-custom btn-service btn-advise" tabindex="0" type="button" onclick="onShowQuickBookingModal('#quickBookingModal', '@service?.Id', null)">
+                        <svg class="custom-svg-icon" focusable="false" aria-hidden="true" viewBox="0 0 24 24" data-testid="EditIcon">
+                            <path d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04c.39-.39.39-1.02 0-1.41l-2.34-2.34a.9959.9959 0 0 0-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z"></path>
+                        </svg>
+                        <span class="btn-content text-ellipses">Đặt lịch nhanh</span>
+                    </button>
+                </div>
+            </div>
+            <div class="advise-panel">
+                <p>
+                    Nếu bạn đang quan tâm đến dịch vụ hãy<span>Đăng ký ngay</span> hoặc<span>Đặt lịch nhanh</span>.
+                </p>
+                <p>
+                    Hotline: <span class="hotline">1900986868</span>
+                </p>
+                <p>
+                    Email: <span class="email">cskh@benhvien199.vn</span>
+                </p>
+            </div>
+             <!-- <div class="advise-panel">
+                <p class="service-box-1-content-inline">
+                    <span>
+                        <svg xmlns="http://www.w3.org/2000/svg" height="0.75em" viewBox="0 0 576 512"><path d="M288 80c-65.2 0-118.8 29.6-159.9 67.7C89.6 183.5 63 226 49.4 256c13.6 30 40.2 72.5 78.6 108.3C169.2 402.4 222.8 432 288 432s118.8-29.6 159.9-67.7C486.4 328.5 513 286 526.6 256c-13.6-30-40.2-72.5-78.6-108.3C406.8 109.6 353.2 80 288 80zM95.4 112.6C142.5 68.8 207.2 32 288 32s145.5 36.8 192.6 80.6c46.8 43.5 78.1 95.4 93 131.1c3.3 7.9 3.3 16.7 0 24.6c-14.9 35.7-46.2 87.7-93 131.1C433.5 443.2 368.8 480 288 480s-145.5-36.8-192.6-80.6C48.6 356 17.3 304 2.5 268.3c-3.3-7.9-3.3-16.7 0-24.6C17.3 208 48.6 156 95.4 112.6zM288 336c44.2 0 80-35.8 80-80s-35.8-80-80-80c-.7 0-1.3 0-2 0c1.3 5.1 2 10.5 2 16c0 35.3-28.7 64-64 64c-5.5 0-10.9-.7-16-2c0 .7 0 1.3 0 2c0 44.2 35.8 80 80 80zm0-208a128 128 0 1 1 0 256 128 128 0 1 1 0-256z" /></svg> @service?.Views.ToString() Quan tâm
+                    </span>
+                    <span>
+                        <img alt="clock" src="/img/icon/icon_service_user.webp" width="20" height="20" decoding="async" data-nimg="1" loading="lazy" style="color: transparent;">@service?.MinimunAge @(service.MaxAge > 0 ? " - " + service.MaxAge.ToString() : "")
+                    </span>
+                </p>
+                <p class="service-box-1-content-inline">
+                    <span>
+                        <img alt="user" src="/img/icon/icon_service_cardiologist.webp" width="20" height="20" decoding="async" data-nimg="1" loading="lazy" style="color: transparent;"> xét nghiệm
+                    </span>
+                    <span>
+                        <img alt="clock" src="/img/icon/icon_service_document.webp" width="20" height="20" decoding="async" data-nimg="1" loading="lazy" style="color: transparent;">@service?.NumberOfTests.ToString("#,##0") hạng mục tư vấn
+                    </span>
+                </p>
+            </div> -->
+        </div>
+    </div>
+    <div class="service-detail-panel w-100">
+        <span class="section-title">Chi tiết dịch vụ</span>
+        <div>@Html.Raw(service?.Description)</div>
+    </div>
+
+    @if (service != null)
+    {
+        @if (!string.IsNullOrEmpty(service.ConsultNote))
+        {
+            <div class="panel panel-default note-panel">
+                <div class="d-flex justify-content-between panel-heading accordion-toggle collapsed" data-toggle="collapse" data-target="#collapseConsultNote">
+                    <h4 class="panel-title">Hạng mục tư vấn</h4>
+                    <svg class="custom-svg-icon" focusable="false" aria-hidden="true" viewBox="0 0 24 24" data-testid="ArrowForwardIosIcon">
+                        <path d="M6.23 20.23 8 22l10-10L8 2 6.23 3.77 14.46 12z"></path>
+                    </svg>
+                </div>
+                <div id="collapseConsultNote" class="panel-collapse collapse">
+                    <div class="panel-body">
+                        @if (service.ConsultNote.Contains("<p"))
+                        {
+                            @Html.Raw(service.ConsultNote)
+                        }
+                        else
+                        {
+                            <p>@Html.Raw(service.ConsultNote)</p>
+                        }
+                    </div>
+                </div>
+            </div>
+        }
+
+        @if (!string.IsNullOrEmpty(service.TestsNote))
+        {
+            <div class="panel panel-default note-panel">
+                <div class="d-flex justify-content-between panel-heading accordion-toggle collapsed" data-toggle="collapse" data-target="#collapseTestsNote">
+                    <h4 class="panel-title">Hạng mục xét nghiệm</h4>
+                    <svg class="custom-svg-icon" focusable="false" aria-hidden="true" viewBox="0 0 24 24" data-testid="ArrowForwardIosIcon">
+                        <path d="M6.23 20.23 8 22l10-10L8 2 6.23 3.77 14.46 12z"></path>
+                    </svg>
+                </div>
+                <div id="collapseTestsNote" class="panel-collapse collapse">
+                    <div class="panel-body">
+                        @if (service.TestsNote.Contains("<p"))
+                        {
+                            @Html.Raw(service.TestsNote)
+                        }
+                        else
+                        {
+                            <p>@Html.Raw(service.TestsNote)</p>
+                        }
+                    </div>
+                </div>
+            </div>
+        }
+
+        @if (!string.IsNullOrEmpty(service.Note))
+        {
+            <div class="panel panel-default note-panel">
+                <div class="d-flex justify-content-between panel-heading accordion-toggle collapsed" data-toggle="collapse" data-target="#collapseNote">
+                    <h4 class="panel-title">Lưu ý</h4>
+                    <svg class="custom-svg-icon" focusable="false" aria-hidden="true" viewBox="0 0 24 24" data-testid="ArrowForwardIosIcon">
+                        <path d="M6.23 20.23 8 22l10-10L8 2 6.23 3.77 14.46 12z"></path>
+                    </svg>
+                </div>
+                <div id="collapseNote" class="panel-collapse collapse">
+                    <div class="panel-body">
+                        @if (service.Note.Contains("<p"))
+                        {
+                            @Html.Raw(service.Note)
+                        }
+                        else
+                        {
+                            <p>@Html.Raw(service.Note)</p>
+                        }
+                    </div>
+                </div>
+            </div>
+        }
+    }
+
+
+    <div class="other-service-section">
+        <span class="section-title">Các dịch vụ khác</span>
+        <div class="service-related-items-carousel owl-carousel owl-theme text-center mt-4">
+            @if (serviceRelated != null)
+            {
+                foreach (var item in serviceRelated)
+                {
+                    <div class="item ">
+                        <div class="service-container">
+                            <div class="service-box-1">
+                                <a  href="/servicedetail/@(!string.IsNullOrEmpty(item.Slug) ? item.Slug : item.Code)_pdt_@(item.Id)">
+                                    <div class="service-thumb-img">
+                                        <img alt="service" sizes="100vw" src="@item.ImageUrl" decoding="async" data-nimg="fill" class="imageBox" loading="lazy" style="position: absolute; height: 100%; width: 100%; inset: 0px; color: transparent;">
+                                    </div>
+                                </a>
+                                <div class="service-box-1-body">
+                                    <a  href="/servicedetail/@(!string.IsNullOrEmpty(item.Slug) ? item.Slug : item.Code)_pdt_@(item.Id)">
+                                        <span class="service-box-1-content-title text-ellipses">@item.Name</span>
+                                    </a>
+                                    <a  href="/servicedetail/@(!string.IsNullOrEmpty(item.Slug) ? item.Slug : item.Code)_pdt_@(item.Id)">
+                                        <span class="service-box-1-content-desc text-ellipses text-ellipses-3-line">@item.Description</span>
+                                    </a>
+                                    <p class="retail-price">
+                                        Giá: <span class="price">@item.Charges.ToString("#,##0") đ</span>
+                                    </p>
+                                    <p class="service-box-1-content-inline">
+                                        <span>
+                                            <img alt="user" src="/img/icon/icon_service_calendar.webp" width="20" height="20" decoding="async" data-nimg="1" loading="lazy" style="color: transparent;">@item.NumberOfConsult.ToString("#,##0") lượt đăng ký
+                                        </span>
+                                        <span>
+                                            <img alt="clock" src="/img/icon/icon_service_user.webp" width="20" height="20" decoding="async" data-nimg="1" loading="lazy" style="color: transparent;">@item.MinimunAge @(item.MaxAge > 0 ? " - " + item.MaxAge.ToString() : "")
+                                        </span>
+                                    </p>
+                                    <p class="service-box-1-content-inline">
+                                        <span>
+                                            <img alt="user" src="/img/icon/icon_service_cardiologist.webp" width="20" height="20" decoding="async" data-nimg="1" loading="lazy" style="color: transparent;"> xét nghiệm
+                                        </span>
+                                        <span>
+                                            <img alt="clock" src="/img/icon/icon_service_document.webp" width="20" height="20" decoding="async" data-nimg="1" loading="lazy" style="color: transparent;">@item.NumberOfTests.ToString("#,##0") hạng mục tư vấn
+                                        </span>
+                                    </p>
+                                    <p class="retail-price-2 mt-3">
+                                        Giá: <span class="price"> @item.Charges.ToString("#,##0") đ</span>
+                                    </p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                }
+            }
+        </div>
+    </div>
+</section>
+
+
+<div class="modal fade" id="noteModal" role="dialog">
+    <div class="modal-dialog modal-md">
+        <!-- Modal content-->
+        <div class="modal-content">
+            <div class="modal-header no-border pb-0">
+                <button type="button" class="close" data-dismiss="modal">&times;</button>
+                <span class="text-center m-0"><img alt="logo.png" src="~/img/logo.png" width="200" height="50" decoding="async" data-nimg="1" loading="lazy" style="color: transparent;"></span>
+            </div>
+            <div class="modal-body m-1 mt-0">
+                <iframe width="95%" height="700" src="@ViewData["GetAdviceUrl"]" frameborder="0"></iframe>
+            </div>
+        </div>
+    </div>
+</div>

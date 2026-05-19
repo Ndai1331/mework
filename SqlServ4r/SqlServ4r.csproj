@@ -1,0 +1,45 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+    <PropertyGroup>
+        <TargetFramework>net8.0</TargetFramework>
+        <ImplicitUsings>enable</ImplicitUsings>
+        <Nullable>enable</Nullable>
+    </PropertyGroup>
+	<ItemGroup>
+		<PackageReference Include="AutoMapper" Version="13.0.1" />
+		<PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="8.0.0" />
+		<PackageReference Include="Microsoft.EntityFrameworkCore.Tools" Version="8.0.0">
+		  <PrivateAssets>all</PrivateAssets>
+		  <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+		</PackageReference>
+		<PackageReference Include="Swashbuckle.AspNetCore" Version="7.1.0" />
+		<PackageReference Include="Microsoft.AspNetCore.Authentication" Version="2.2.0" />
+		<PackageReference Include="Microsoft.AspNetCore.Identity.EntityFrameworkCore" Version="8.0.0" />
+		<PackageReference Include="Microsoft.AspNetCore.Identity.UI" Version="8.0.0" />
+		<PackageReference Include="Microsoft.EntityFrameworkCore.Design" Version="8.0.0">
+			<PrivateAssets>all</PrivateAssets>
+			<IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+		</PackageReference>
+		<PackageReference Include="Microsoft.EntityFrameworkCore.SqlServer" Version="8.0.0" />
+		<PackageReference Include="Microsoft.VisualStudio.Web.CodeGeneration.Design" Version="8.0.0" />
+		<PackageReference Include="Volo.Abp.Core" Version="9.0.0" />
+		<PackageReference Include="Google.Apis.Auth" Version="1.68.0" />
+	</ItemGroup>
+	<ItemGroup>
+	  <ProjectReference Include="..\Contract\Contract.csproj" />
+	  <ProjectReference Include="..\Domain\Domain.csproj" />
+	</ItemGroup>
+	<ItemGroup>
+	  <Folder Include="Repository\Tasks" />
+	  <Folder Include="Repository\MyFiles\" />
+	  <Folder Include="Repository\TemplateSignFiles\" />
+	  <Folder Include="Repository\UserTemplateSignFiles\" />
+	  <Folder Include="Repository\PushNotifications\" />
+	</ItemGroup>
+	<ItemGroup>
+	  <None Remove="Repository\MyFiles\" />
+	  <None Remove="Repository\TemplateSignFiles\" />
+	  <None Remove="Repository\UserTemplateSignFiles\" />
+	  <None Remove="Repository\PushNotifications\" />
+	</ItemGroup>
+</Project>

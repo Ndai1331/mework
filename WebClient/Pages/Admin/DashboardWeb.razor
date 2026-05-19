@@ -1,0 +1,172 @@
+﻿@page "/dashboard-web"
+@attribute [Authorize]
+@inherits BaseBlazorPage
+
+@using Core.Const
+@using Core.Enum
+@using System.Globalization;
+@using WebClient.Service.Dashboards;
+@using WebClient.Setting
+@using Color = MudBlazor.Color
+@using Variant = Radzen.Variant
+@inject NavigationManager _navigationManager;
+@using WebClient.Service.DoctorInfos
+@inject DoctorInfoService _doctorInfoService;
+@inject DashboardService _dashboardService;
+@inject IJSRuntime JS
+@code {
+    private async Task NavigateBack()
+    {
+        await JS.InvokeVoidAsync("history.back"); // Điều hướng quay lại trang trước
+    }
+
+}
+<RadzenRow>
+    <RadzenColumn class="mn-home-breadcrumb rz-col-12">
+        <RadzenColumn Class="rz-col-6">
+            <RadzenBreadCrumb>
+                <RadzenBreadCrumbItem Path="/" Icon="home" Style="font-size: 20px" />
+                <RadzenBreadCrumbItem Text="@HeaderTitle" Style="font-weight: 300" />
+            </RadzenBreadCrumb>
+        </RadzenColumn>
+        <RadzenColumn Class="rz-col-6" Style="display:flex;align-items: center; gap:5px">
+            <RadzenButton class="rz-border-radius-1" Click="@(() => NavigateBack())" Icon="arrow_back" Text="Quay lại" ButtonStyle="ButtonStyle.Danger" />
+        </RadzenColumn>
+    </RadzenColumn>
+</RadzenRow>
+
+
+@if (IsLoading)
+{
+    <MudProgressLinear Color="Color.Primary" Indeterminate="true" Class="my-7" />
+}
+else
+{
+    <RadzenPanel AllowCollapse="true" Collapsed="false" Class="rz-col-12 rz-col-md-6 rz-col-lg-4 rz-mx-auto">
+        <HeaderTemplate>
+            <Blazorise.Row Style="display:flex;align-items: center">
+                <Blazorise.Column ColumnSize="ColumnSize.Is2" Style="display:flex;align-items: center">
+                    <RadzenIcon Icon="calendar_today" Style="margin-right: 7px;font-size: 28px;color: deeppink" />
+                    <DateRangePicker @bind-StartDate="Timeline.StartDay" @bind-EndDate="Timeline.EndDay" Ranges="DateRanges" DateFormat="@DateFormatType.DateFormat" OnClosed="OnChangedDate" class="form-control form-control-md" placeholder="Select Date..." style="width:220px">
+                    </DateRangePicker>
+                </Blazorise.Column>
+                <RZBR></RZBR>
+            </Blazorise.Row>
+        </HeaderTemplate>
+        <ChildContent>
+            <Blazorise.Row>
+                <Blazorise.Column ColumnSize="ColumnSize.Is9">
+                    <RadzenRow RowGap="0">
+                        <RadzenColumn SizeSM="3" class="dashboard-web">
+                            <RadzenRow RowGap="0" Gap="1rem">
+                                <RadzenColumn SizeSM="12">
+                                    <RadzenText TextStyle="TextStyle.Body1"><strong>@L["MyDashBoard.TotalAmount"] </strong></RadzenText>
+                                </RadzenColumn>
+                            </RadzenRow>
+                            <RadzenRow RowGap="0" Gap="1rem">
+                                <RadzenColumn SizeSM="12" Style="display:flex;">
+                                    <RadzenIcon Icon="monetization_on" class="icon" />
+                                    <RadzenText TextStyle="TextStyle.Body1" class="text"><strong>  @String.Format(new System.Globalization.CultureInfo("vi-VN"), "{0:C}", Report.TotalAmount) </strong></RadzenText>
+                                </RadzenColumn>
+                            </RadzenRow>
+                        </RadzenColumn>
+                        <RadzenColumn SizeSM="3" class="dashboard-web">
+                            <RadzenRow RowGap="0" Gap="1rem">
+                                <RadzenColumn SizeSM="12">
+                                    <RadzenText TextStyle="TextStyle.Body1"><strong>@L["MyDashBoard.TotalBooking"] </strong></RadzenText>
+                                </RadzenColumn>
+                            </RadzenRow>
+                            <RadzenRow RowGap="0" Gap="1rem">
+                                <RadzenColumn SizeSM="12" Style="display:flex;">
+                                    <RadzenIcon Icon="table_rows" class="icon" />
+                                    <RadzenText TextStyle="TextStyle.Overline" class="text rz-display-flex rz-mb-0"><strong>@Report.TotalAppointment</strong></RadzenText>
+                                </RadzenColumn>
+                            </RadzenRow>
+                        </RadzenColumn>
+                        <RadzenColumn SizeSM="2" class="dashboard-web">
+                            <RadzenRow RowGap="0" Gap="1rem">
+                                <RadzenColumn SizeSM="12">
+                                    <RadzenText TextStyle="TextStyle.Body1"><strong>@L["MyDashBoard.TotalPatient"] </strong></RadzenText>
+                                </RadzenColumn>
+                            </RadzenRow>
+                            <RadzenRow RowGap="0" Gap="1rem">
+                                <RadzenColumn SizeSM="12" Style="display:flex;">
+                                    <RadzenIcon Icon="line_axis" class="icon" />
+                                    <RadzenText TextStyle="TextStyle.Overline" class="text rz-display-flex rz-mb-0"><strong>@Report.TotalPatient</strong></RadzenText>
+                                </RadzenColumn>
+                            </RadzenRow>
+                        </RadzenColumn>
+
+                        <RadzenColumn SizeSM="2" class="dashboard-web">
+                            <RadzenRow RowGap="0" Gap="1rem">
+                                <RadzenColumn SizeSM="12">
+                                    <RadzenText TextStyle="TextStyle.Body1"><strong>@L["MyDashBoard.TotalDoctor"] </strong></RadzenText>
+                                </RadzenColumn>
+                            </RadzenRow>
+                            <RadzenRow RowGap="0" Gap="1rem">
+                                <RadzenColumn SizeSM="12" Style="display:flex;">
+                                    <RadzenIcon Icon="error_outline" class="icon" />
+                                    <RadzenText TextStyle="TextStyle.Overline" class="text rz-display-flex rz-mb-0"><strong>@Report.TotalDoctor</strong></RadzenText>
+                                </RadzenColumn>
+                            </RadzenRow>
+                        </RadzenColumn>
+                        <RadzenColumn SizeSM="2" class="dashboard-web">
+                            <RadzenRow RowGap="0" Gap="1rem">
+                                <RadzenColumn SizeSM="12">
+                                    <RadzenText TextStyle="TextStyle.Body1"><strong>@L["MyDashBoard.TotalService"] </strong></RadzenText>
+                                </RadzenColumn>
+                            </RadzenRow>
+                            <RadzenRow RowGap="0" Gap="1rem">
+                                <RadzenColumn SizeSM="12" Style="display:flex;">
+                                    <RadzenIcon Icon="people" class="icon" />
+                                    <RadzenText TextStyle="TextStyle.Overline" class="text rz-display-flex rz-mb-0"><strong>@Report.TotalService</strong></RadzenText>
+                                </RadzenColumn>
+                            </RadzenRow>
+                        </RadzenColumn>
+                    </RadzenRow>
+                     <RadzenRow RowGap="0">
+                        <RadzenColumn SizeSM="12">
+                        <RadzenCard>
+                            <RadzenChart>
+                                <RadzenLineSeries Smooth="true"
+                                              Data="@DataChart"
+                                              Title="@L["Patient"]"
+                                              CategoryProperty="LabelWithValue"
+                                              ValueProperty="Value">
+                                    <RadzenMarkers MarkerType="MarkerType.Circle" />
+                                    <RadzenSeriesDataLabels Visible="true" />
+                                </RadzenLineSeries>
+                            </RadzenChart>
+                        </RadzenCard>
+                         </RadzenColumn>
+                     </RadzenRow>
+                </Blazorise.Column>
+                <Blazorise.Column ColumnSize="ColumnSize.Is3">
+                    <RadzenCard>
+                        <RadzenRow RowGap="0" Gap="1rem">
+                            <RadzenColumn SizeSM="12">
+                                <RadzenText TextStyle="TextStyle.Body1"><strong>@L["MyDashBoard.TopRateDoctor"] </strong></RadzenText>
+                            </RadzenColumn>
+                        </RadzenRow>
+                        <RadzenRow RowGap="0" Gap="1rem">
+                            @foreach (var doctor in TopRateDoctors)
+                            {
+                                <RadzenColumn SizeSM="12" Style="display:flex;">
+                                    <RadzenStack Orientation="Radzen.Orientation.Horizontal" JustifyContent="Radzen.JustifyContent.Start" Gap="1rem" Class="rz-p-4">
+                                        <RadzenImage Path="@doctor.User.AvatarURL" Style="width: 50px; height: 50px; border-radius: 50%;" />
+                                        <RadzenStack Gap="0">
+                                            <RadzenText TextStyle="TextStyle.Body1"><b>@(doctor.User.FirstName + " " + doctor.User.LastName)</b></RadzenText>
+                                            <RadzenText TextStyle="TextStyle.Overline" class="rz-display-flex rz-mt-2 rz-mb-0">@L["MyDashBoard.Appointment"] : <RadzenText TextStyle="TextStyle.Overline"><b>@doctor.AppointmentCount</b></RadzenText></RadzenText>
+                                        </RadzenStack>
+                                    </RadzenStack>
+                                </RadzenColumn>
+                            }
+                        </RadzenRow>
+                    </RadzenCard>
+                </Blazorise.Column>
+            </Blazorise.Row>
+        </ChildContent>
+    </RadzenPanel>  
+}
+
+

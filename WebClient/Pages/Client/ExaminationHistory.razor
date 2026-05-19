@@ -1,0 +1,60 @@
+﻿@page "/company-result-examinations/{UserCode}"
+@layout ExaminationLayout
+@attribute [Authorize]
+@inherits BaseBlazorPage
+
+@using Variant = Radzen.Variant;
+@using Orientation = Radzen.Orientation;
+@using WebClient.Service.QLDH_XML;
+
+@inject XML_CHECKINService _checkinService;
+@inject AuthenticationStateProvider GetAuthenticationStateAsync;
+@inject NavigationManager _navigationManager;
+
+
+<div class="QLDH_XML rz-p-0 rz-p-md-12">
+    <div class="row">
+        <h4 class="xml-title">LỊCH SỬ KHÁM CHỮA BỆNH</h4>
+    </div>
+    <RadzenStack Orientation="Orientation.Horizontal" FlexWrap="FlexWrap.Wrap" Gap="1rem" Class="rz-p-4 rz-mb-6">
+        <RadzenTimeline LinePosition="LinePosition.Start" class="xml_timeline" style="--rz-timeline-line-width: 36px;">
+            <Items>
+                @if (Checkins != null && Checkins.Count > 0)
+                {
+                    @foreach (var item in Checkins)
+                    {
+                        <RadzenTimelineItem PointVariant="Variant.Flat" PointSize="PointSize.Small" PointStyle="PointStyle.Info">
+                            <PointContent><RadzenIcon Icon="check" /></PointContent>
+                            <ChildContent>
+                                <RadzenText TextStyle="TextStyle.Subtitle1" Class="rz-m-0">
+                                    <RadzenIcon Icon="calendar_month" /> @item.NGAY_VAO
+                                    <RadzenIcon Icon="portrait" /> @item.HO_TEN
+                                    <RadzenIcon Icon="local_hospital" /> @item.MA_CSKCB
+                                </RadzenText>
+                                <RadzenText TextStyle="TextStyle.Subtitle2" Class="rz-m-0 rz-color-primary">
+                                    @if (item.CountThuoc > 0)
+                                    {
+                                        <RadzenButton Click="async () => { await GotoDetail_DT(item.MA_LK); }" Icon="monitor_heart" Text="Đơn thuốc" Size="ButtonSize.Small" />
+                                    }
+                                    @if (item.CountDVCLS > 0)
+                                    {
+                                        <RadzenButton Click="async () => { await GotoDetail_CLS(item.MA_LK); }" Icon="medical_information" Text="Cận lâm sàng" Size="ButtonSize.Small" />
+                                    }
+
+                                    <RadzenButton Click="async () => { await GotoDetail_KSKBNN(item.MA_LK); }" Icon="personal_injury" Text="Kết quả KSK & BNN" Size="ButtonSize.Small" />
+                                </RadzenText>
+                            </ChildContent>
+                        </RadzenTimelineItem>
+                    }
+                }
+                else
+                {
+                    <div class="row">
+                        <h4 class="xml-title">@ContentMessage</h4>
+                    </div>
+                }
+            </Items>
+        </RadzenTimeline>
+    </RadzenStack>
+</div>
+

@@ -1,0 +1,201 @@
+﻿@page "/notification-templates"
+@attribute [Authorize(Roles = "ADMIN,MANAGECATEGORIES,CS")]
+@using ButtonType = Radzen.ButtonType
+@inject NotificationTemplateService _notificationTemplateService;
+@inject PostService _postService;
+@inject ServiceService _serviceService;
+@inject AuthenticationStateProvider _authenticationStateAsync;
+@inherits BaseBlazorPage
+@using Contract.NotificationTemplates;
+@using Core.Const
+@using Core.Enum;
+@using Core.Extension;
+@using WebClient.Service.NotificationTemplates;
+@using Variant = Radzen.Variant
+@using WebClient.Service.Services;
+@using WebClient.Service.Posts;
+@using WebClient.Service.Upload
+@inject UploadService _uploadService;
+@inject IJSRuntime JS
+@code {
+    private async Task NavigateBack()
+    {
+        await JS.InvokeVoidAsync("history.back"); // Điều hướng quay lại trang trước
+    }
+
+}
+<RadzenRow>
+    <RadzenColumn class="mn-home-breadcrumb rz-col-12">
+        <RadzenColumn Class="rz-col-6">
+            <RadzenBreadCrumb>
+                <RadzenBreadCrumbItem Path="/" Icon="home" Style="font-size: 20px" />
+                <RadzenBreadCrumbItem Text="@HeaderTitle" Style="font-weight: 300" />
+            </RadzenBreadCrumb>
+        </RadzenColumn>
+        <RadzenColumn Class="rz-col-6" Style="display:flex;align-items: center; gap:5px">
+            <RadzenButton class="rz-border-radius-1" Click="@(() => NavigateBack())" Icon="arrow_back" Text="Quay lại" ButtonStyle="ButtonStyle.Danger" />
+            <RadzenButton class="rz-border-radius-1" Text="@L["Create"]" Click="async () => { await ShowCreateUpdateModal(); }" Icon="post_add" Style="margin-bottom: 20px;" />
+
+        </RadzenColumn>
+    </RadzenColumn>
+</RadzenRow>
+
+
+<RadzenCard class="rz-border-radius-2">
+    <RadzenDataGrid AllowFiltering="true"  AllowColumnResize="true" AllowAlternatingRows="false" AllowSorting="true" PageSize="20" AllowPaging="true" PagerHorizontalAlign="HorizontalAlign.Left" ShowPagingSummary="true"
+                    Data="@NotificationTemplates" TItem="NotificationTemplateDto" ColumnWidth="300px"
+                    AllowColumnPicking="true"
+                    FilterMode="FilterMode.Advanced"
+                    PageSizeOptions="PageSizeOptions"
+                    LogicalFilterOperator="LogicalFilterOperator.Or"
+                    FilterCaseSensitivity="FilterCaseSensitivity.CaseInsensitive"
+                    Style="width: 100%">
+        <Columns>
+            <RadzenDataGridColumn TItem="NotificationTemplateDto" Property="Image" TextAlign="TextAlign.Center" Title="@L["Image"]" Frozen="true" Width="160px">
+                <Template Context="data">
+                    <RadzenImage Path="@data.ImageUrl" class="rz-gravatar" />
+                </Template>
+            </RadzenDataGridColumn>
+            <RadzenDataGridColumn TItem="NotificationTemplateDto" Property="Title" TextAlign="TextAlign.Center" Title="@L["Title"]" Frozen="true" Width="160px" />
+            <RadzenDataGridColumn TItem="NotificationTemplateDto" Property="Description" TextAlign="TextAlign.Center" Title="@L["Description"]" Width="160px" />
+            <RadzenDataGridColumn TItem="NotificationTemplateDto" Property="NotificationType" TextAlign="TextAlign.Center" Title="@L["NotificationType"]" Width="160px">
+                <Template Context="data">
+                    @data.NotificationType.GetDescriptionOrName()
+                </Template>
+            </RadzenDataGridColumn>
+            <RadzenDataGridColumn TItem="NotificationTemplateDto" Property="PostId" TextAlign="TextAlign.Center" Title="@L["UrlRef"]" Width="160px" >
+                <Template Context="data">
+                    @(data.PostId != Guid.Empty ? data.PostId : data.UrlRef)
+                </Template>
+            </RadzenDataGridColumn>
+            <RadzenDataGridColumn TItem="NotificationTemplateDto" Property="IsVisibled" FormatString="{0:d}" TextAlign="TextAlign.Center" Title="@L["IsVisibled"]" Width="160px">
+                <Template Context="data">
+                    <RadzenSwitch @bind-Value=@data.IsVisibled />
+                </Template>
+            </RadzenDataGridColumn>
+            <RadzenDataGridColumn TItem="NotificationTemplateDto" Property="ODX" TextAlign="TextAlign.Center" Title="@L["ODX"]" Frozen="true" Width="80px" />
+            <RadzenDataGridColumn TItem="NotificationTemplateDto" Property="Name" Title="@L["Action"]" TextAlign="TextAlign.Center" Frozen="true" Width="160px" Filterable="false">
+                <Template Context="data">
+                    <RadzenButton Click="async () => { await ShowCreateUpdateModal(data); }" Icon="edit" ButtonStyle="ButtonStyle.Light" Variant="Variant.Flat" Size="ButtonSize.Medium">
+                    </RadzenButton>
+
+                    <RadzenButton Click="async () => { await ShowConfirmMessage(data.Id); }" ButtonStyle="ButtonStyle.Danger" Icon="delete" Variant="Variant.Flat" Shade="Shade.Lighter" Size="ButtonSize.Medium" Class="my-1 ms-1">
+                    </RadzenButton>
+                </Template>
+            </RadzenDataGridColumn>
+        </Columns>
+    </RadzenDataGrid>
+</RadzenCard>
+<Modal @ref="CreateUpdateModal">
+    <ModalContent Size="ModalSize.ExtraLarge" Centered="true">
+        <ModalHeader>
+            <ModalTitle>@L["NotificationTemplate"]</ModalTitle>
+        </ModalHeader>
+        <EditForm Model="CreateUpdateNotificationTemplate" OnValidSubmit="async () => { await CreateNotificationTemplate(); }">
+            <ModalBody>
+                <DataAnnotationsValidator />
+                <Blazorise.Row>
+                    <Blazorise.Column ColumnSize="ColumnSize.Is12" Class="mt-2">
+                        @if (Base64EncodedImageData != null)
+                        {
+                            <RadzenImage Path="@($"data:image/jpeg;base64,{Base64EncodedImageData}")" Style="width: 15rem;" />
+                        }
+
+                        <RZInputFile Icon="workspace_premium"
+                                     Accept="image/png, image/jpeg, image/gif" Text="@L["UploadImage"]"
+                                     Style="display: flex;align-items: center;min-width:123px;max-width: 150px;margin-top: 0;cursor: pointer;background-color: #20c997"
+                                     Event="async (e) => { await OnChangeImageFile(e); }">
+                        </RZInputFile>
+                    </Blazorise.Column>
+
+                    <Blazorise.Column ColumnSize="ColumnSize.Is12" Class="mt-2">
+                        <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3">@L["Title"]</RadzenText>
+                        <RadzenTextBox Class="w-100" @bind-Value="CreateUpdateNotificationTemplate.Title" />
+                        <ValidationMessage For="@(() => CreateUpdateNotificationTemplate.Title)" />
+                    </Blazorise.Column>
+
+                    <Blazorise.Column ColumnSize="ColumnSize.Is12" Class="mt-2">
+                        <Blazorise.Row Class="mb-2">
+                            <Blazorise.Column ColumnSize="ColumnSize.Is12" Class="d-flex mt-2 gap-2 flex-wrap">
+                                @foreach(var messageContent in NotificationTemplateSymbol.MessageContents)
+                                {
+                                    <RadzenButton Variant="Variant.Outlined" Click=@(args => OnMessgeContentChange(messageContent.Value)) Text="@(messageContent.Key + " <>")" ButtonStyle="ButtonStyle.Primary" />
+                                }
+                            </Blazorise.Column>
+                        </Blazorise.Row>
+
+                        <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3">@L["Description"]</RadzenText>
+                        <RadzenTextArea Rows="5" Class="w-100" Name="NotificationTemplateDescription" @ref="NotificationTemplateDescription" @bind-Value="CreateUpdateNotificationTemplate.Description" />
+                        <ValidationMessage For="@(() => CreateUpdateNotificationTemplate.Description)" />
+                    </Blazorise.Column>
+
+                    <Blazorise.Column ColumnSize="ColumnSize.Is6.OnWidescreen.Is6.OnDesktop" Class="mt-2">
+                        <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3">@L["NotificationType"]</RadzenText>
+                        <RadzenDropDown AllowClear="true" AllowFiltering="true" FilterCaseSensitivity="FilterCaseSensitivity.CaseInsensitive"
+                                        @bind-Value=@CreateUpdateNotificationTemplate.NotificationType
+                                        Multiple="false"
+                                        TextProperty="Text"
+                                        ValueProperty="Value"
+                                        Placeholder="Select..."
+                                        Data=@NotificationTypes
+                                        Class="w-100"
+                                        Change="async (e) => { await OnChangeSelectWebBanner(e); }" />
+                    </Blazorise.Column>
+
+                    @if (!HidePost)
+                    {
+                        <Blazorise.Column ColumnSize="ColumnSize.Is6.OnWidescreen.Is6.OnDesktop" Class="mt-2">
+                            <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3">@L["Post"]</RadzenText>
+                            <RadzenDropDown AllowClear="true" AllowFiltering="true" FilterCaseSensitivity="FilterCaseSensitivity.CaseInsensitive"
+                                            @bind-Value=@CreateUpdateNotificationTemplate.PostId
+                                            Multiple="false"
+                                            TextProperty="Title"
+                                            ValueProperty="Id"
+                                            Placeholder="Select..."
+                                            Data=@Posts
+                                            Class="w-100" />
+                        </Blazorise.Column>
+                    }
+                    @if (!HideService)
+                    {
+                        <Blazorise.Column ColumnSize="ColumnSize.Is6.OnWidescreen.Is6.OnDesktop" Class="mt-2">
+                            <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3">@L["Service"]</RadzenText>
+                            <RadzenDropDown AllowClear="true" AllowFiltering="true" FilterCaseSensitivity="FilterCaseSensitivity.CaseInsensitive"
+                                            @bind-Value=@CreateUpdateNotificationTemplate.PostId
+                                            Multiple="false"
+                                            TextProperty="Name"
+                                            ValueProperty="Id"
+                                            Placeholder="Select..."
+                                            Data=@Services
+                                            Class="w-100" />
+                        </Blazorise.Column>
+                    }
+                    @if (!HideUrlTextBox)
+                    {
+                        <Blazorise.Column ColumnSize="ColumnSize.Is6.OnWidescreen.Is6.OnDesktop" Class="mt-2">
+                            <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3">@L["Url"]</RadzenText>
+                            <RadzenTextBox Class="w-100" @bind-Value="CreateUpdateNotificationTemplate.UrlRef" />
+                            <ValidationMessage For="@(() => CreateUpdateNotificationTemplate.UrlRef)" />
+                        </Blazorise.Column>
+                    }
+
+                    <Blazorise.Column ColumnSize="ColumnSize.Is6.OnWidescreen.Is6.OnDesktop" Class="mt-2">
+                        <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3">@L["ODX"]</RadzenText>
+                        <RadzenNumeric Class="w-100" @bind-Value=@CreateUpdateNotificationTemplate.ODX />
+                        <ValidationMessage For="@(() => CreateUpdateNotificationTemplate.ODX)" />
+                    </Blazorise.Column>
+
+                    <Blazorise.Column ColumnSize="ColumnSize.Is6.OnWidescreen.Is6.OnDesktop" Class="d-flex align-items-end mt-2">
+                        <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3" Style="display: inline">@L["IsActive"]</RadzenText>
+                        <RadzenSwitch @bind-Value=@CreateUpdateNotificationTemplate.IsVisibled />
+                        <ValidationMessage For="@(() => CreateUpdateNotificationTemplate.IsVisibled)" />
+                    </Blazorise.Column>
+                </Blazorise.Row>
+            </ModalBody>
+            <ModalFooter>
+                <RadzenButton ButtonStyle="ButtonStyle.Light" Icon="cancel" Click="@HideNewModal" Text="@L["Cancel"]" Disabled="IsDisable" />
+                <RadzenButton Text="@L["SaveChanges"]" Icon="save" ButtonType="ButtonType.Submit" Disabled="IsDisable" />
+            </ModalFooter>
+        </EditForm>
+    </ModalContent>
+</Modal>

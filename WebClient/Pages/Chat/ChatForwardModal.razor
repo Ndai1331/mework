@@ -1,0 +1,198 @@
+@using WebClient.Data.Chats.Conversation
+@using WebClient.Data.Chats.Message
+@using Contract.Identity.UserManager
+@using WebClient.Data.Chats.Groups
+@using WebClient.Models.Enums
+@using WebClient.Helper
+@using Microsoft.AspNetCore.Components.Forms
+@inject IJSRuntime JS
+
+
+<!-- forward Modal -->
+<div class="modal fade forwardModal" tabindex="-1" role="dialog" aria-labelledby="forwardModalModalLabel"
+    aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
+        <div class="modal-content modal-header-colored border-0">
+            <div class="modal-header">
+                <h5 class="modal-title text-white fs-16">Chuyển tiếp tin nhắn</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"
+                    aria-label="Close"></button>
+            </div>
+            <div class="modal-body p-4">
+                <div>
+                    <div class="replymessage-block mb-2">
+                        <h5 class="conversation-name">@GetSenderName(MessageDetailForward)</h5>
+                        <p class="mb-0">@MessageDetailForward?.content</p>
+                    </div>
+                </div>
+                <hr class="my-4">
+                <div class="input-group mb-3">
+                    <input type="text" class="form-control bg-light border-0 pe-0" placeholder="Tìm kiếm..." 
+                    @bind-value="SearchQuery" 
+                    @bind-value:event="oninput"
+                    @onkeyup="FilterConversations">
+                    <button class="btn btn-light" type="button"
+                     id="forwardSearchbtn-addon"><i
+                            class='bx bx-search align-middle'></i></button>
+                </div>
+
+                @* <div class="d-flex align-items-center px-1">
+                    <div class="flex-grow-1">
+                        <h4 class="mb-0 fs-11 text-muted text-uppercase">Liên hệ</h4>
+                    </div>
+                    @* <div class="flex-shrink-0">
+                        <button type="button" class="btn btn-sm btn-primary">Share All</button>
+                    </div>
+                </div> *@
+                <div data-simplebar style="max-height: 150px;" class="mx-n4 px-1">
+                    <div>
+                        <div class="flex-grow-1" style="padding: 8px 24px;
+    color: rgba(var(--bs-primary-rgb), 1);">
+                            <h4 class="mb-0 fs-11 text-muted text-uppercase">Người nhận</h4>
+                        </div>
+
+                        <ul class="list-unstyled contact-list">
+                            @if(ListConversationForwardMessage != null && ListConversationForwardMessage.Count > 0){
+                                @foreach (var conversation in
+                                 ListConversationForwardMessage.Where(x=>x.Type=="one" && x.Participants != null
+                                && x.Participants.Count > 0)  ?? Enumerable.Empty<Conversation>())
+                                {
+                                    @if(conversation.Participants?.Any(x => x != null) == true)
+                                    {
+                                        var user = conversation.Participants.Where(x => x != null && x.ID != UserLoginId).FirstOrDefault();
+                                        <li>
+                                            <div class="d-flex align-items-center">
+                                                <div class="flex-grow-1">
+                                                    <h5 class="fs-14 m-0">@(user != null ? user?.FullName : "Đoạn hội thoại không có người tham dự")</h5>
+                                                </div>
+                                                <div class="flex-shrink-0">
+                                                    <button type="button" class="btn btn-sm btn-primary" @onclick="async () => await ForwardMessageToConversation(conversation)">Chuyển</button>
+                                                </div>
+                                            </div>
+                                        </li>
+                                    }
+                                }
+                            }
+                        </ul>
+                    </div>
+
+                    <div class="mt-3">
+                        <div class="flex-grow-1" style="padding: 8px 24px;
+    color: rgba(var(--bs-primary-rgb), 1);">
+                            <h4 class="mb-0 fs-11 text-muted text-uppercase">Nhóm</h4>
+                        </div>
+                        <ul class="list-unstyled contact-list">
+                        @if(ListConversationForwardMessage != null && ListConversationForwardMessage.Count > 0)
+                        {
+                            @foreach (var conversation in ListConversationForwardMessage.Where(x=>x.Type=="group" && x.Participants != null
+                            && x.Participants.Count > 0))
+                            {
+                                @if(conversation.Participants.Where(x=> x != null).Any())
+                                {
+                                    <li>
+                                        <div class="d-flex align-items-center">
+                                            <div class="flex-grow-1">
+                                                <h5 class="fs-14 m-0">@conversation.Info?.title</h5>
+                                            </div>
+                                            <div class="flex-shrink-0">
+                                                <button type="button" class="btn btn-sm btn-primary" @onclick="async () => await ForwardMessageToConversation(conversation)">Chuyển</button>
+                                            </div>
+                                        </div>
+                                    </li>
+                                }
+                            }
+                            }
+                        </ul>
+                    </div>
+                </div>
+            </div>
+
+             <div class="modal-footer border-top-dashed">
+                <button type="button" id="closeGroupContactModal" 
+                class="btn btn-link link-danger m-0" data-bs-dismiss="modal"><i
+                        class="ri-close-line"></i> Đóng</button>
+            </div>
+        </div>
+    </div>
+</div>
+<!-- forward Modal -->
+
+
+@code {
+    [Parameter]
+    public string UserLoginId { get; set; } 
+    [Parameter]
+    public MessageDetail MessageDetailForward { get; set; }
+    [Parameter]
+    public List<Conversation> Conversations { get; set; } = new List<Conversation>();
+    [Parameter]
+    public EventCallback<Chat.ForwardMessageReq> OnForwardMessageModal { get; set; }
+
+
+    public List<Conversation> ListConversationForwardMessage { get; set; } = new List<Conversation>();
+    private IEnumerable<Conversation> _previousConversations;
+
+    public string SearchQuery { get; set; } = string.Empty;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            SearchQuery = string.Empty;
+        }
+    }
+
+    protected override async Task OnParametersSetAsync()
+    {
+        bool conversationsChanged = !Enumerable.SequenceEqual(
+            _previousConversations?.Select(u => u._id) ?? Enumerable.Empty<string>(), 
+            Conversations?.Select(u => u._id) ?? Enumerable.Empty<string>());
+
+        if (conversationsChanged || ListConversationForwardMessage == null)
+        {
+            _previousConversations = Conversations;
+            ListConversationForwardMessage = Conversations;
+        }
+    }
+
+    private async Task ForwardMessageToConversation(Conversation conversation)
+    {
+        if (OnForwardMessageModal.HasDelegate)
+        {
+            await OnForwardMessageModal.InvokeAsync(new Chat.ForwardMessageReq
+            {
+                Conversation = conversation,
+                MessageForward = MessageDetailForward
+            });
+        }
+    }
+    private async Task FilterConversations(KeyboardEventArgs e)
+    {
+        if (e.Key != "Enter")
+        {
+            await JS.InvokeVoidAsync("preventEnterKeyDefault", "searchConversationForwardModal");
+
+            var searchTerm = SearchQuery.ToLower().Trim();
+            ListConversationForwardMessage = Conversations.Where(x =>
+                (x.Type == "one" && x.Participants != null && 
+                x.Participants.Any(p => p != null && p.FullName?.ToLower().Contains(searchTerm) == true)) ||
+                (x.Type == "group" && x.Info?.title?.ToLower().Contains(searchTerm) == true)
+            ).ToList();
+            
+        }
+    }
+
+    private string GetSenderName(MessageDetail message)
+    {
+        if (message == null) return string.Empty;
+        
+        if (message.senderId == UserLoginId)
+            return "Bạn";
+            
+        var user = Conversations
+            .SelectMany(c => c.Participants)
+            .FirstOrDefault(p => p != null && p.ID == message.senderId);
+            
+        return user?.FullName ?? "Người dùng không xác định";
+    }
+}

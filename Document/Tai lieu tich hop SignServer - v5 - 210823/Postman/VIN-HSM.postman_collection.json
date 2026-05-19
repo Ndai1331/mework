@@ -1,0 +1,70 @@
+{
+	"info": {
+		"_postman_id": "717b6878-e572-47f8-8657-1138a5f15702",
+		"name": "VIN-HSM",
+		"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+		"_exporter_id": "9016848"
+	},
+	"item": [
+		{
+			"name": "SignGKSK",
+			"request": {
+				"auth": {
+					"type": "awsv4",
+					"awsv4": [
+						{
+							"key": "secretKey",
+							"value": "OcLeQZg2yV4GwITrhp+YCGJHTSnMtWNhas7PQFCg",
+							"type": "string"
+						},
+						{
+							"key": "accessKey",
+							"value": "e07f35830e9241298a05e184fa170323",
+							"type": "string"
+						},
+						{
+							"key": "region",
+							"value": "pool",
+							"type": "string"
+						},
+						{
+							"key": "service",
+							"value": "sign",
+							"type": "string"
+						},
+						{
+							"key": "addAuthDataToQuery",
+							"value": false,
+							"type": "boolean"
+						}
+					]
+				},
+				"method": "POST",
+				"header": [],
+				"body": {
+					"mode": "raw",
+					"raw": "{\r\n  \"base64xml\": \"PHJvb3Q+CiAgIDxVVUlEPjwvVVVJRD4KICAgPFVTRVJDUkVBVEUgLz4KICAgPFNUQVRVUz48L1NUQVRVUz4KICAgPEFDVElPTiAvPgogICA8QkVOSFZJRU4+VHJ1bmcgdMOibSB5IHThur8gUXXhuq1uIE5nxakgSMOgbmggU8ahbjwvQkVOSFZJRU4+CiAgIDxURU5CQUNTWUtFVExVQU4+TMOqIFRo4buLIERp4buHdSBIaeG7gW48L1RFTkJBQ1NZS0VUTFVBTj4KICAgPFNPPjAwMjM0L0dLU0tMWC8zNDAwMS8yMDwvU08+CiAgIDxIT1RFTj5OZ3V54buFbiB0aOG7iyBMYW48L0hPVEVOPgogICA8TkdBWVNJTkg+MjAvMTAvMTk4ODwvTkdBWVNJTkg+CiAgIDxTT0NNTkRfUEFTU1BPUlQ+MDAyMTMxMjMyMzwvU09DTU5EX1BBU1NQT1JUPgogICA8TkdBWVRIQU5HTkFNQ0FQPjAzLzAyLzIwMjA8L05HQVlUSEFOR05BTUNBUD4KICAgPE5PSUNBUD5Iw6AgbuG7mWk8L05PSUNBUD4KICAgPEVDSVRJWkVOQ09ERSAvPgogICA8TU9CSUxFIC8+CiAgIDxFTUFJTCAvPgogICA8RElBQ0hJVEhVT05HVFJVPnPhu5EgMTwvRElBQ0hJVEhVT05HVFJVPgogICA8VElOSFRSQU5HQkVOSCAvPgogICA8Tk9OR0RPQ09OPjA8L05PTkdET0NPTj4KICAgPE5HQVlLRVRMVUFOPjIwLzAzLzIwMjA8L05HQVlLRVRMVUFOPgogICA8TFlETyAvPgogICA8TkdBWUtIQU1MQUkgLz4KICAgPEdJT0lUSU5IVkFMPjE8L0dJT0lUSU5IVkFMPgogICA8TUFUSU5IX1RIVU9OR1RSVT44MDwvTUFUSU5IX1RIVU9OR1RSVT4KICAgPE1BSFVZRU5fVEhVT05HVFJVPjgwODA2PC9NQUhVWUVOX1RIVU9OR1RSVT4KICAgPE1BWEFfVEhVT05HVFJVPjgwODA2MjgxMDg8L01BWEFfVEhVT05HVFJVPgogICA8RFZJTk9OR0RPQ09OPjE8L0RWSU5PTkdET0NPTj4KICAgPE1BVFVZPjA8L01BVFVZPgogICA8QkFDU1lLRVRMVUFOPkzDqiBUaOG7iyBEaeG7h3UgSGnhu4FuPC9CQUNTWUtFVExVQU4+CiAgIDxLRVRMVUFOPkEwLTE8L0tFVExVQU4+CiAgIDxIQU5HQkFOR0xBST5BMTwvSEFOR0JBTkdMQUk+CiAgIDxJREJFTkhWSUVOPjQ4MDEwPC9JREJFTkhWSUVOPgo8L3Jvb3Q+\",\r\n  \"uuid\": \"\",\r\n  \"hashalg\": \"SHA1\",\r\n  \"xpathdata\": \"root\",\r\n  \"xpathsign\": \"root\"\r\n}",
+					"options": {
+						"raw": {
+							"language": "json"
+						}
+					}
+				},
+				"url": {
+					"raw": "https://sign-pool.vin-hsm.com/SignData/SignGKSK",
+					"protocol": "https",
+					"host": [
+						"sign-pool",
+						"vin-hsm",
+						"com"
+					],
+					"path": [
+						"SignData",
+						"SignGKSK"
+					]
+				}
+			},
+			"response": []
+		}
+	]
+}

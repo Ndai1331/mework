@@ -1,0 +1,223 @@
+﻿@using Website.Services.AppConfigs;
+@using Website.Services.Auth;
+@using Website.Services.Menus;
+@inject IAppConfigService appConfigService
+@inject IMenuService menuService
+@inject IAuthService authService
+@{
+    var menuResponse = await menuService.GetListMenuAsync(Context.Request.Path);
+    var appConfigResponse = await appConfigService.GetCurrentAppConfigAsync();
+
+    ViewData["UserCode"] = authService.GetUserCode();
+    ViewData["UserId"] = authService.GetUserId();
+    string Url = Context.Request.Scheme + "/" + Context.Request.Host.ToString();
+    if (string.IsNullOrEmpty(ViewData["SEOTitle"]?.ToString()))
+        ViewData["Title"] = menuResponse?.CurrentMenu?.Name;
+
+    if (string.IsNullOrEmpty(ViewData["SEOTitle"]?.ToString()) && !string.IsNullOrEmpty(menuResponse?.CurrentMenu?.SeoTitle))
+        ViewData["SEOTitle"] = menuResponse?.CurrentMenu?.SeoTitle;
+
+    if (string.IsNullOrEmpty(ViewData["SEODescription"]?.ToString()) && !string.IsNullOrEmpty(menuResponse?.CurrentMenu?.SeoTitle))
+        ViewData["SEODescription"] = menuResponse?.CurrentMenu?.SeoDescription;
+
+    if (string.IsNullOrEmpty(ViewData["SEOKeyword"]?.ToString()) && !string.IsNullOrEmpty(menuResponse?.CurrentMenu?.SeoTitle))
+        ViewData["SEOKeyword"] = menuResponse?.CurrentMenu?.SeoKeyword;
+    if (ViewData["Image"] == null)
+    {
+        if (!string.IsNullOrEmpty(menuResponse?.CurrentMenu?.ImageUrl))
+            ViewData["Image"] = menuResponse?.CurrentMenu?.ImageUrl;
+        else
+        {
+            ViewData["Image"] = "https://199hospital.vn/bv199.png";
+        }
+    }
+
+    if (appConfigResponse != null)
+    {
+        ViewData["Cfg_CompanyName"] = appConfigResponse.CompanyName;
+        ViewData["Cfg_LogoURL"] = appConfigResponse.LogoURL;
+        ViewData["Cfg_IconURL"] = appConfigResponse.IconURL;
+        ViewData["Cfg_Address"] = appConfigResponse.Address;
+        ViewData["Cfg_Email"] = appConfigResponse.Email;
+        ViewData["Cfg_Phone"] = appConfigResponse.Phone;
+        ViewData["Cfg_Introduction"] = appConfigResponse.Introduction;
+        ViewData["Cfg_Terms"] = appConfigResponse.Terms;
+        ViewData["Cfg_Conditions"] = appConfigResponse.Conditions;
+        ViewData["HeaderCode"] = appConfigResponse.HeaderCode;
+        ViewData["PrimaryColor"] = appConfigResponse.PrimaryColor;
+        ViewData["SecondaryColor"] = appConfigResponse.SecondaryColor;
+        ViewData["GoogleAnalytic"] = appConfigResponse.GoogleAnalytic;
+        ViewData["GoogleAPIKey"] = appConfigResponse.GoogleAPIKey;
+        ViewData["GoogleAppName"] = appConfigResponse.GoogleAppName;
+        ViewData["GoogleClientId"] = appConfigResponse.GoogleClientId;
+        ViewData["GoogleClientSecret"] = appConfigResponse.GoogleClientSecret;
+        if (string.IsNullOrEmpty(ViewData["SEOTitle"]?.ToString()))
+            ViewData["SEOTitle"] = appConfigResponse.SeoTitle;
+        if (string.IsNullOrEmpty(ViewData["SEOKeyword"]?.ToString()))
+            ViewData["SEOKeyword"] = appConfigResponse.SeoKeyword;
+        if (string.IsNullOrEmpty(ViewData["SEODescription"]?.ToString()))
+            ViewData["SEODescription"] = appConfigResponse.SeoDescription;
+    }
+}
+
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <link data-n-head="true" rel="icon" type="image/x-icon" href="favicon.ico" />
+    <meta charset="utf-8">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@Html.Raw(ViewData["Cfg_CompanyName"])@Html.Raw(!string.IsNullOrEmpty(ViewData["Title"]?.ToString()) ? $" | {ViewData["Title"]}" : "" )</title>
+    <meta name="title" content="@Html.Raw(ViewData["SEOTitle"])" />
+    <meta name="description" content="@Html.Raw(ViewData["SEODescription"])" />
+    <meta name="keywords" content="@Html.Raw(ViewData["SEOKeyword"])" />
+    <link  href="@Html.Raw(Url + Context.Request.Path)" />
+    <meta name="og:title" content="@Html.Raw(ViewData["SEOTitle"])" />
+    <meta name="og:description" content="@Html.Raw(ViewData["SEODescription"])" />
+    <meta name="og:type" content="website" />
+    <meta name="og:image" content="@ViewData["Image"]" />
+    <meta name="og:url" content="@Html.Raw(Url + Context.Request.Path)" />
+    <meta name="og:locale" content="vi_VN" />
+    <meta name="og:site_name" content="@Html.Raw(ViewData["Cfg_CompanyName"])" />
+
+    <!-- ========== Start Stylesheet ========== -->
+    <link href="~/css/jquery-ui.min.css" rel="stylesheet" />
+    <link href="~/css/bootstrap.min.css" rel="stylesheet" />
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/toastr.js/2.1.3/toastr.min.css" rel="stylesheet" />
+    <link href="~/css/font-awesome.min.css" rel="stylesheet" />
+    <link href="~/css/flaticon-set.css" rel="stylesheet" />
+    <link href="~/css/magnific-popup.css" rel="stylesheet" />
+    <link href="~/css/owl.carousel.min.css" rel="stylesheet" />
+    <link href="~/css/owl.theme.default.min.css" rel="stylesheet" />
+    <link href="~/css/animate.css" rel="stylesheet" />
+    <link href="~/css/bootsnav.css" rel="stylesheet" />
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-select@1.13.14/dist/css/bootstrap-select.min.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
+
+    <style>
+        .primary {
+            color: @ViewData["PrimaryColor"];
+        }
+
+        .secondary {
+            color: @ViewData["SecondaryColor"];
+        }
+    </style>
+
+    <link href="~/css/style.css" rel="stylesheet" />
+    <link href="~/css/site.css" rel="stylesheet" asp-append-version="true" />
+    <link href="~/Website.styles.css" rel="stylesheet" asp-append-version="true" />
+    <link href="~/css/responsive.css" rel="stylesheet" />
+    <link href="~/css/pages/shared/service.css" rel="stylesheet" asp-append-version="true" />
+    <link href="~/css/pages/shared/registerServices.css" rel="stylesheet" asp-append-version="true" />
+    @await RenderSectionAsync("Headers", required: false)
+    <!-- ========== End Stylesheet ========== -->
+    <!-- HTML5 shim and Respond.js for IE8 support of HTML5 elements and media queries -->
+    <!-- WARNING: Respond.js doesn't work if you view the page via file:// -->
+    <!--[if lt IE 9]>
+      <script src="~/js/html5/html5shiv.min.js"></script>
+      <script src="~/js/html5/respond.min.js"></script>
+    <![endif]-->
+    <!-- ========== Google Fonts ========== -->
+    <link href="https://fonts.googleapis.com/css?family=Roboto:400,500,700,300,900" rel="stylesheet" type="text/css" />
+   
+    <!-- Global site tag (gtag.js) - Google Analytics -->
+    <script async src="https://www.googletagmanager.com/gtag/js?id=@(ViewData["GoogleClientId"] ?? "G-R892DP9N6T")"></script>
+    <!-- Google Tag Manager -->
+    <script>
+        (function (w, d, s, l, i) {
+            w[l] = w[l] || []; w[l].push({
+                'gtm.start':
+                    new Date().getTime(), event: 'gtm.js'
+            }); var f = d.getElementsByTagName(s)[0],
+                j = d.createElement(s), dl = l != 'dataLayer' ? '&l=' + l : ''; j.async = true; j.src =
+                    'https://www.googletagmanager.com/gtm.js?id=' + i + dl; f.parentNode.insertBefore(j, f);
+        })(window, document, 'script', 'dataLayer', 'GTM-WVFFSWSC');</script>
+    <!-- End Google Tag Manager -->
+    <!-- Google Tag Manager (noscript) -->
+    <noscript>
+        <iframe src="https://www.googletagmanager.com/ns.html?id=GTM-WVFFSWSC"
+                height="0" width="0" style="display:none;visibility:hidden"></iframe>
+    </noscript>
+    <!-- End Google Tag Manager (noscript) -->
+    <!-- HeaderCode -->
+    @Html.Raw(ViewData["HeaderCode"])
+    <!-- End HeaderCode -->
+
+
+    <script src="https://www.google.com/recaptcha/api.js?render=6Lc2hnMrAAAAAPEShnPHp26llLnQdlv-WyyqEaAf"></script>
+
+</head>
+
+<body>
+   
+<!-- Messenger Plugin chat Code -->
+    <div id="fb-root"></div>
+    <!-- Preloader Start -->
+    <div class="se-pre-con"></div>
+    <!-- Preloader Ends -->
+    <!-- Header
+    ============================================= -->
+    @{
+        await Html.RenderPartialAsync("_Header", menuResponse?.Items);
+    }
+    <!-- End Header -->
+    <!-- Main content
+    ============================================= -->
+    <main>
+        @RenderBody()
+    </main>
+
+
+    <div class="modal fade" id="bookAppointment" role="dialog">
+        <div class="modal-dialog modal-md">
+            <!-- Modal content-->
+            <div class="modal-content modal-register-service">
+                <div class="modal-header register-service-header no-border pb-0">
+                    <button type="button" class="close" data-dismiss="modal">&times;</button>
+                    <h2 class="title text-center">Đăng ký dịch vụ</h2>
+                    <p class="text-center content">Bộ phận CSKH sẽ phản hồi bạn trong thời gian sớm nhất</p>
+                </div>
+                <div class="register-service-content" id="loadBookingAppointment">
+                </div>
+            </div>
+        </div>
+    </div>
+
+
+    <!-- Social
+    ============================================= -->
+    <partial name="_Social">
+        <!-- End Social -->
+        <!-- Footer
+        ============================================= -->
+        <partial name="_Footer">
+            <!-- End Footer -->
+            <!-- jQuery Frameworks
+            ============================================= -->
+            <script src="~/js/jquery-1.12.4.min.js"></script>
+            <script src="~/js/jquery-ui.min.js"></script>
+            <script src="~/js/bootstrap.min.js"></script>
+            <script src="https://cdnjs.cloudflare.com/ajax/libs/toastr.js/2.1.3/toastr.min.js"></script>
+            <script src="~/js/equal-height.min.js"></script>
+            <script src="~/js/jquery.appear.js"></script>
+            <script src="~/js/jquery.easing.min.js"></script>
+            <script src="~/js/jquery.magnific-popup.min.js"></script>
+            <script src="~/js/modernizr.custom.13711.js"></script>
+            <script src="~/js/owl.carousel.min.js"></script>
+            <script src="~/js/wow.min.js"></script>
+            <script src="~/js/count-to.js"></script>
+            <script src="~/js/bootsnav.js"></script>
+            <script src="~/js/main.js"></script>
+            <script src="~/js/site.js"></script>
+            <script src="~/js/pages/shared/header.js"></script>
+            <script src="~/js/pages/shared/bookingServiceResult.js"></script>
+            <script src="~/js/pages/shared/registerService.js"></script>
+            <script src="https://cdn.jsdelivr.net/npm/bootstrap-select@1.13.14/dist/js/bootstrap-select.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
+
+            @await RenderSectionAsync("Scripts", required: false)
+          
+</body>
+</html>

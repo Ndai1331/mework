@@ -1,0 +1,226 @@
+﻿@page "/work-schedule"
+@attribute [Authorize(Roles = "ADMIN,GENERALPLANNING")]
+@using WebClient.Service.WorkSchedules
+@using ButtonType = Radzen.ButtonType
+@inject WorkScheduleService _unitTypeService;
+@inject ClipboardService _clipboardService
+@inject TooltipService _tooltipService
+@inherits BaseBlazorPage
+@using Contract.WorkSchedules;
+@using Core.Enum
+@using WebClient.Service.JS
+@using WebClient.Service.Upload
+@using Variant = Radzen.Variant
+@using Color = MudBlazor.Color
+@inject NavigationManager _navigationManager;
+@inject UploadService _uploadService;
+@inject IJSRuntime JS
+@code {
+    private async Task NavigateBack()
+    {
+        await JS.InvokeVoidAsync("history.back"); // Điều hướng quay lại trang trước
+    }
+
+}
+<RadzenRow>
+    <RadzenColumn class="mn-home-breadcrumb rz-col-12">
+        <RadzenColumn Class="rz-col-6">
+            <RadzenBreadCrumb>
+                <RadzenBreadCrumbItem Path="/" Icon="home" Style="font-size: 20px" />
+                <RadzenBreadCrumbItem Text="@HeaderTitle" Style="font-weight: 300" />
+            </RadzenBreadCrumb>
+        </RadzenColumn>
+        <RadzenColumn Class="rz-col-6" Style="display:flex;align-items: center; gap:5px">
+            <RadzenButton class="rz-border-radius-1" Click="@(() => NavigateBack())" Icon="arrow_back" Text="Quay lại" ButtonStyle="ButtonStyle.Danger" />
+            <RadzenButton class="rz-border-radius-1" Text="@L["Create"]" Icon="post_add" Click="@ShowNewModal"  />
+        </RadzenColumn>
+    </RadzenColumn>
+</RadzenRow>
+
+
+
+
+<RadzenCard class="rz-border-radius-2">
+    <RadzenDataGrid AllowFiltering="true" AllowColumnResize="true" AllowAlternatingRows="false" AllowSorting="true" PageSize="20" AllowPaging="true" PagerHorizontalAlign="HorizontalAlign.Left" ShowPagingSummary="true"
+                    Data="@WorkSchedules" TItem="WorkScheduleDto" ColumnWidth="300px"
+                    FilterMode="FilterMode.Advanced"
+                    LogicalFilterOperator="LogicalFilterOperator.Or"
+                    FilterCaseSensitivity="FilterCaseSensitivity.CaseInsensitive"
+                    AllowColumnPicking="true"
+                    IsLoading="IsLoading"
+                    Style="width: 100%">
+        <Columns>
+            <RadzenDataGridColumn TItem="WorkScheduleDto" TextAlign="TextAlign.Left" Property="Name" Title="@L["Name"]" Width="260px" />
+            <RadzenDataGridColumn TItem="WorkScheduleDto" TextAlign="TextAlign.Left" Property="Node" Title="@L["Node"]" Width="260px" />
+            <RadzenDataGridColumn TItem="WorkScheduleDto" TextAlign="TextAlign.Center" Property="CreationTime" Title="@L["CreationTime"]" Width="160px">
+                <Template Context="data">
+                    @($"{data.CreationTime:dd/MM/yyyy}")
+                </Template>
+
+            </RadzenDataGridColumn>
+            <RadzenDataGridColumn TItem="WorkScheduleDto" TextAlign="TextAlign.Center" Property="StartDay" Title="@L["StartDay"]" Width="160px">
+                <Template Context="data">
+                    @($"{data.StartDay:dd/MM/yyyy}")
+                </Template>
+
+            </RadzenDataGridColumn>
+            <RadzenDataGridColumn TItem="WorkScheduleDto" TextAlign="TextAlign.Center" Property="EndDay" Title="@L["EndDay"]" Width="160px">
+                <Template Context="data">
+                    @($"{data.EndDay:dd/MM/yyyy}")
+                </Template>
+            </RadzenDataGridColumn>
+            <RadzenDataGridColumn TItem="WorkScheduleDto" TextAlign="TextAlign.Center" Property="ScheduleStatus" Filterable="false" Title="@L["WorkSchedule.ScheduleStatus"]" Width="160px">
+                <Template Context="data">
+                    <MudIcon Icon="@Icons.Material.Filled.Stop" Title="ScheduleStatus" Color="SetColorByStatus(data.ScheduleStatus)" />
+                    @L[$"Enum:ScheduleStatus:{(int)data.ScheduleStatus}"]
+                </Template>
+            </RadzenDataGridColumn>
+            <RadzenDataGridColumn TItem="WorkScheduleDto" Property="Name" TextAlign="TextAlign.Center" Title="@L["Action"]" Width="160px" Filterable="false">
+                <Template Context="data">
+                    <RadzenButton Click="async () => { await ShowEditingModal(data); }" Icon="edit" ButtonStyle="ButtonStyle.Light" Variant="Variant.Flat" Size="ButtonSize.Medium">
+                    </RadzenButton>
+                    <RadzenButton Click="async () => { await ShowConfirmMessage(data.Id); }" ButtonStyle="ButtonStyle.Danger" Icon="delete" Variant="Variant.Flat" Shade="Shade.Lighter" Size="ButtonSize.Medium" Class="my-1 ms-1">
+                    </RadzenButton>
+                </Template>
+            </RadzenDataGridColumn>
+        </Columns>
+    </RadzenDataGrid>
+</RadzenCard>
+
+
+<Modal @ref="CreateModal">
+    <ModalContent Size="ModalSize.Large" Centered="true">
+        <ModalHeader>
+            <ModalTitle>@L["WorkSchedule"]</ModalTitle>
+            </ModalHeader>
+            <EditForm Model="NewWorkSchedule" OnValidSubmit="async () => { await CreateWorkSchedule(); }">
+                <ModalBody>
+                    <RadzenRow>
+                        <RadzenColumn Size="8" SizeMD="9">
+                            <DataAnnotationsValidator />
+                            <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3">@L["Name"]</RadzenText>
+                            <RadzenTextBox Placeholder="Tên..." Class="w-100" @bind-Value="NewWorkSchedule.Name" />
+                            <ValidationMessage For="@(() => NewWorkSchedule.Name)" />
+                        </RadzenColumn>
+                        <RadzenColumn Size="4" SizeMD="3">
+                            <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3">@L["WorkSchedule.ScheduleStatus"]</RadzenText>
+                            <RadzenDropDown @bind-Value=@NewWorkSchedule.ScheduleStatus Data=@(Enum.GetValues(typeof(ScheduleStatus)))>
+                                <Template Context="data">
+                                    <MudIcon Icon="@Icons.Material.Filled.Stop" Title="ScheduleStatus" Color="SetColorByStatus(data)" />  @L[$"Enum:ScheduleStatus:{(int)data}"]
+                            </Template>
+                            <ValueTemplate Context="data">
+                                @L[$"Enum:ScheduleStatus:{(int)data}"]
+                            </ValueTemplate>
+                        </RadzenDropDown>
+                    </RadzenColumn>
+                </RadzenRow>
+                <RadzenRow>
+                    <RadzenColumn Size="12" SizeMD="12">
+                        <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3">@L["Node"]</RadzenText>
+                        <RadzenTextArea Placeholder="Nhập vào đây..." @bind-Value="NewWorkSchedule.Node" Rows="10" Cols="30" Class="w-100" />
+                        <ValidationMessage For="@(() => NewWorkSchedule.Node)" />
+                    </RadzenColumn>
+                </RadzenRow>
+                <RadzenRow>
+                    <RadzenColumn Size="6" SizeMD="3">
+                            <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3">@L["StartDay"]</RadzenText>
+                            <RadzenDatePicker Class="w-100" @bind-Value="NewWorkSchedule.StartDay" DateFormat="dd/MM/yyyy" />
+                            <ValidationMessage For="@(() => NewWorkSchedule.StartDay)" />
+                    </RadzenColumn>
+                     <RadzenColumn Size="6" SizeMD="3">
+                            <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3">@L["EndDay"]</RadzenText>
+                            <RadzenDatePicker Class="w-100" @bind-Value="NewWorkSchedule.EndDay" DateFormat="dd/MM/yyyy" />
+                            <ValidationMessage For="@(() => NewWorkSchedule.EndDay)" />
+                    </RadzenColumn>
+                     <RadzenColumn Size="6" SizeMD="3">
+                            <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3">@L["CreationTime"]</RadzenText>
+                            <RadzenDatePicker Class="w-100" @bind-Value="NewWorkSchedule.CreationTime" DateFormat="dd/MM/yyyy" />
+                            <ValidationMessage For="@(() => NewWorkSchedule.CreationTime)" />
+                    </RadzenColumn>
+                    <RadzenColumn Size="6" SizeMD="3">
+                            <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3">Upload File</RadzenText>
+                            <RZInputFile Icon="upload_file"
+                                         Accept=".pdf, application/vnd.ms-excel, application/vnd.openxmlformats-officedocument.spreadsheetml.sheet
+                                        , application / msword, application / vnd.openxmlformats - officedocument.wordprocessingml.document"
+                                         Style="display: flex;align-items: center;margin: 0;cursor: pointer;background-color: #3e2cdd"
+                                         Text="@L["UploadFile"]" Event="async (e) => { await OnChangeFileAtNewModal(e); }">
+                            </RZInputFile>
+                    </RadzenColumn>
+                </RadzenRow>
+                </ModalBody>
+                <ModalFooter>
+                    <RadzenButton ButtonStyle="ButtonStyle.Light" Icon="cancel" Click="@HideNewModal" Text="@L["Cancel"]" Disabled="IsDisable" />
+                    <RadzenButton Text="@L["SaveChanges"]" Icon="save" ButtonType="ButtonType.Submit" Disabled="IsDisable" />
+                </ModalFooter>
+            </EditForm>
+        </ModalContent>
+    </Modal>
+
+    <Modal @ref="EditingModal">
+        <ModalContent Size="ModalSize.Large" Centered="true">
+            <ModalHeader>
+                <ModalTitle>@L["WorkSchedule"]</ModalTitle>
+            </ModalHeader>
+            <EditForm Model="EditingWorkSchedule" OnValidSubmit="async () => { await UpdateWorkSchedule(); }">
+                <ModalBody>
+                     <RadzenRow>
+                        <RadzenColumn Size="8" SizeMD="9">
+                            <DataAnnotationsValidator />
+
+                            <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3">@L["Name"]</RadzenText>
+                            <RadzenTextBox Class="w-100" @bind-Value="EditingWorkSchedule.Name" />
+                            <ValidationMessage For="@(() => EditingWorkSchedule.Name)" />
+                        </RadzenColumn>
+                        <RadzenColumn Size="4" SizeMD="3">
+                            <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3">@L["Status"]</RadzenText>
+                            <RadzenDropDown @bind-Value=@EditingWorkSchedule.ScheduleStatus Data=@(Enum.GetValues(typeof(ScheduleStatus)))>
+                                <Template Context="data">
+                                    <MudIcon Icon="@Icons.Material.Filled.Stop" Title="ScheduleStatus" Color="SetColorByStatus(data)" />   @L[$"Enum:ScheduleStatus:{(int)data}"]
+                            </Template>
+                            <ValueTemplate Context="data">
+                                @L[$"Enum:ScheduleStatus:{(int)data}"]
+                            </ValueTemplate>
+                        </RadzenDropDown>
+                    </RadzenColumn>
+                </RadzenRow>
+                <RadzenRow>
+                    <RadzenColumn Size="12" SizeMD="12">
+                        <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3">@L["Node"]</RadzenText>
+                        <RadzenTextArea Placeholder="Nhập vào đây..." @bind-Value="NewWorkSchedule.Node" Rows="10" Cols="30" Class="w-100" />
+                        <ValidationMessage For="@(() => NewWorkSchedule.Node)" />
+                        </RadzenColumn>
+                    </RadzenRow>
+                <RadzenRow>
+                    <RadzenColumn Size="6" SizeMD="3">
+                        <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3">@L["StartDay"]</RadzenText>
+                            <RadzenDatePicker Class="w-100" @bind-Value="NewWorkSchedule.StartDay" DateFormat="dd/MM/yyyy" />
+                            <ValidationMessage For="@(() => NewWorkSchedule.StartDay)" />
+                        </RadzenColumn>
+                        <RadzenColumn Size="6" SizeMD="3">
+                            <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3">@L["EndDay"]</RadzenText>
+                            <RadzenDatePicker Class="w-100" @bind-Value="NewWorkSchedule.EndDay" DateFormat="dd/MM/yyyy" />
+                            <ValidationMessage For="@(() => NewWorkSchedule.EndDay)" />
+                        </RadzenColumn>
+                        <RadzenColumn Size="6" SizeMD="3">
+                            <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3">@L["CreationTime"]</RadzenText>
+                            <RadzenDatePicker Class="w-100" @bind-Value="NewWorkSchedule.CreationTime" DateFormat="dd/MM/yyyy" />
+                            <ValidationMessage For="@(() => NewWorkSchedule.CreationTime)" />
+                        </RadzenColumn>
+                        <RadzenColumn Size="6" SizeMD="3">
+                            <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3">Upload File</RadzenText>
+                            <RZInputFile Icon="upload_file"
+                                         Accept=".pdf, application/vnd.ms-excel, application/vnd.openxmlformats-officedocument.spreadsheetml.sheet
+                                        , application / msword, application / vnd.openxmlformats - officedocument.wordprocessingml.document"
+                                         Style="display: flex;align-items: center;margin: 0;cursor: pointer;background-color: #3e2cdd"
+                                         Text="@L["UploadFile"]" Event="async (e) => { await OnChangeFileAtNewModal(e); }">
+                            </RZInputFile>
+                        </RadzenColumn>
+                    </RadzenRow>
+                </ModalBody>
+                <ModalFooter>
+                    <RadzenButton ButtonStyle="ButtonStyle.Light" Icon="cancel" Click="@HideEditModal" Text="@L["Cancel"]" Disabled="IsDisable" />
+                    <RadzenButton Text="@L["SaveChanges"]" Icon="save" ButtonType="ButtonType.Submit" Disabled="IsDisable" />
+                </ModalFooter>
+            </EditForm>
+        </ModalContent>
+    </Modal>

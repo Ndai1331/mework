@@ -1,0 +1,19 @@
+﻿@using MudBlazor
+
+<MudDialog>
+    <TitleContent>
+        Dialog Title
+    </TitleContent>
+    <DialogContent>
+        <p>@ContentText</p>
+    </DialogContent>
+    <DialogActions>
+        <MudButton class="rz-border-radius-1 bg-primary"  Color="MudBlazor.Color.Primary" OnClick="Submit">Ok</MudButton>
+    </DialogActions>
+</MudDialog>
+@code {
+    [CascadingParameter] private MudDialogInstance MudDialog { get; set; } = null!;
+    [Parameter] public string ContentText { get; set; } = string.Empty;
+
+    private void Submit() => MudDialog.Close(DialogResult.Ok(true));
+}

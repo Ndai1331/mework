@@ -1,0 +1,123 @@
+﻿@page "/sign-groups"
+@attribute [Authorize(Roles = "ADMIN,WEBSITEMANAGER")]
+@using ButtonType = Radzen.ButtonType
+@inject UserManagerService _userManagerService;
+@inject NavigationManager _navigationManager;
+@inject SignGroupService _signGroupService;
+@inherits BaseBlazorPage
+@using Core.Const
+@using Core.Enum;
+@using Contract.Signs.SignGroups;
+@using Variant = Radzen.Variant
+@using WebClient.Service.Services;
+@using WebClient.Service.Signs.SignGroups
+@using WebClient.Service.Users;
+@inject IJSRuntime JS
+@code {
+    private async Task NavigateBack()
+    {
+        await JS.InvokeVoidAsync("history.back"); // Điều hướng quay lại trang trước
+    }
+
+}
+<RadzenRow>
+    <RadzenColumn class="mn-home-breadcrumb rz-col-12">
+        <RadzenColumn Class="rz-col-6">
+            <RadzenBreadCrumb>
+                <RadzenBreadCrumbItem Path="/" Icon="home" Style="font-size: 20px" />
+                <RadzenBreadCrumbItem Text="@HeaderTitle" Style="font-weight: 300" />
+            </RadzenBreadCrumb>
+        </RadzenColumn>
+        <RadzenColumn Class="rz-col-6" Style="display:flex;align-items: center; gap:5px">
+            <RadzenButton class="rz-border-radius-1" Click="@NavigateBack" Icon="arrow_back" Text="Quay lại" ButtonStyle="ButtonStyle.Danger" />
+            <RadzenButton class="rz-border-radius-1" Click="async () => {await ShowCreateOrUpdateModal(default);}" Icon="post_add" Text="@L["Create"]" />
+        </RadzenColumn>
+    </RadzenColumn>
+</RadzenRow>
+
+
+@if (IsLoading)
+{
+    <MudProgressLinear Color="MudBlazor.Color.Primary" Indeterminate="true" Class="my-7" />
+}
+else
+{
+    <RadzenCard class="rz-border-radius-2">
+        <Blazorise.Row Style="display:flex;align-items: center">
+            <Blazorise.Column ColumnSize="ColumnSize.Is12" Style="display:flex;align-items: center">
+                <RadzenDataGrid AllowFiltering="true" AllowColumnResize="true" AllowAlternatingRows="false" AllowSorting="true"
+                                PageSize="20" AllowPaging="true" PagerHorizontalAlign="HorizontalAlign.Left" ShowPagingSummary="true"
+                                Data="@SignGroupList" TItem="SignGroupDto" ColumnWidth="300px"
+                                AllowColumnPicking="true"
+                                FilterMode="FilterMode.Advanced"
+                                PageSizeOptions="PageSizeOptions"
+                                LogicalFilterOperator="LogicalFilterOperator.Or"
+                                FilterCaseSensitivity="FilterCaseSensitivity.CaseInsensitive"
+                                Style="width: 100%">
+                    <Columns>
+                        <RadzenDataGridColumn TItem="SignGroupDto" Property="Code" TextAlign="TextAlign.Center" Title="@L["Code"]" Frozen="true" Width="100px" />
+                        <RadzenDataGridColumn TItem="SignGroupDto" Property="Name" Title="@L["Name"]" Width="200px" />
+                        <RadzenDataGridColumn TItem="SignGroupDto" Property="Note" Title="@L["Note"]" />
+                        <RadzenDataGridColumn TItem="SignGroupDto" Property="Click" TextAlign="TextAlign.Center" Title="@L["Status"]" Width="150px">
+                            <Template Context="data">
+                                <RadzenSwitch Value="@data.IsActive" Disabled="true" />
+                            </Template>
+                        </RadzenDataGridColumn>
+                        <RadzenDataGridColumn TItem="SignGroupDto" Property="Name" Title="@L["Action"]" TextAlign="TextAlign.Center" Frozen="true" Width="160px" Filterable="false">
+                            <Template Context="data">
+                                <RadzenButton Click="async () => {await ShowCreateOrUpdateModal(data.Id);}" Icon="edit" ButtonStyle="ButtonStyle.Light" Variant="Variant.Flat" Size="ButtonSize.Medium">
+                                </RadzenButton>
+
+                                <RadzenButton Click="async () => { await ShowConfirmMessage(data.Id); }" ButtonStyle="ButtonStyle.Danger" Icon="delete" Variant="Variant.Flat" Shade="Shade.Lighter" Size="ButtonSize.Medium" Class="my-1 ms-1">
+                                </RadzenButton>
+                            </Template>
+                        </RadzenDataGridColumn>
+                    </Columns>
+                </RadzenDataGrid>
+            </Blazorise.Column>
+        </Blazorise.Row>
+
+    </RadzenCard>
+}
+
+<Modal @ref="CreateOrUpdateModal">
+    <ModalContent Centered="true">
+        <ModalHeader>
+            <ModalTitle>@CreateUpdateTitle</ModalTitle>
+        </ModalHeader>
+        <EditForm Model="CreateUpdateSignGroup" OnValidSubmit="OnCreateUpdateSignGroup">
+            <ModalBody>
+                <DataAnnotationsValidator />
+                <Blazorise.Row>
+                    <Blazorise.Column ColumnSize="ColumnSize.Is6" Margin="Blazorise.Margin.Is2.FromBottom">
+                        <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3">@L["Code"] <Span TextColor="TextColor.Danger">*</Span>:</RadzenText>
+                        <RadzenTextBox Class="w-100" @bind-Value="CreateUpdateSignGroup.Code" />
+                        <ValidationMessage For="@(() => CreateUpdateSignGroup.Code)" />
+                    </Blazorise.Column>
+                </Blazorise.Row>
+
+                <Blazorise.Row>
+                    <Blazorise.Column ColumnSize="ColumnSize.Is12" Margin="Blazorise.Margin.Is2.FromBottom">
+                        <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3">@L["Name"] <Span TextColor="TextColor.Danger">*</Span>:</RadzenText>
+                        <RadzenTextBox Class="w-100" @bind-Value="CreateUpdateSignGroup.Name" />
+                        <ValidationMessage For="@(() => CreateUpdateSignGroup.Name)" />
+                    </Blazorise.Column>
+                    <Blazorise.Column ColumnSize="ColumnSize.Is12" Margin="Blazorise.Margin.Is2.FromBottom">
+                        <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3">@L["Note"]</RadzenText>
+                        <RadzenTextArea Class="w-100" @bind-Value="CreateUpdateSignGroup.Note" Rows="6" />
+                    </Blazorise.Column>
+                    <Blazorise.Column ColumnSize="ColumnSize.Is12" Margin="Blazorise.Margin.Is2.FromBottom">
+                        <RadzenStack Orientation="Radzen.Orientation.Horizontal" AlignItems="Radzen.AlignItems.Center" Gap="0.5rem">
+                            <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3">@L["Status"]</RadzenText>
+                            <RadzenSwitch @bind-Value="CreateUpdateSignGroup.IsActive" />
+                        </RadzenStack>
+                    </Blazorise.Column>
+                </Blazorise.Row>
+            </ModalBody>
+            <ModalFooter>
+                <RadzenButton ButtonStyle="ButtonStyle.Light" Icon="cancel" Click="@HideCreateOrUpdateModal" Text="@L["Cancel"]" />
+                <RadzenButton Text="@L["SaveChanges"]" Icon="save" ButtonType="ButtonType.Submit" />
+            </ModalFooter>
+        </EditForm>
+    </ModalContent>
+</Modal>

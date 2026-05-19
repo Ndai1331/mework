@@ -1,0 +1,42 @@
+﻿@page "/login"
+@layout DefaultLayout
+@inject UserManagerService _userManagerService;
+@inject NavigationManager _navigationManager;
+@inherits BaseBlazorPage
+@using System
+@using WebClient.Service.Users
+@using Color = MudBlazor.Color
+
+
+
+@if (IsLoading)
+{
+    <MudProgressLinear Color="Color.Primary" Striped="true" Indeterminate="true" Style="border-radius: 5px;position: absolute;top: 0;" />
+}
+else
+{
+
+    <div class="bg_login">
+        <RadzenRow Gap="0" class="rz-my-12 rz-mx-auto rz-border-radius-6 rz-shadow-10 f-login">
+            <RadzenColumn Size="12" SizeMD="6">
+                <RadzenCard class="rz-shadow-0 rz-border-radius-0 rz-text-align-center rz-p-12 login-head">
+                    <RadzenText TextStyle="TextStyle.DisplayH3" TagName="TagName.H2" class="rz-color-white rz-mb-6">Welcome!</RadzenText>
+                    <RadzenText TextStyle="TextStyle.H6" class="rz-color-white"><strong>AxisWork</strong> - Hệ thống quản trị nội bộ</RadzenText>
+                   @*  <RadzenText TextStyle="TextStyle.Body2" class="rz-color-white">https://axiswork.vn | lienhe@axiswork.vn</RadzenText> *@
+                </RadzenCard>
+            </RadzenColumn>
+            <RadzenColumn Size="12" SizeMD="6">
+                <RadzenCard class="rz-shadow-0 rz-border-radius-0 rz-p-12 login-body">
+                    <RadzenText TextStyle="TextStyle.H5" TagName="TagName.H2" class="rz-mb-6">
+                        ĐĂNG NHẬP HỆ THỐNG
+                    </RadzenText>
+                    <RadzenTemplateForm Data=@("SimpleLogin")>
+                        <RadzenLogin AllowResetPassword="false"
+                                     AllowRegister="false" LoginText="Đăng nhập" RememberMeText="Ghi nhớ thông tin" UserText="Tên đăng nhập" PasswordText="Mật khẩu" AllowRememberMe="true" RememberMe="true"
+                                     Login=@(async (args) => await OnLogin(args, "ĐĂNG NHẬP")) />
+                    </RadzenTemplateForm>
+                </RadzenCard>
+            </RadzenColumn>
+        </RadzenRow>
+    </div>
+}

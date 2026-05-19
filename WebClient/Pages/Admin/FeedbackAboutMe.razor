@@ -1,0 +1,90 @@
+﻿@page "/feedback-about-me"
+@attribute [Authorize(Roles = "ADMIN,QUALITYMANAGER")]
+@inherits BaseBlazorPage
+@inject UserReviewService _userReviewService;
+@inject NavigationManager _navigationManager
+@using Contract.UserReviews;
+@using Core.Const
+@using WebClient.Service.JS
+@using WebClient.Service.UserReviews
+@using Variant = Radzen.Variant
+@inject DownloadFileService _downloadFile;
+
+
+<h3>@HeaderTitle</h3>
+
+<div style="display: flex;justify-content: space-between;align-items: center">
+    <div>
+        <RadzenBreadCrumb >
+            <RadzenBreadCrumbItem Path="/" Icon="home" Style="font-size: 20px"/>
+            <RadzenBreadCrumbItem Text="@HeaderTitle" Style="font-weight: 300"/>
+        </RadzenBreadCrumb>
+    </div>
+</div>
+
+<RZBR></RZBR>
+
+<RadzenCard>
+    <Blazorise.Row Style="display:flex;align-items: center">
+        <Blazorise.Column ColumnSize="ColumnSize.Is2" Style="display:flex;align-items: center">
+            <RadzenIcon Icon="calendar_today" Style="margin-right: 7px;font-size: 28px;color: deeppink"/>
+            <DateRangePicker @bind-StartDate="Timeline.StartDay" @bind-EndDate="Timeline.EndDay" Ranges="DateRanges" DateFormat="@DateFormatType.DateFormat" OnClosed="OnChangedDate" class="form-control form-control-md" placeholder="Select Date...">
+            </DateRangePicker>
+        </Blazorise.Column>
+
+    </Blazorise.Row>
+</RadzenCard>
+
+
+<RadzenCard>
+    <RadzenDataGrid AllowFiltering="true" AllowColumnResize="true" AllowAlternatingRows="false" PageSize="20" AllowPaging="true" PagerHorizontalAlign="HorizontalAlign.Left" ShowPagingSummary="true"
+                    Data="@Reviews" TItem="UserReviewWithNavigationPropertiesDto" ColumnWidth="300px"
+                    AllowSorting="true"
+                    FilterMode="FilterMode.Advanced"
+                    FilterCaseSensitivity="FilterCaseSensitivity.CaseInsensitive"
+                    LogicalFilterOperator="LogicalFilterOperator.Or"
+                    AllowColumnPicking="true"
+                    PageSizeOptions="PageSizeOptions"
+
+                    Style="width: 100%">
+        <Columns>
+
+            <RadzenDataGridColumn TItem="UserReviewWithNavigationPropertiesDto" Property="UserReview.CreationDate" Title="@L["CreationDate"]" Frozen="true" Width="80px" TextAlign="TextAlign.Center">
+                <Template Context="data">
+                    @($"{data.UserReview.CreationTime:dd/MM/yyyy hh:mm tt}")
+                </Template>
+            </RadzenDataGridColumn>
+
+            <RadzenDataGridColumn TItem="UserReviewWithNavigationPropertiesDto" Property="Reviewer.FullName" Filterable="false" Title="@L["Reviewer.FullName"]" Frozen="true" Width="80px" TextAlign="TextAlign.Center">
+            </RadzenDataGridColumn>
+            <RadzenDataGridColumn TItem="UserReviewWithNavigationPropertiesDto" Property="ReviewedPerson.FullName" Filterable="false" Title="@L["ReviewedPerson.FullName"]" Frozen="true" Width="80px" TextAlign="TextAlign.Center">
+
+
+            </RadzenDataGridColumn>
+
+
+            <RadzenDataGridColumn TItem="UserReviewWithNavigationPropertiesDto" Property="UserReview.LevelSatisfaction" Filterable="false" Title="@L["LevelSatisfaction"]" Frozen="true" Width="80px" TextAlign="TextAlign.Center">
+                <Template Context="data">
+                    @L[$"Enum:UserReview:{(int) data.UserReview.LevelSatisfaction}"]
+                </Template>
+            </RadzenDataGridColumn>
+
+            <RadzenDataGridColumn TItem="UserReviewWithNavigationPropertiesDto" Property="UserReview.AttachedImageURL" Title="@L["UserReview.AttachedImageURL"]" Frozen="true" Width="80px" TextAlign="TextAlign.Center" Filterable="false">
+                <Template Context="data">
+                    @if (data.UserReview.AttachedImageURL != null)
+                    {
+                        <RadzenImage Path="@data.UserReview.AttachedImageURL" class="rz-gravatar" Style="width: 64px;height: 64px"/>
+                    }
+                </Template>
+            </RadzenDataGridColumn>
+
+            <RadzenDataGridColumn TItem="UserReviewWithNavigationPropertiesDto" Property="UserReview.Note" Title="@L["Note"]" Frozen="true" Width="200px" Resizable="true" TextAlign="TextAlign.Center" CssClass="resize-base-on-content" />
+            <RadzenDataGridColumn TItem="UserReviewWithNavigationPropertiesDto" Property="UserReview.LevelSatisfaction" Title="@L["Action"]" TextAlign="TextAlign.Center" Frozen="true" Width="80px" Filterable="false">
+                <Template Context="data">
+                    <RadzenButton Click="async () => { await ShowConfirmMessage(data.UserReview.Id); }" ButtonStyle="ButtonStyle.Danger" Icon="delete" Variant="Variant.Flat" Shade="Shade.Lighter" Size="ButtonSize.Medium" Class="my-1 ms-1">
+                    </RadzenButton>
+                </Template>
+            </RadzenDataGridColumn>
+        </Columns>
+    </RadzenDataGrid>
+</RadzenCard>

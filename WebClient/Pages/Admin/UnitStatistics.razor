@@ -1,0 +1,121 @@
+﻿@page "/unit-statistics"
+@attribute [Authorize(Roles = "ADMIN,QUALITYMANAGER")]
+@inherits BaseBlazorPage
+@using Core.Const
+@using WebClient.Service.UnitStatistics
+@inject UnitStatisticsService _unitStatisticsService;
+@inject IJSRuntime JS
+@code {
+    private async Task NavigateBack()
+    {
+        await JS.InvokeVoidAsync("history.back"); // Điều hướng quay lại trang trước
+    }
+
+}
+<RadzenRow>
+    <RadzenColumn class="mn-home-breadcrumb rz-col-12">
+        <RadzenColumn Class="rz-col-6">
+            <RadzenBreadCrumb>
+                <RadzenBreadCrumbItem Path="/" Icon="home" Style="font-size: 20px" />
+                <RadzenBreadCrumbItem Text="@HeaderTitle" Style="font-weight: 300" />
+            </RadzenBreadCrumb>
+        </RadzenColumn>
+        <RadzenColumn Class="rz-col-6" Style="display:flex;align-items: center; gap:5px">
+            <RadzenButton class="rz-border-radius-1" Click="@(() => NavigateBack())" Icon="arrow_back" Text="Quay lại" ButtonStyle="ButtonStyle.Danger" />
+        </RadzenColumn>
+    </RadzenColumn>
+</RadzenRow>
+
+<RadzenCard class="rz-border-radius-2">
+    <Blazorise.Row Style="display:flex;align-items: center">
+        <Blazorise.Column ColumnSize="ColumnSize.Is2" Style="display:flex;align-items: center">
+            <RadzenIcon Icon="calendar_today" Style="margin-right: 7px;font-size: 28px;color: deeppink"/>
+            <DateRangePicker @bind-StartDate="Timeline.StartDay" @bind-EndDate="Timeline.EndDay" Ranges="DateRanges" DateFormat="@DateFormatType.DateFormat" OnClosed="OnChangedDate" class="form-control form-control-md" placeholder="Select Date...">
+            </DateRangePicker>
+        </Blazorise.Column>
+        <Blazorise.Column ColumnSize="ColumnSize.Is2" Style="display:flex;align-items: center;padding-left: 0px">
+            <RadzenIcon Icon="dns" Style="margin-right: 7px;font-size: 28px;color: deeppink"/>
+
+            <RadzenDropDown AllowClear="true" AllowFiltering="true" FilterCaseSensitivity="FilterCaseSensitivity.CaseInsensitive"
+                            Multiple="false" Placeholder="Type..." Data=@Types
+                            TextProperty="Name"
+                            ValueProperty="Id"
+                            @bind-Value="Filter.UnitTypeId"
+                            Change="OnChangeSelectedTypes" Class="w-100"/>
+        </Blazorise.Column>
+
+
+    </Blazorise.Row>
+</RadzenCard>
+<RZBR></RZBR>
+@if (!IsLoading)
+{
+    <RadzenCard class="rz-border-radius-2">
+        <Strong>@L["SurveyDashboard.TotalReviews"]<span style="color:#b02a37">@Stat.TotalReview</span></Strong>
+        <RadzenChart SeriesClick=@OnSeriesClick Style="width: 500px;margin: 0 auto">
+
+            <RadzenPieSeries Data="@DetailUnitReviewDataItems" Title="Total" CategoryProperty="LabelWithValue" ValueProperty="Value">
+                <TooltipTemplate Context="data">
+                    <div>
+                        <span>
+                            @data.Label <RadzenIcon Icon="star" Style="color:gold"/>
+                        </span>:
+                        <strong>
+                            @data.Value
+                        </strong>
+                    </div>
+                </TooltipTemplate>
+            </RadzenPieSeries>
+        </RadzenChart>
+
+    </RadzenCard>
+}
+<RZBR></RZBR>
+
+@if (!IsLoading)
+{
+
+    <RadzenCard class="rz-border-radius-2">
+       
+        <RadzenChart>
+            <RadzenColumnSeries Data="@UnitReviewDataItems" CategoryProperty="Label" Title="@L["SurveyDashboard.Rating"]"
+                                Visible="true"
+                                LineType="LineType.Solid"
+                                ValueProperty="Value">
+
+                <TooltipTemplate Context="data">
+                    <div>
+                        Unit:<strong>@data.Label</strong>
+                        <br/>
+                       @L["SurveyDashboard.Rating"]
+                        <strong>
+                            @data.Value.ToString("0.0")<RadzenIcon Icon="star" Style="color:gold"/>
+                        </strong>
+                    </div>
+
+                </TooltipTemplate>
+                <ChildContent >
+                    
+                    <RadzenSeriesDataLabels Visible="true"/>
+                </ChildContent>
+
+            </RadzenColumnSeries>
+
+
+            <RadzenColumnOptions Radius="5" Width="30"/>
+            <RadzenCategoryAxis Padding="20">
+                <RadzenAxisTitle Text=""/>
+            </RadzenCategoryAxis>
+            <RadzenValueAxis Max="5" Step="1"  Formatter="@FormatAsNumber">
+                <RadzenGridLines Visible="true"/>
+                <RadzenAxisTitle Text="@L["SurveyDashboard.AverageRatting"]"/>
+            </RadzenValueAxis>
+        </RadzenChart>
+    </RadzenCard>
+    
+    
+    
+    
+}
+
+

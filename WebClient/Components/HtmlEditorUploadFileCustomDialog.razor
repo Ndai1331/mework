@@ -1,0 +1,74 @@
+﻿@using DialogService = Radzen.DialogService
+@using System.IO
+@using Core.Enum
+@using WebClient.Exceptions
+@using WebClient.Models
+@using WebClient.Service.Upload
+@using WebClient.Setting
+@inject DialogService dialogService
+@inject UploadService _uploadService;
+
+<RadzenRow>
+    <RadzenColumn Size="12">
+        <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3">Select file to upload</RadzenText>
+        <RZInputFile Icon="upload"
+                     Accept="@(!string.IsNullOrEmpty(AcceptFileType) ? AcceptFileType : BlazorSetting.RZInputFile_FILE_ACCEPT)" Text="Upload File"
+                        Style="display: flex;align-items: center;min-width:200px;max-width: 200px;margin-top: 0;cursor: pointer;background-color: var(--rz-on-info-lighter)"
+                        Event="async (e) => { await OnChange(e); }">
+        </RZInputFile>
+        <RadzenText TextStyle="TextStyle.Caption">@UploadFile.File?.FileName</RadzenText>
+    </RadzenColumn>
+
+    <RadzenColumn Size="12">
+        <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3">Width</RadzenText>
+        <RadzenNumeric Class="w-100" Min="0" @bind-Value="UploadFile.ContainerWidth" />
+    </RadzenColumn>
+    
+    <RadzenColumn Size="12">
+        <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3">Height</RadzenText>
+        <RadzenNumeric Class="w-100" Min="0" @bind-Value="UploadFile.ContainerHeight" />
+    </RadzenColumn>
+    
+    <RadzenColumn Size="12">
+        <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3">or enter a web address</RadzenText>
+        <RadzenTextBox Class="w-100" @bind-Value="UploadFile.Url" />
+    </RadzenColumn>
+    
+    <RadzenColumn Size="12">
+        <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3">Alternative text</RadzenText>
+        <RadzenTextBox Class="w-100" @bind-Value="UploadFile.AlternativeText" />
+    </RadzenColumn>
+
+    <RadzenColumn Size="12" class="d-flex justify-content-end gap-2">
+        <RadzenButton Text="OK" Click=@OnOkClick />
+        <RadzenButton Text="Cancel" Click=@OnCancelClick ButtonStyle="ButtonStyle.Secondary" />
+    </RadzenColumn>
+</RadzenRow>
+
+@code {
+    [Parameter]
+    public string? AcceptFileType { get; set; }
+
+    HtmlEditorUploadFileCustomDialogModel UploadFile = new HtmlEditorUploadFileCustomDialogModel();
+
+    async Task OnChange(InputFileChangeEventArgs e)
+    {
+        await InvokeAsync(async () =>
+        {
+            if (e.File.Size > BlazorSetting.Document_FILE_LENGTH_LIMIT)
+                throw new FailedOperation("Kích thước tệp quá lớn. vui lòng chọn tệp có ít hơn 10Mb");
+
+            UploadFile.File = await _uploadService.UploadAnyDocumentFile(e.File);
+        });
+    }
+
+    void OnCancelClick()
+    {
+        dialogService.Close(UploadFile);
+    }
+
+    void OnOkClick()
+    {
+        dialogService.Close(UploadFile);
+    }
+}

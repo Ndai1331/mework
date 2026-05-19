@@ -1,0 +1,252 @@
+@page "/chat"
+@layout ChatLayout
+
+
+@inherits BaseBlazorPage
+@attribute [Authorize(Roles = "STAFF")]
+@using WebClient.Service.AppConfigs;
+@inject AppConfigService _appConfigService;
+@using Contract.AppConfigs;
+@using ButtonType = Radzen.ButtonType
+@using ButtonStyle = Radzen.ButtonStyle
+@using ButtonSize = Radzen.ButtonSize
+@using Color = MudBlazor.Color
+@using Core.Enum
+@using Newtonsoft.Json
+@using WebClient.Data.Chats.Conversation
+@using WebClient.Data.Chats.Groups
+@using WebClient.Data.Chats.Message
+@using WebClient.Exceptions
+@using WebClient.Service.Chats
+@using WebClient.Service.Users
+@using WebClient.Service.Upload
+@using WebClient.Service.MissionTasks
+@using Core.Const
+@using WebClient.Setting
+@inject UploadService _uploadService;
+@inject ChatService _chatService
+@inject NavigationManager _navigationManager;
+@inject UserManagerService _userManagerService;
+@inject MissionTaskService _missionTaskService;
+@inject IJSRuntime JS
+
+<div class="layout-wrapper d-lg-flex fs-6">
+
+    <!-- Start left sidebar-menu -->
+   <ChatSidebarMenu  UnreadCount="@(listConversation.conversations != null ? listConversation.conversations.Count(x=> x.UnreadCount > 0) : 0)"/>
+    <!-- end left sidebar-menu -->
+
+    <!-- start chat-leftsidebar -->
+    <div class="chat-leftsidebar">
+
+        <div class="tab-content">
+            <!-- Start chats tab-pane -->
+            <div class="tab-pane show active" id="pills-chat" role="tabpanel" aria-labelledby="pills-chat-tab">
+                <ChatTabPaneChats 
+                    OnSelectedConversation="@SelectConversation"
+                    Conversations="@listConversation.conversations" 
+                    UserLoginId="@UserLoginId"/>
+            </div>
+            <!-- End chats tab-pane -->
+
+            <!-- Start bookmark tab-pane -->
+            <div class="tab-pane" id="pills-bookmark" role="tabpanel" aria-labelledby="pills-bookmark-tab">
+                <ChatTabPaneBookmark 
+                    OnSelectedConversation="@SelectConversation"
+                    Conversations="@(listConversation.conversations.Where(x=> x!= null &&
+                    x.PinnedBys.Any(u => u == UserLoginId)).ToList())"
+                    UserLoginId="@UserLoginId"
+                />
+            </div>
+            <!-- End bookmark tab-pane -->
+        </div>
+        <!-- end tab content -->
+    </div>
+    <!-- end chat-leftsidebar -->
+
+    <!-- Start User chat -->
+    <div class="user-chat w-100 overflow-hidden">
+        <div class="chat-content d-lg-flex">
+            <!-- start chat conversation section -->
+            <div class="w-100 overflow-hidden position-relative">
+                <!-- conversation user -->
+               <ChatConversationUser 
+                        SelectedConversation="@SelectedConversation"
+                        Conversations="@listConversation.conversations" 
+                        MyProjects="@MyProjects"
+                        ListMessageSearch="@listMessageSearch"
+                        ListMessage="@listMessage" 
+                        ListMessagePinned="@listMessagePinned"
+                        PreviewImageUrl="@PreviewImageUrl"
+                        Users ="@Users"
+                        UserLoginId="@UserLoginId" 
+                        NewFiles="@NewFiles"
+                        OnLoadMoreMessage="@LoadMoreMessage"
+                        OnLoadMessageById="@LoadMessageById"
+                        OnReplyMessage="@ReplyMessage"
+                        OnCancelReplyMessage="@CancelReplyMessage"
+                        OnReactToMessage="@ReactToMessage"
+                        OnPinMessage="@PinMessage"
+                        OnUnPinMessage="@UnPinMessage"
+                        OnDeleteMessage="@DeleteMessage"
+                        OnSendMessage="@SendMessage"
+                        OnUploadFiles="@OnChooseFiles"
+                        OnDeleteConversation="@DeleteConversation"
+                        OnForwardMessage="@ForwardMessageToConversations"
+                        OnCreateTask="@CreateTask"
+                        OnGetMyProjects="@GetMyProjects"
+                        OnShowProfileDetail="@ToggleDetail"
+                        DeleteFiles="@DeleteFiles"
+                        OnPinConversation="@PinConversation"
+                        OnUnPinConversation="@UnPinConversation"
+                        OnSearchMessageInConversation="@SearchMessageInConversation"
+                        OnPreviewImageChange="@HandlePreviewImageChange"
+                    />
+                
+            </div>
+            <!-- end chat conversation section -->
+
+            <!-- start User profile detail sidebar -->
+            <ChatUserProfileDetails 
+                SelectedConversation = "@SelectedConversation"
+                UserLoginId="@UserLoginId" 
+                IsShowProfileDetail="@isShowProfileDetail"
+                User="@Users.FirstOrDefault(x=>x.Id.ToString() == UserLoginId)"
+                ListMessageImageMedia="@listMessageImageMedia"
+                ListMessageDocumentMedia="@listMessageDocumentMedia"
+                ListMessageLinkMedia="@listMessageLinkMedia"
+                OnLoadImage="@LoadImage"
+                OnLoadDocument="@LoadDocument"
+                OnLoadLink="@LoadLink"
+                OnPreviewImageChange="@HandlePreviewImageChange"
+            />
+            <!-- end User profile detail sidebar -->
+        </div>
+        <!-- end user chat content -->
+    </div>
+    <!-- End User chat -->
+    <ChatCreateChatDirectModal UserLoginId="@UserLoginId"  
+    Users="@Users" 
+    NewChatOneToOne="@NewChatOneToOne"
+    OnCreateChatOneToOne="@CreateChatOneToOne"/>
+
+    <ChatCreateChatGroupModal 
+        UserLoginId="@UserLoginId"  
+        Users="@Users"
+        NewGroupChat="@NewGroupChat"
+        OnCreateGroupChat="@CreateGroupChat"/>
+    <ChatContactModal />
+    <ChatPreviewImageModal @bind-ImageUrl="@PreviewImageUrl" />
+</div>
+<!-- end  layout wrapper -->
+<ChatSwitcher />
+<ChatVendorScripts />
+@code {
+    private ElementReference messageListRef;
+    private Modal MemberModal {set;get;}=  default!;
+    private Modal AddMemberModal {set;get;}=  default!;
+    private bool isGroupMember {set;get;}=  false!;
+    private bool isShowProfileDetail {set;get;}=  false!;
+
+
+    private async Task ToggleDetail()
+    {
+        isShowProfileDetail = !isShowProfileDetail;
+        
+        if (isShowProfileDetail)
+        {
+            try
+            {
+                // Load media in parallel for better performance
+                var imageTask = LoadMedia("image", false);
+                var documentTask = LoadMedia( "document", false);
+                var linkTask = LoadMedia("link", false);
+
+                // Wait for all tasks to complete
+                await Task.WhenAll(imageTask, documentTask, linkTask);
+            }
+            catch (Exception ex)
+            {
+                @* NotifyMessage(NotificationSeverity.Error, $"Error loading media: {ex.Message}", 4000); *@
+            }
+        }
+    }
+
+
+    private void CloseDetailPanel()
+    {
+        isShowProfileDetail = false;
+    }
+
+    private async Task LoadImage(bool incresePage =false)
+    {
+       await LoadMedia("image", incresePage);
+    }
+    private async Task LoadDocument(bool incresePage =false)
+    {
+       await LoadMedia("document", incresePage);
+    }
+    private async Task LoadLink(bool incresePage =false)
+    {
+       await LoadMedia("link", incresePage);
+    }
+
+
+    private async Task LoadMedia(string type, bool incresePage = true)
+    {
+        if (incresePage)
+        {
+            if (type == "image") 
+                pageImageMedia += 1;
+            else if (type == "document")
+                pageDocumentMedia += 1;
+            else if (type == "link")
+                pageLinkMedia += 1;
+        }
+        var res = await _chatService.GetConversationMedia(new GetConversationMediaRequest
+        {
+            conversationId = SelectedConversationId,
+            userId = UserLoginId,
+            limit = 10,
+            type = type,
+            page = type == "image" ? pageImageMedia : (type == "document" ? pageDocumentMedia : pageLinkMedia)
+        });
+        if (type == "image")
+            listMessageImageMedia.AddRange(res.messages);
+        else if (type == "document")
+            listMessageDocumentMedia.AddRange(res.messages);
+        else if (type == "link")
+            listMessageLinkMedia.AddRange(res.messages);
+    }
+
+    private void HideMenu()
+        => SelectedConversationId = null;
+    @* private void ToggleMenu(string conversationId) *@
+    @* => SelectedConversationId = SelectedConversationId == conversationId ? null : conversationId;
+        private void PinConversation(Conversation conversation)
+            => Console.WriteLine($"Pinned: {conversation.Name}"); *@
+
+    private async Task OnShowMemberModal(bool isGroup)
+    {
+        await MemberModal.Show();
+    }
+    private async Task OnShowAddMemberModal()
+    {
+        AddNewMemberModel.conversationId = SelectedConversationId;
+        AddNewMemberModel.userId = string.Empty;
+        await MemberModal.Hide();
+        await AddMemberModal.Show();
+    }
+    private async Task HandlePreviewImageChange(string url)
+    {
+        PreviewImageUrl = url;
+    }
+    public enum ReactionType
+    {
+        Heart,
+        Pin,
+        Delete,
+        Recall,
+        AssignTask
+    }
+}

@@ -1,0 +1,46 @@
+
+@inject IJSRuntime JS
+<!-- forward Modal -->
+<div class="modal fade deleteConversationModal" tabindex="-1" role="dialog" aria-labelledby="deleteConversationModalLabel"
+    aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
+        <div class="modal-content modal-header-colored border-0">
+            <div class="modal-header">
+                <h5 class="modal-title text-white fs-16">Xóa hội thoại</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"
+                    aria-label="Close"></button>
+            </div>
+            <div class="modal-body p-4">
+                <div>
+                    <div class="replymessage-block mb-2">
+                        <h5 class="conversation-name">Thông báo</h5>
+                        <p class="mb-0">Bạn có chắc chắn xóa đoạn hội thoại này không?</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="modal-footer">
+                <a href="javascript:void(0);" id="closeDeleteConversationModal" class="btn btn-link" data-bs-dismiss="modal"><i
+                        class="ri-close-fill align-bottom"></i> Hủy</a>
+                <button type="button" class="btn btn-primary" @onclick="async () => await DeleteConversation()">
+                    Xóa 
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+
+@code {
+    [Parameter]
+    public EventCallback<string> OnDeleteConversation { get; set; }
+
+    private async Task DeleteConversation()
+    {
+        if (OnDeleteConversation.HasDelegate)
+        {
+            await OnDeleteConversation.InvokeAsync();
+            await JS.InvokeVoidAsync("triggerButtonCloseModalById", "closeDeleteConversationModal");
+        }
+    }
+}

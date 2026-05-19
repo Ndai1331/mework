@@ -1,0 +1,37 @@
+@using WebClient.Data.Chats.Conversation
+@using WebClient.Data.Chats.Message
+@using Contract.Identity.UserManager
+@using WebClient.Helper
+@using WebClient.Models.Enums
+@inject IJSRuntime JS
+<div class="modal fade imagePreviewModal videocallModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0">
+            <div class="modal-body p-0">
+                @* <img src="@ImageUrl" alt="" class="videocallModal-bg"> *@
+                    <img src="@ImageUrl" alt="" class="videocallModal-bg">
+            </div>
+        </div>
+    </div>
+</div>
+
+@code {
+    private string _imageUrl;
+    
+    [Parameter]
+    public string ImageUrl 
+    {
+        get => _imageUrl;
+        set
+        {
+            if (_imageUrl != value)
+            {
+                _imageUrl = value;
+                ImageUrlChanged.InvokeAsync(value);
+            }
+        }
+    }
+    
+    [Parameter]
+    public EventCallback<string> ImageUrlChanged { get; set; }
+}

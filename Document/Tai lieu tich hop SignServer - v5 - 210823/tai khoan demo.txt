@@ -1,0 +1,14 @@
+Server:  https://sign-hn10.vin-hsm.com
+Key: b257158e9f6141fd8b31437d0ff13716
+Secret: eHi3xmoDDm/t/8IvklPBhzRpNNqT9QYLtIa0NPQ60BrPX
+
+AWS4-HMAC-SHA256 Credential=e07f35830e9241298a05e184fa170323/20240424/pool/sign/aws4_request, 
+SignedHeaders=content-length;
+content-type;
+host;x-amz-content-sha256;x-amz-date,
+Signature=47b8ac9f28d275bbe579535f5ceac27740aa801d354efd6881a449d3cac8c52d
+
+
+
+B1: tao chu ky HMAC 
+B2: 

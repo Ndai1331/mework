@@ -1,0 +1,65 @@
+﻿@page "/app-history"
+@attribute [Authorize(Roles = "ADMIN")]
+@using ButtonType = Radzen.ButtonType
+@inject AppHistoryService _appHistoryService;
+@inherits BaseBlazorPage
+@using Color = MudBlazor.Color
+@using Contract.AppHistories;
+@using Variant = Radzen.Variant
+@using WebClient.Service.AppHistories;
+@inject IJSRuntime JS
+@code {
+    private async Task NavigateBack()
+    {
+        await JS.InvokeVoidAsync("history.back"); // Điều hướng quay lại trang trước
+    }
+
+}
+<RadzenRow>
+    <RadzenColumn class="mn-home-breadcrumb rz-col-12">
+        <RadzenColumn Class="rz-col-6">
+            <RadzenBreadCrumb>
+                <RadzenBreadCrumbItem Path="/" Icon="home" Style="font-size: 20px" />
+                <RadzenBreadCrumbItem Text="@HeaderTitle" Style="font-weight: 300" />
+            </RadzenBreadCrumb>
+        </RadzenColumn>
+        <RadzenColumn Class="rz-col-6" Style="display:flex;align-items: center; gap:5px">
+            <RadzenButton class="rz-border-radius-1" Click="@(() => NavigateBack())" Icon="arrow_back" Text="Quay lại" ButtonStyle="ButtonStyle.Danger" />
+        </RadzenColumn>
+    </RadzenColumn>
+</RadzenRow>
+
+
+<RadzenCard class="rz-border-radius-2">
+    <RadzenDataGrid
+                    AllowFiltering="true"
+                    AllowColumnResize="true"
+                    AllowAlternatingRows="false"
+                    AllowSorting="true"
+                    PageSize="@DefaultPageSize"
+                    AllowPaging="true"
+                    PagerHorizontalAlign="HorizontalAlign.Left"
+                    ShowPagingSummary="true"
+                    Count="@TotalItem"
+                    Data="@AppHistories"
+                    LoadData="@GetAppHistories"
+                    TItem="AppHistoryDto"
+                    ColumnWidth="300px"
+                    AllowColumnPicking="true"
+                    FilterMode="FilterMode.Simple"
+                    PageSizeOptions="PageSizeOptions"
+                    IsLoading="IsLoading"
+                    Style="width: 100%">
+        <Columns>
+            <RadzenDataGridColumn TItem="AppHistoryDto" Property="Operation" TextAlign="TextAlign.Center" Title="@L["AppHistory.Operation"]" Frozen="true" Width="160px" />
+            <RadzenDataGridColumn TItem="AppHistoryDto" Property="Functions" TextAlign="TextAlign.Center" Title="@L["AppHistory.Functions"]" Frozen="true" Width="*" />
+            <RadzenDataGridColumn TItem="AppHistoryDto" Property="IpAddress" TextAlign="TextAlign.Center" Title="@L["AppHistory.IpAddress"]" Frozen="true" Width="160px" />
+            <RadzenDataGridColumn TItem="AppHistoryDto" Property="Date" FormatString="{0:d}" TextAlign="TextAlign.Center" Title="@L["AppHistory.Date"]" Width="160px">
+                <Template Context="data">
+                    @($"{data.Date:dd/MM/yyyy HH:mm:ss}")
+                </Template>
+            </RadzenDataGridColumn>
+            <RadzenDataGridColumn TItem="AppHistoryDto" Property="FullName" TextAlign="TextAlign.Center" Title="@L["AppHistory.FullName"]" Width="250px" />
+        </Columns>
+    </RadzenDataGrid>
+</RadzenCard>

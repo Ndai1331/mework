@@ -1,0 +1,332 @@
+﻿.avatar-section {
+    position: relative;
+    border: 1px solid #dddfe1;
+    cursor: pointer;
+    border-radius: 50%;
+}
+
+    .avatar-section .avatar-panel {
+        position: relative;
+        width: 100px;
+        height: 100px;
+        border-radius: 50%;
+        max-width: 100%;
+        overflow: hidden;
+    }
+.banner-item .banner-body img {
+    height: 350px !important;
+}
+.banner-section {
+    height: 380px !important;
+}
+.banner-item .banner-body {
+    height: 350px !important;
+    width: 100%;
+}
+
+.avatar-section .avatar-panel img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    border-radius: 50%;
+}
+
+.patient-info {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    position: relative;
+}
+
+    .patient-info .patient-action {
+        -webkit-tap-highlight-color: transparent;
+        background-color: transparent;
+        outline: 0;
+        border: 0;
+        margin: 0;
+        border-radius: 0;
+        cursor: pointer;
+        -webkit-user-select: none;
+        -moz-user-select: none;
+        -ms-user-select: none;
+        user-select: none;
+        vertical-align: middle;
+        -moz-appearance: none;
+        -webkit-appearance: none;
+        color: inherit;
+        display: -webkit-box;
+        display: -webkit-flex;
+        display: -ms-flexbox;
+        display: flex;
+        -webkit-box-flex: 1;
+        -webkit-flex-grow: 1;
+        -ms-flex-positive: 1;
+        flex-grow: 1;
+        -webkit-box-pack: start;
+        -ms-flex-pack: start;
+        -webkit-justify-content: flex-start;
+        justify-content: flex-start;
+        -webkit-align-items: center;
+        -webkit-box-align: center;
+        -ms-flex-align: center;
+        align-items: center;
+        position: relative;
+        -webkit-text-decoration: none;
+        text-decoration: none;
+        min-width: 0;
+        box-sizing: border-box;
+        text-align: left;
+        padding-top: 8px;
+        padding-bottom: 8px;
+        -webkit-transition: background-color 150ms cubic-bezier(0.4, 0, 0.2, 1) 0ms;
+        transition: background-color 150ms cubic-bezier(0.4, 0, 0.2, 1) 0ms;
+        padding-left: 16px;
+        padding-right: 16px;
+        padding: 0;
+        color: #06bcb0;
+    }
+
+        .patient-info .patient-action.active {
+            background: #06bcb0;
+            color: #fff;
+        }
+
+        .patient-info .patient-action a {
+            color: #222222;
+            padding: 20px 15px;
+            font-size: 14px;
+            width: 100%;
+            display: -webkit-box;
+            display: -webkit-flex;
+            display: -ms-flexbox;
+            display: flex;
+            -webkit-align-items: center;
+            -webkit-box-align: center;
+            -ms-flex-align: center;
+            align-items: center;
+            cursor: pointer;
+            color: inherit;
+        }
+
+.patient-action .custom-svg-icon {
+    font-size: 1.5rem;
+}
+
+.patient-info .patient-action.active .custom-svg-icon {
+    color: #fff;
+}
+
+.patient-info-input {
+    -webkit-animation-name: mui-auto-fill-cancel;
+    animation-name: mui-auto-fill-cancel;
+    -webkit-animation-duration: 10ms;
+    animation-duration: 10ms;
+    border-radius: 5px;
+    padding: 8px 14px;
+}
+
+    .patient-info-input:hover {
+        border-color: #222222;
+    }
+
+    .patient-info-input:focus {
+        border-color: #06bcb0;
+        border-width: 2px;
+    }
+
+.btn-update {
+    width: 100%;
+    max-width: 220px;
+}
+    .btn-update:hover {
+        background: #67c63f !important;
+        color: #fff;
+        border: 1px solid #67c63f;
+    }
+
+.panel-heading-title {
+    position: relative;
+    font-size: 24px;
+    color: #262f36;
+    text-transform: uppercase;
+    font-weight: 500;
+    display: inline-block;
+    margin-top: 0;
+}
+    .panel-heading-title:before {
+        content: '';
+        position: absolute;
+        left: 0;
+        bottom: -10px;
+        width: 100%;
+        height: 3px;
+        background: #06bcb0;
+    }
+
+
+
+
+
+.tracking-detail {
+    padding: 3rem 0
+}
+
+#tracking {
+    margin-bottom: 1rem
+}
+
+[class*=tracking-status-] p {
+    margin: 0;
+    font-size: 1.1rem;
+    color: #fff;
+    text-transform: uppercase;
+    text-align: center
+}
+
+[class*=tracking-status-] {
+    padding: 1.6rem 0
+}
+
+.tracking-status-intransit {
+    background-color: #06bcb0
+}
+
+.tracking-status-outfordelivery {
+    background-color: #f5a551
+}
+
+.tracking-status-deliveryoffice {
+    background-color: #f7dc6f
+}
+
+.tracking-status-delivered {
+    background-color: #4cbb87
+}
+
+.tracking-status-attemptfail {
+    background-color: #b789c7
+}
+
+.tracking-status-error, .tracking-status-exception {
+    background-color: #d26759
+}
+
+.tracking-status-expired {
+    background-color: #616e7d
+}
+
+.tracking-status-pending {
+    background-color: #ccc
+}
+
+.tracking-status-inforeceived {
+    background-color: #214977
+}
+
+.tracking-list {
+    border: 1px solid #e5e5e5
+}
+
+.tracking-item {
+    border-left: 1px solid #e5e5e5;
+    position: relative;
+    padding: 2rem 1.5rem .5rem 2.5rem;
+    font-size: .9rem;
+    margin-left: 3rem;
+    min-height: 5rem
+}
+
+    .tracking-item:last-child {
+        padding-bottom: 4rem
+    }
+
+    .tracking-item .tracking-date {
+        margin-bottom: .5rem
+    }
+
+        .tracking-item .tracking-date span {
+            color: #888;
+            font-size: 85%;
+            padding-left: .4rem
+        }
+
+    .tracking-item .tracking-content {
+        padding: .5rem .8rem;
+        background-color: #f4f4f4;
+        border-radius: .5rem
+    }
+
+        .tracking-item .tracking-content span {
+            display: block;
+            color: #888;
+            font-size: 85%
+        }
+
+    .tracking-item .tracking-icon {
+        line-height: 2.6rem;
+        position: absolute;
+        left: -1.3rem;
+        width: 2.6rem;
+        height: 2.6rem;
+        text-align: center;
+        border-radius: 50%;
+        font-size: 1.1rem;
+        background-color: #fff;
+        color: #fff
+    }
+
+        .tracking-item .tracking-icon.status-sponsored {
+            background-color: #f68
+        }
+
+        .tracking-item .tracking-icon.status-delivered {
+            background-color: #4cbb87
+        }
+
+        .tracking-item .tracking-icon.status-outfordelivery {
+            background-color: #f5a551
+        }
+
+        .tracking-item .tracking-icon.status-deliveryoffice {
+            background-color: #f7dc6f
+        }
+
+        .tracking-item .tracking-icon.status-attemptfail {
+            background-color: #b789c7
+        }
+
+        .tracking-item .tracking-icon.status-exception {
+            background-color: #d26759
+        }
+
+        .tracking-item .tracking-icon.status-inforeceived {
+            background-color: #214977
+        }
+
+        .tracking-item .tracking-icon.status-intransit {
+            color: #e5e5e5;
+            border: 1px solid #e5e5e5;
+            font-size: .6rem
+        }
+
+@media(min-width:992px) {
+    .tracking-item {
+        margin-left: 10rem
+    }
+
+        .tracking-item .tracking-date {
+            position: absolute;
+            left: -10rem;
+            width: 7.5rem;
+            text-align: right
+        }
+
+            .tracking-item .tracking-date span {
+                display: block
+            }
+
+        .tracking-item .tracking-content {
+            padding: 0;
+            background-color: transparent
+        }
+}

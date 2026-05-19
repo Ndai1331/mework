@@ -1,0 +1,128 @@
+﻿@page "/appointment-detail-invoice/{id}"
+@inject AppointmentService _appointmentService;
+@layout NullLayout
+@inherits BaseBlazorPage
+@using Contract.Appointments;
+@using Contract.Services;
+@using System.Globalization
+@using WebClient.Service.AppConfigs;
+@using WebClient.Service.Appointments
+@using WebClient.Service.DoctorInfos
+@inject DoctorInfoService _doctorInfoService;
+@inject NavigationManager _navigationManager;
+@inject AppConfigService _appConfigService;
+@inject IJSRuntime jsRuntime
+
+@code {
+    private async Task NavigateBack()
+    {
+        await jsRuntime.InvokeVoidAsync("history.back"); // Điều hướng quay lại trang trước
+    }
+
+}
+<RadzenRow>
+    <RadzenColumn class="mn-home-breadcrumb rz-col-12">
+        <RadzenColumn Class="rz-col-6">
+            <RadzenBreadCrumb>
+                <RadzenBreadCrumbItem Path="/" Icon="home" Style="font-size: 20px" />
+                <RadzenBreadCrumbItem Text="Hoá đơn" Style="font-weight: 300" />
+            </RadzenBreadCrumb>
+        </RadzenColumn>
+        <RadzenColumn Class="rz-col-6" Style="display:flex;align-items: center; gap:5px">
+            <RadzenButton class="rz-border-radius-1" Click="@(() => NavigateBack())" Icon="arrow_back" Text="Quay lại" ButtonStyle="ButtonStyle.Danger" />
+          
+        </RadzenColumn>
+    </RadzenColumn>
+</RadzenRow>
+<div id="invoice">
+    <div class="invoice overflow-auto">
+        <div style="min-width: 600px">
+            <header>
+                <div class="row">
+                    <div class="col">
+                        <a target="_blank" href="#">
+                            <img width="200" src="@AppConfig.LogoURL" data-holder-rendered="true">
+                        </a>
+                    </div>
+                    <div class="col company-details">
+                        <h2 class="name">
+                            <a target="_blank" href="#">
+                                @AppConfig.CompanyName
+                            </a>
+                        </h2>
+                        <div>@AppConfig.Address</div>
+                        <div>@AppConfig.Phone</div>
+                        <div>@AppConfig.Email</div>
+                    </div>
+                </div>
+            </header>
+            <main>
+               
+                <div class="row contacts">
+                    <div class="col invoice-to">
+                        <div class="text-gray-light text-uppercase">
+                           @*  @L["Appointment.Id"]:
+                            @if (Appointment.PatientInfo.UserCode != null)
+                            {
+                                <span>@Appointment.PatientInfo.UserCode</span>
+                            } *@
+                           
+                        </div>
+                        <h2 class="to">@Appointment.PatientInfo?.FullName</h2>
+                        <div class="address">@Appointment.PatientInfo?.Address</div>
+                        <div class="email"><a href="#">@Appointment.PatientInfo?.Address</a></div>
+                    </div>
+                    <div class="col invoice-details">
+                        <h1 class="invoice-id text-uppercase">@L["Appointment.Invoice"]</h1>
+                        <div class="date">
+                            @L["Appointment.AppointmentDate"]
+                            : @Appointment.AppointmentDate
+                        </div>
+                    </div>
+                </div>
+                <table border="0" cellspacing="0" cellpadding="0">
+                    <thead>
+                        <tr>
+                            <th class="text-left text-uppercase">No</th>
+                            <th class="text-left text-uppercase">@L["Name"]</th>
+                            <th class="text-right text-uppercase">@L["Charges"]</th>
+                        </tr>
+                    </thead>
+
+                    @if (Appointment.Services != null)
+                    {
+                        int i = 0;
+                        <tbody>
+                            @foreach (var item in Appointment.Services)
+                            {
+                                i++;
+                                <tr>
+                                    <td class="text-left"><b>@i.ToString()</b></td>
+
+                                    <td class="text-left"><b>@item.Service?.Name</b></td>
+                                   @*  <td class="text-left">
+                                        @item.Service?.Description
+                                    </td> *@
+                                    <td class="unit"> @String.Format(new System.Globalization.CultureInfo("vi-VN"), "{0:C}", item.Charges)</td>
+                                </tr>
+                            }
+                        </tbody>
+                        <tfoot>
+                            <tr>
+                                <td ></td>
+                                <td class="text-uppercase">@L["Subtotal"]</td>
+                                <td>@String.Format(new System.Globalization.CultureInfo("vi-VN"), "{0:C}", Appointment.Services.Sum(o => o.Charges))</td>
+                            </tr>
+                            <tr>
+                                <td></td>
+                                <td class="text-uppercase">@L["Grandtotal"]</td>
+                                <td>@String.Format(new System.Globalization.CultureInfo("vi-VN"), "{0:C}", Appointment.Services.Sum(o => o.Charges))</td>
+                            </tr>
+                        </tfoot>
+                    }
+                </table>
+            </main>
+        </div>
+    </div>
+</div>
+

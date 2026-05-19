@@ -1,0 +1,1 @@
+ALTER TABLE SignatureApprovals ADD AbsolutePdfPath NVARCHAR(MAX), URLPdf NVARCHAR(MAX);

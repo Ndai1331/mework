@@ -1,0 +1,287 @@
+﻿@{
+    var highlightServices = ViewData["HightlightServices"] as List<Contract.Services.ServiceDto>;
+    var doctorInfoWithNavigation = ViewData["Doctor"] as Contract.DoctorInfos.DoctorInfoWithNavigationDto;
+
+    ViewData["Title"] = doctorInfoWithNavigation?.DoctorInfo.DoctorName;
+
+    if (doctorInfoWithNavigation != null)
+    {
+        ViewData["SEOTitle"] = ViewData["SEOKeyword"] = doctorInfoWithNavigation.DoctorInfo.DoctorName;
+        ViewData["SEODescription"] = doctorInfoWithNavigation.Specialties != null ? string.Join(", ", doctorInfoWithNavigation.Specialties.Select(x => x.Name)) : string.Empty;
+    }
+}
+
+@section Headers {
+    <link href="~/css/pages/shared/breadcrumb.css" rel="stylesheet" asp-append-version="true" />
+    <link href="~/css/pages/shared/top-banner.css" rel="stylesheet" asp-append-version="true" />
+    <link href="~/css/pages/shared/note-panel.css" rel="stylesheet" asp-append-version="true" />
+    <link href="~/css/pages/service/service.css" rel="stylesheet" asp-append-version="true" />
+    <link href="~/css/pages/doctor/doctordetail.css" rel="stylesheet" asp-append-version="true" />
+}
+
+@section Scripts {
+    <script src="~/js/pages/doctor/doctor.js"></script>
+}
+
+<!-- Start Banner
+============================================= -->
+<section class="banner-section">
+    <div class="top-banner-carousel owl-carousel owl-theme text-center">
+        <div class="item">
+            <div class="banner-item">
+                <div class="banner-body">
+                    <img src="/uploads/banner-page.png" alt="Bệnh viện 199">
+                    <div class="banner-body-content">
+                        <div class="container banner-body-content-header">
+                            <div class="banner-title">
+                                <div class="banner-title-content">
+                                    <span>Chuyên Gia</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="breadcrumb-panel">
+        <div class="container breadcrumb-body">
+            <ul class="breadcrumb">
+                <li>
+                    <a href="/">
+                        <span>
+                            <svg focusable="false" aria-hidden="true" viewBox="0 0 24 24" data-testid="HomeIcon">
+                                <path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"></path>
+                            </svg>Trang chủ
+                        </span>
+                    </a>
+                </li>
+                <li><span>Chuyên Gia</span></li>
+            </ul>
+        </div>
+    </div>
+</section>
+
+
+<section class="container my-4">
+    <div class="row col-revert">
+        <div class="col-md-4">
+            <!-- Highlight Service -->
+            <div class="d-flex justify-content-between align-items-center mb-3 mt-5">
+                <span class="section-title">Dịch vụ nổi bật</span>
+                <div class="d-flex justify-content-end">
+                    <div class="carousel-navigate">
+                        <button class="navigation custom_prevService" tabindex="0" type="button">
+                            <svg class="custom-svg-icon" focusable="false" aria-hidden="true" viewBox="0 0 24 24" data-testid="ArrowBackIosNewIcon">
+                                <path d="M17.77 3.77 16 2 6 12l10 10 1.77-1.77L9.54 12z"></path>
+                            </svg>
+                        </button>
+                        <button class="navigation custom_nextService" tabindex="0" type="button">
+                            <svg class="custom-svg-icon" focusable="false" aria-hidden="true" viewBox="0 0 24 24" data-testid="ArrowForwardIosIcon">
+                                <path d="M6.23 20.23 8 22l10-10L8 2 6.23 3.77 14.46 12z"></path>
+                            </svg>
+                        </button>
+                    </div>
+                </div>
+            </div>
+            <div class="highlight-services-items-carousel owl-carousel owl-theme hide-dot-in-desktop text-center mb-5">
+                @if (highlightServices != null)
+                {
+                    foreach (var item in highlightServices)
+                    {
+                        <div class="item">
+                            <div class="service-container">
+                                <div class="service-box-1">
+                                    <a href="/servicedetail/@(!string.IsNullOrEmpty(item.Slug) ? item.Slug : item.Code)_pdt_@(item.Id)">
+                                        <div class="service-thumb-img">
+                                            <img alt="service" sizes="100vw" src="@item.ImageUrl" decoding="async" data-nimg="fill" class="imageBox" loading="lazy" style="position: absolute; height: 100%; width: 100%; inset: 0px; color: transparent;">
+                                        </div>
+                                    </a>
+                                    <div class="service-box-1-body">
+                                        <a href="/servicedetail/@(!string.IsNullOrEmpty(item.Slug) ? item.Slug : item.Code)_pdt_@(item.Id)">
+                                            <span class="service-box-1-content-title text-ellipses">@item.Name</span>
+                                        </a>
+                                        <a href="/servicedetail/@(!string.IsNullOrEmpty(item.Slug) ? item.Slug : item.Code)_pdt_@(item.Id)">
+                                            <span class="service-box-1-content-desc text-ellipses text-ellipses-3-line">@item.Description</span>
+                                        </a>
+                                        <p class="retail-price">
+                                            Giá: <span class="price">@item.Charges.ToString("#,##0") đ</span>
+                                        </p>
+                                        <p class="service-box-1-content-inline">
+                                            <span>
+                                                <img alt="user" src="/img/icon/icon_service_calendar.webp" width="20" height="20" decoding="async" data-nimg="1" loading="lazy" style="color: transparent;">@item.NumberOfConsult.ToString("#,##0") lượt đăng ký
+                                            </span>
+                                            <span>
+                                                <img alt="clock" src="/img/icon/icon_service_user.webp" width="20" height="20" decoding="async" data-nimg="1" loading="lazy" style="color: transparent;">@item.MinimunAge @(item.MaxAge > 0 ? " - " + item.MaxAge.ToString() : "")
+                                            </span>
+                                        </p>
+                                        <p class="service-box-1-content-inline">
+                                            <span>
+                                                <img alt="user" src="/img/icon/icon_service_cardiologist.webp" width="20" height="20" decoding="async" data-nimg="1" loading="lazy" style="color: transparent;"> xét nghiệm
+                                            </span>
+                                            <span>
+                                                <img alt="clock" src="/img/icon/icon_service_document.webp" width="20" height="20" decoding="async" data-nimg="1" loading="lazy" style="color: transparent;">@item.NumberOfTests.ToString("#,##0") hạng mục tư vấn
+                                            </span>
+                                        </p>
+                                        <p class="retail-price-2 mt-3">
+                                            Giá: <span class="price"> @item.Charges.ToString("#,##0") đ</span>
+                                        </p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    }
+                }
+            </div>
+            <!-- EndHighlight Service -->
+        </div>
+        <div class="col-md-8">
+            <div class="d-flex flex-wrap service-info doctor-info w-100">
+                <div class="card mb-4">
+                    <div class="row g-0 align-items-center">
+                        <!-- Image Column -->
+                        <div class="col-md-4 text-center p-3">
+                            <img alt="@Html.Raw(doctorInfoWithNavigation?.DoctorInfo?.DoctorName)" class="img-fluid rounded" src="@doctorInfoWithNavigation?.DoctorInfo?.ImageUrl">
+                        </div>
+                        <!-- Info Column -->
+                        <div class="col-md-8">
+                            <div class="card-body">
+                                <!-- Name -->
+                                <h1 class="card-title content-title content-title-full-line doctor-title">@Html.Raw(doctorInfoWithNavigation?.DoctorInfo?.DoctorName)</h1>
+                                <!-- Details List -->
+                                <ul class="list-unstyled mb-3 text-justify">
+                                    @Html.Raw(doctorInfoWithNavigation?.DoctorInfo?.Skills)
+                                </ul>
+                                <!-- Stats -->
+                                <div class="mb-3">
+                                    <p class="mb-1"><strong> <i class="fas fa-calendar-alt me-1"></i> Tổng dịch vụ: @doctorInfoWithNavigation?.ServiceIds.Count()  <i class="fas fa-calendar-alt me-1"></i>Lượt đăng ký: @doctorInfoWithNavigation?.AppointmentCount </strong></p>
+                                </div>
+                                <!-- Action Buttons -->
+                                <div class="d-flex gap-2">
+                                    <button class="btn-custom btn-service" tabindex="0" type="button" data-doctorId="@doctorInfoWithNavigation?.DoctorInfo.DoctorId" data-userid="@ViewData["UserId"]"
+                                     onclick="bookAppointment(this)">
+                                        <svg class="custom-svg-icon" focusable="false" aria-hidden="true" viewBox="0 0 24 24" data-testid="CalendarMonthIcon">
+                                            <path d="M19 4h-1V2h-2v2H8V2H6v2H5c-1.11 0-1.99.9-1.99 2L3 20c0 1.1.89 2 2 2h14c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 16H5V10h14v10zM9 14H7v-2h2v2zm4 0h-2v-2h2v2zm4 0h-2v-2h2v2zm-8 4H7v-2h2v2zm4 0h-2v-2h2v2zm4 0h-2v-2h2v2z"></path>
+                                        </svg>
+                                        <span class="btn-content text-ellipses">Đăng ký ngay</span>
+                                    </button>
+                                    <button class="btn-custom btn-service btn-advise" tabindex="0" type="button" onclick="onShowQuickBookingModal('#quickBookingModal', null, '@doctorInfoWithNavigation?.DoctorInfo.DoctorId')">
+                                        <svg class="custom-svg-icon" focusable="false" aria-hidden="true" viewBox="0 0 24 24" data-testid="EditIcon">
+                                            <path d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04c.39-.39.39-1.02 0-1.41l-2.34-2.34a.9959.9959 0 0 0-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z"></path>
+                                        </svg>
+                                        <span class="btn-content text-ellipses">Đặt lịch nhanh</span>
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            @if (doctorInfoWithNavigation != null)
+            {
+                @if (!string.IsNullOrEmpty(doctorInfoWithNavigation.DoctorInfo?.Biography))
+                {
+                    <div class="panel panel-default note-panel">
+                        <div class="d-flex justify-content-between panel-heading accordion-toggle collapsed" data-toggle="collapse" data-target="#collapseBiography">
+                            <h4 class="panel-title">Tiểu sử</h4>
+                            <svg class="custom-svg-icon" focusable="false" aria-hidden="true" viewBox="0 0 24 24" data-testid="ArrowForwardIosIcon">
+                                <path d="M6.23 20.23 8 22l10-10L8 2 6.23 3.77 14.46 12z"></path>
+                            </svg>
+                        </div>
+                        <div id="collapseBiography" class="panel-collapse collapse">
+                            <div class="panel-body">
+                                @if (doctorInfoWithNavigation.DoctorInfo.Biography.Contains("<p"))
+                                {
+                                    @Html.Raw(@doctorInfoWithNavigation.DoctorInfo.Biography)
+                                }
+                                else
+                                {
+                                    <p> @Html.Raw(@doctorInfoWithNavigation.DoctorInfo.Biography)</p>
+                                }
+                            </div>
+                        </div>
+                    </div>
+                }
+
+                @if (!string.IsNullOrEmpty(doctorInfoWithNavigation.DoctorInfo?.Profile))
+                {
+                    <div class="panel panel-default note-panel">
+                        <div class="d-flex justify-content-between panel-heading accordion-toggle collapsed" data-toggle="collapse" data-target="#collapseProfile">
+                            <h4 class="panel-title">Kinh nghiệm</h4>
+                            <svg class="custom-svg-icon" focusable="false" aria-hidden="true" viewBox="0 0 24 24" data-testid="ArrowForwardIosIcon">
+                                <path d="M6.23 20.23 8 22l10-10L8 2 6.23 3.77 14.46 12z"></path>
+                            </svg>
+                        </div>
+                        <div id="collapseProfile" class="panel-collapse collapse">
+                            <div class="panel-body">
+                                @if (doctorInfoWithNavigation.DoctorInfo.Profile.Contains("<p"))
+                                {
+                                    @Html.Raw(@doctorInfoWithNavigation.DoctorInfo.Profile)
+                                }
+                                else
+                                {
+                                    <p> @Html.Raw(@doctorInfoWithNavigation.DoctorInfo.Profile)</p>
+                                }
+                            </div>
+                        </div>
+                    </div>
+                }
+
+
+            }
+            @if (doctorInfoWithNavigation?.Services != null)
+            {
+                <div class="other-service-section">
+                    <span class="section-title">DỊCH VỤ CỦA BÁC SĨ</span>
+                    <div class="service-related-items-carousel owl-carousel owl-theme text-center mt-4">
+                        @foreach (var item in doctorInfoWithNavigation.Services)
+                        {
+                            <div class="item ">
+                                <div class="service-container">
+                                    <div class="service-box-1">
+                                        <a href="/servicedetail/@(!string.IsNullOrEmpty(item.Slug) ? item.Slug : item.Code)_pdt_@(item.Id)" title="@item.SeoTitle">
+                                            <div class="service-thumb-img">
+                                                <img alt="@item.SeoTitle" sizes="100vw" src="@item.ImageUrl" decoding="async" data-nimg="fill" class="imageBox" loading="lazy" style="position: absolute; height: 100%; width: 100%; inset: 0px; color: transparent;">
+                                            </div>
+                                        </a>
+                                        <div class="service-box-1-body">
+                                            <a href="/servicedetail/@(!string.IsNullOrEmpty(item.Slug) ? item.Slug : item.Code)_pdt_@(item.Id)" title="@item.SeoTitle">
+                                                <span class="service-box-1-content-title text-ellipses">@item.Name</span>
+                                            </a>
+                                            <a href="/servicedetail/@(!string.IsNullOrEmpty(item.Slug) ? item.Slug : item.Code)_pdt_@(item.Id)" title="@item.SeoTitle">
+                                                <span class="service-box-1-content-desc text-ellipses text-ellipses-3-line">@item.Description</span>
+                                            </a>
+                                            <p class="retail-price">
+                                                Giá: <span class="price">@item.Charges.ToString("#,##0") đ</span>
+                                            </p>
+                                            <p class="service-box-1-content-inline">
+                                                <span>
+                                                    <img alt="user" src="/img/icon/icon_service_calendar.webp" width="20" height="20" decoding="async" data-nimg="1" loading="lazy" style="color: transparent;">@item.NumberOfConsult.ToString("#,##0") lượt đăng ký
+                                                </span>
+                                                <span>
+                                                    <img alt="clock" src="/img/icon/icon_service_user.webp" width="20" height="20" decoding="async" data-nimg="1" loading="lazy" style="color: transparent;">@item.MinimunAge @(item.MaxAge > 0 ? " - " + item.MaxAge.ToString() : "")
+                                                </span>
+                                            </p>
+                                            <p class="service-box-1-content-inline">
+                                                <span>
+                                                    <img alt="user" src="/img/icon/icon_service_cardiologist.webp" width="20" height="20" decoding="async" data-nimg="1" loading="lazy" style="color: transparent;"> xét nghiệm
+                                                </span>
+                                                <span>
+                                                    <img alt="clock" src="/img/icon/icon_service_document.webp" width="20" height="20" decoding="async" data-nimg="1" loading="lazy" style="color: transparent;">@item.NumberOfTests.ToString("#,##0") hạng mục tư vấn
+                                                </span>
+                                            </p>
+                                            <p class="retail-price-2 mt-3">
+                                                Giá: <span class="price"> @item.Charges.ToString("#,##0") đ</span>
+                                            </p>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        }
+                    </div>
+                </div>
+            }
+        </div>
+    </div>
+</section>

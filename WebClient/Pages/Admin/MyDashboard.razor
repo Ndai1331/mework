@@ -1,0 +1,596 @@
+@page "/my-dashboard"
+@layout AxisLayout
+@attribute [Authorize(Roles = "ADMIN,STAFF")]
+@inherits BaseBlazorPage
+@inject StatisticsService _statisticsService;
+@inject SendingFileService _sendingFileService;
+@inject DocumentFileService _documentFileService;
+@inject CommentService _commentService;
+@inject UploadService _uploadService;
+@inject IJSRuntime JS
+
+@using Contract.DocumentFiles;
+@using Contract.WorkSchedules;
+@using Contract.MeetingContents;
+@using Core.Const
+@using Core.Enum
+@using WebClient.Service.DocumentFiles
+@using WebClient.Service.SendingFiles
+@using WebClient.Service.Statistics
+@using WebClient.Service.TaskComments
+@using WebClient.Service.Upload
+@using WebClient.Setting
+@using Color = MudBlazor.Color
+@using Variant = Radzen.Variant
+@inject NavigationManager _navigationManager;
+@{
+    double rotation = -45;
+
+}
+@if (IsLoading)
+{
+    <MudProgressLinear Color="Color.Primary" Indeterminate="true" Class="my-7" />
+}
+else
+{
+
+    <RadzenRow>
+        <RadzenColumn class="mn-home-breadcrumb rz-col-12">
+            <RadzenColumn Class="rz-col-6">
+                <RadzenBreadCrumb>
+                    <RadzenBreadCrumbItem Path="/" Icon="home" Style="font-size: 20px" />
+                    <RadzenBreadCrumbItem Text="@HeaderTitle" Style="font-weight: 300" />
+                </RadzenBreadCrumb>
+            </RadzenColumn>
+            <RadzenColumn Class="rz-col-6" Style="display:flex;align-items: center; gap:5px">
+                <RadzenIcon Icon="calendar_today" Style="margin-right: 7px;font-size: 28px" Color="Color.Info" />
+                <DateRangePicker @bind-StartDate="Timeline.StartDay" @bind-EndDate="Timeline.EndDay" Ranges="DateRanges" DateFormat="@DateFormatType.DateFormat" OnClosed="OnChangedDate" class="form-control form-control-md" placeholder="Select Date..." style="width:220px">
+                </DateRangePicker>
+                <RadzenButton class="rz-border-radius-1" Click="@(() => NavigateBack())" Icon="arrow_back" Text="Quay lại" ButtonStyle="ButtonStyle.Danger" />
+            </RadzenColumn>
+        </RadzenColumn>
+    </RadzenRow>
+
+    <div class="rz-display-flex rz-row rz-align-items-normal rz-justify-content-normal">
+        <div class="rz-col-12 rz-col-md-6 rz-col-lg-8">
+            <div class="rz-col-12 rz-col-md-12 rz-col-lg-12  rz-mb-2">
+                <RadzenCard class="rz-border-radius-2">
+                    <RadzenChart style="width:100%; min-height:300px">
+                        <!-- Dữ liệu Hoàn thành -->
+                        <RadzenColumnSeries Data="@ChartsCompletedTask"
+                                            CategoryProperty="Time"
+                                            Title="Hoàn thành"
+                                            ValueProperty="Value"
+                                            Stroke="green"
+                                            Fill="rgba(0, 128, 0, 0.5)">
+                            <RadzenSeriesDataLabels Visible="true" />
+                        </RadzenColumnSeries>
+                        <!-- Dữ liệu Quá hạn -->
+                        <RadzenColumnSeries Data="@ChartsOverdueTask"
+                                            CategoryProperty="Time"
+                                            Title="Quá hạn"
+                                            ValueProperty="Value"
+                                            Stroke="red"
+                                            Fill="rgba(255, 0, 0, 0.5)">
+                            <RadzenSeriesDataLabels Visible="true" />
+                        </RadzenColumnSeries>
+                        <RadzenCategoryAxis Padding="20" />
+                    </RadzenChart>
+                </RadzenCard>
+            </div>
+            <div class="rz-col-12 rz-col-md-12 rz-col-lg-12">
+                <RadzenCard class="rz-border-radius-2">
+                    <RadzenChart style="width:100%; min-height:300px">
+                        <!-- Dòng dữ liệu cấp bách -->
+                        <RadzenLineSeries Smooth="true"
+                                          Data="@ChartsUrgentPriorityTask"
+                                          CategoryProperty="Time"
+                                          Title="Cấp bách"
+                                          LineType="LineType.Dashed"
+                                          ValueProperty="Value"
+                                          Stroke="red">
+                            <RadzenMarkers Visible="true" MarkerType="MarkerType.Circle" Size="5" />
+                            <RadzenSeriesDataLabels Visible="true" />
+                        </RadzenLineSeries>
+                        <!-- Dòng dữ liệu cao -->
+                        <RadzenLineSeries Smooth="true"
+                                          Data="@ChartsHighPriorityTask"
+                                          CategoryProperty="Time"
+                                          Title="Cao"
+                                          LineType="LineType.Dashed"
+                                          ValueProperty="Value"
+                                          Stroke="orange">
+                            <RadzenMarkers Visible="true" MarkerType="MarkerType.Circle" Size="5" />
+                            <RadzenSeriesDataLabels Visible="true" />
+                        </RadzenLineSeries>
+                        <!-- Dòng dữ liệu bình thường -->
+                        <RadzenLineSeries Smooth="true"
+                                          Data="@ChartsNormalPriorityTask"
+                                          CategoryProperty="Time"
+                                          Title="Bình thường"
+                                          LineType="LineType.Solid"
+                                          ValueProperty="Value"
+                                          Stroke="blue">
+                            <RadzenMarkers Visible="true" MarkerType="MarkerType.Circle" Size="5" />
+                            <RadzenSeriesDataLabels Visible="true" />
+                        </RadzenLineSeries>
+                        <!-- Dòng dữ liệu thấp -->
+                        <RadzenLineSeries Smooth="true"
+                                          Data="@ChartsLowPriorityTask"
+                                          CategoryProperty="Time"
+                                          Title="Thấp"
+                                          LineType="LineType.Solid"
+                                          ValueProperty="Value"
+                                          Stroke="green">
+                            <RadzenMarkers Visible="true" MarkerType="MarkerType.Circle" Size="5" />
+                            <RadzenSeriesDataLabels Visible="true" />
+                        </RadzenLineSeries>
+
+                        <!-- Trục X -->
+                        <RadzenCategoryAxis Padding="20" />
+                        <!-- Trục Y -->
+                    </RadzenChart>
+
+                </RadzenCard>
+            </div>
+        </div>
+        <div class="rz-col-12 rz-col-md-6 rz-col-lg-4">
+            <div class="rz-variant-flat rz-col-3 rz-col-md-6 rz-col-lg-3 rz-mx-auto das-project  rz-mb-2">
+                <div class="rz-stack rz-display-flex rz-flex-row rz-align-items-center rz-justify-content-normal" style="--rz-gap:1rem;flex-wrap:nowrap">
+                    <i style="font-size: 32px;  min-width: 64px; min-height: 64px" class="notranslate rzi rz-background-color-primary-light rz-color-on-primary-light rz-border-radius-10">
+                        work
+                    </i>
+                    <div class="rz-stack rz-display-flex rz-flex-column rz-align-items-center rz-justify-content-normal" style="--rz-gap:0px;flex-wrap:nowrap;min-width: 65px;">
+                        <h4 class="rz-text-overline  text-white rz-mb-1">@L["Project.Manager"]</h4><!--!-->
+                        <div class="rz-stack rz-display-flex rz-flex-row rz-align-items-flex-end rz-justify-content-normal" style="--rz-gap:0.5rem;flex-wrap:wrap;">
+                            <p class="rz-text-h4 text-white rz-m-0">
+                                @{
+                                    var total = DataStatistics.WorkStatistics.InProcessProjectCount
+                                    + DataStatistics.WorkStatistics.CompletedProjectCount
+                                    + DataStatistics.WorkStatistics.OverDueProjectCount;
+                                }
+
+                            <p class="rz-text-h4 text-white rz-m-0">@total</p>
+                            </p>
+                        </div>
+                    </div>
+                    <div class="rz-stack rz-display-flex rz-flex-column rz-align-items-center rz-justify-content-normal work_done" style="--rz-gap:0px;flex-wrap:nowrap;" @onclick="() => { GoToMyProject(ProjectStatusType.Completed); }">
+                        <h4 class="rz-text-overline text-white rz-mb-1">
+                            @L["MyDashboard.Projectcompleted"]
+                        </h4>
+                        <div class="rz-stack rz-display-flex rz-flex-column rz-align-items-center rz-justify-content-normal" style="--rz-gap:0px;flex-wrap:nowrap;">
+                            <div class="rz-stack rz-display-flex rz-flex-row rz-align-items-flex-end rz-justify-content-normal" style="--rz-gap:0.5rem;flex-wrap:wrap;">
+                                <p class="rz-text-h5  text-white rz-m-0">@DataStatistics.WorkStatistics.CompletedProjectCount</p><!--!-->
+                            </div>
+                        </div>
+                    </div>
+                    <div class="rz-stack rz-display-flex rz-flex-column rz-align-items-center rz-justify-content-normal work_processing" style="--rz-gap:0px;flex-wrap:nowrap;" @onclick="() => { GoToMyProject(ProjectStatusType.InProcess); }">
+                        <h4 class="rz-text-overline  text-white rz-mb-1">
+                            @L["MyDashboard.ProjectInProgress"]
+                        </h4>
+                        <div class="rz-stack rz-display-flex rz-flex-column rz-align-items-center rz-justify-content-normal" style="--rz-gap:0px;flex-wrap:nowrap;">
+                            <div class="rz-stack rz-display-flex rz-flex-row rz-align-items-flex-end rz-justify-content-normal" style="--rz-gap:0.5rem;flex-wrap:wrap;">
+                                <p class="rz-text-h5  text-white rz-m-0"> @DataStatistics.WorkStatistics.InProcessProjectCount</p><!--!-->
+                            </div>
+                        </div>
+                    </div>
+                    <div class="rz-stack rz-display-flex rz-flex-column rz-align-items-center rz-justify-content-normal work_overdue" style="--rz-gap:0px;flex-wrap:nowrap;" @onclick="() => { GoToMyProject(ProjectStatusType.Overdue); }">
+                        <h4 class="rz-text-overline  text-white rz-mb-1">
+                            @L["MyDashboard.ProjectOverdue"]
+                        </h4>
+                        <div class="rz-stack rz-display-flex rz-flex-column rz-align-items-center rz-justify-content-normal" style="--rz-gap:0px;flex-wrap:nowrap;">
+                            <div class="rz-stack rz-display-flex rz-flex-row rz-align-items-flex-end rz-justify-content-normal" style="--rz-gap:0.5rem;flex-wrap:wrap;">
+                                <p class="rz-text-h5  text-white rz-m-0">@DataStatistics.WorkStatistics.OverDueProjectCount</p><!--!-->
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="rz-variant-flat rz-col-3 rz-col-md-6 rz-col-lg-3 rz-mx-auto das-task  rz-mb-2">
+                <div class="rz-stack rz-display-flex rz-flex-row rz-align-items-center rz-justify-content-normal" style="--rz-gap:1rem;flex-wrap:nowrap">
+                    <i style="font-size: 32px; min-width: 64px; min-height: 64px" class="notranslate rzi rz-background-color-primary-light rz-color-on-primary-light rz-border-radius-10">
+                        pending_actions
+                    </i>
+                    <div class="rz-stack rz-display-flex  rz-flex-column rz-align-items-center rz-justify-content-normal" style="--rz-gap:0px;flex-wrap:nowrap;min-width: 65px;">
+                        <h4 class="rz-text-overline  text-white rz-mb-1">@L["MyDashboard.Tasks"]</h4>
+                        <div class="rz-stack rz-display-flex rz-flex-row rz-align-items-flex-end rz-justify-content-normal" style="--rz-gap:0.5rem;flex-wrap:wrap;">
+                            <p class="rz-text-h4  text-white rz-m-0">
+                                @{
+                                    var totaltask = DataStatistics.WorkStatistics.CompletedTaskCount
+                                    + DataStatistics.WorkStatistics.InProcessTaskCount
+                                    + DataStatistics.WorkStatistics.OverDueTaskCount;
+                                }
+
+                            <p class="rz-text-h4  text-white rz-m-0">@totaltask</p>
+
+                            </p>
+                        </div>
+                    </div>
+                    <div class="rz-stack rz-display-flex rz-flex-column rz-align-items-center rz-justify-content-normal task_done" style="--rz-gap:0px;flex-wrap:nowrap;" @onclick="() => { GoToMyTask(TaskStatusType.Completed); }">
+                        <h4 class="rz-text-overline  text-white rz-mb-1">
+                            @L["MyDashboard.Workcompleted"]
+                        </h4>
+                        <div class="rz-stack rz-display-flex rz-flex-column rz-align-items-center rz-justify-content-normal" style="--rz-gap:0px;flex-wrap:nowrap;">
+                            <div class="rz-stack rz-display-flex rz-flex-row rz-align-items-flex-end rz-justify-content-normal" style="--rz-gap:0.5rem;flex-wrap:wrap;">
+                                <p class="rz-text-h5  text-white rz-m-0">
+                                    @DataStatistics.WorkStatistics.CompletedTaskCount
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="rz-stack rz-display-flex rz-flex-column rz-align-items-center rz-justify-content-normal task_processing" style="--rz-gap:0px;flex-wrap:nowrap;" @onclick="() => { GoToMyTask(TaskStatusType.InProcess); }">
+                        <h4 class="rz-text-overline text-white rz-mb-1">
+                            @L["MyDashboard.WorkInProgress"]
+                        </h4>
+                        <div class="rz-stack rz-display-flex rz-flex-column rz-align-items-normal rz-justify-content-normal " style="--rz-gap:0px;flex-wrap:nowrap;">
+                            <div class="rz-stack rz-display-flex rz-flex-row rz-align-items-flex-end rz-justify-content-normal" style="--rz-gap:0.5rem;flex-wrap:wrap;">
+                                <p class="rz-text-h5 text-white rz-m-0">
+                                    @DataStatistics.WorkStatistics.InProcessTaskCount
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="rz-stack rz-display-flex rz-flex-column rz-align-items-center rz-justify-content-normal task_overdue" style="--rz-gap:0px;flex-wrap:nowrap;" @onclick="() => { GoToMyTask(TaskStatusType.Overdue); }">
+                        <h4 class="rz-text-overline text-white rz-mb-1">
+                            @L["MyDashboard.WorkOverdue"]
+                        </h4>
+                        <div class="rz-stack rz-display-flex rz-flex-column rz-align-items-center rz-justify-content-normal" style="--rz-gap:0px;flex-wrap:nowrap;">
+                            <div class="rz-stack rz-display-flex rz-flex-row rz-align-items-flex-end rz-justify-content-normal" style="--rz-gap:0.5rem;flex-wrap:wrap;">
+                                <p class="rz-text-h5 text-white rz-m-0">
+                                    @DataStatistics.WorkStatistics.OverDueTaskCount
+                                </p><!--!-->
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <RadzenCard class="rz-border-radius-2 rz-mb-2">
+                <div style="display: flex;align-items: center;gap: 3px">
+                    <RadzenIcon Icon="folder" Style="font-size: 20px;" class="rz-background-color-primary-light rz-color-on-primary-light rz-border-radius-1"></RadzenIcon>
+                    <h6 class="rz-text-h6 text-uppercase">@L["MyDashboard.PopularFolders"]</h6><!--!-->
+                </div>
+                @if (!IsLoadingChart)
+                {
+                    <RadzenChart SeriesClick=@OnSeriesClick Style="margin: 0 auto;width: 100%;height: 100%">
+
+                        <RadzenPieSeries Data="@DataStatistics.FolderItems" Title="Total" CategoryProperty="LabelWithValue" ValueProperty="Value">
+                            <TooltipTemplate Context="data">
+                                <div>
+                                    <span>
+                                        @data.Label
+                                    </span>:
+                                    <strong>
+                                        @data.Value
+                                    </strong>
+                                </div>
+                            </TooltipTemplate>
+                        </RadzenPieSeries>
+                    </RadzenChart>
+                }
+            </RadzenCard>
+            <RadzenCard class="rz-border-radius-2">
+                <div style="display: flex;align-items: center;gap: 3px">
+                    <RadzenIcon Icon="percent" Style="font-size: 20px" class="rz-background-color-primary-light rz-color-on-primary-light rz-border-radius-1"></RadzenIcon>
+                    <h6 class="rz-text-h6 text-uppercase">@L["MyDashboard.ReadingRate"]</h6>
+                </div>
+                <RadzenArcGauge Style="width: 100%;height: 100%">
+                    <RadzenArcGaugeScale Step="20" Min="0" Max="100" MinorStep="2" Radius="1.5" TickPosition="GaugeTickPosition.Outside" Y="0.9" Margin="0">
+                        <RadzenArcGaugeScaleValue Value=@DataStatistics.ReadingRate ShowValue="true">
+                            <Template Context="pointer">
+                                <h4>
+                                    @pointer.Value.ToString("0,0") <sup>%</sup>
+                                </h4>
+                            </Template>
+                        </RadzenArcGaugeScaleValue>
+                    </RadzenArcGaugeScale>
+                </RadzenArcGauge>
+            </RadzenCard>
+        </div>
+    </div>
+    <RZBR></RZBR>
+    <div class="rz-display-flex rz-row rz-align-items-normal rz-justify-content-normal">
+        <div class="rz-col-12 rz-col-md-7 rz-col-lg-7">
+            <RadzenCard class="rz-border-radius-2">
+                <div style="display: flex;align-items: center;gap: 3px">
+                    <RadzenIcon Icon="description" Style="font-size: 20px;color: #b02a37"></RadzenIcon>
+                    <span style="font-size: 12px;color: grey;">@L["MyDashboard.FileOfUser"]</span>
+                </div>
+                <RadzenDataGrid AllowColumnResize="true" AllowSorting="true" PageSize="10" AllowPaging="true" PagerHorizontalAlign="HorizontalAlign.Left"
+                                Data="@DataStatistics.UserFiles" TItem="DocumentFileWithNavPropertiesDto" ColumnWidth="300px"
+                                PageSizeOptions="PageSizeOptions"
+                                Style="width: 100%">
+                    <Columns>
+                        <RadzenDataGridColumn TItem="DocumentFileWithNavPropertiesDto" Property="File.Name" TextAlign="TextAlign.Left" Title="@L["Name"]" Width="300px" Sortable="false">
+                            <Template Context="data">
+                                <p style="cursor: pointer" @onclick=" async () => { await GotoViewDocumentFile((data)); }" alt="@data.File.Name">
+
+                                    @if (data.SendingFile.Status)
+                                    {
+                                        <span class="rz-badge rz-badge-success rz-variant-filled rz-shade-default rz-badge-pill">
+                                            @data.File.Name
+                                        </span>
+                                    }
+                                    else
+                                    {
+                                        <span class="rz-badge rz-badge-danger rz-variant-filled rz-shade-default rz-badge-pill">
+                                            @data.File.Name
+                                        </span>
+                                    }
+                                </p>
+                                <p style="cursor: pointer" @onclick=" async () => { await GotoViewDocumentFile((data)); }">
+                                    @L["DocumentFile.PublicationDate"]: @($"{data.File.PublicationDate:dd/MM/yyyy}")
+                                </p>
+                            </Template>
+                        </RadzenDataGridColumn>
+                        <RadzenDataGridColumn TItem="DocumentFileWithNavPropertiesDto" Property="File.Name" TextAlign="TextAlign.Center" Title="@L["Action"]" Width="60px" Sortable="false">
+                            <Template Context="data">
+                                <RadzenButton ButtonStyle="ButtonStyle.Danger" Icon="remove_red_eye" Click="async () => { await GotoViewDocumentFile(data); }" Variant="Variant.Flat" Shade="Shade.Default" Size="ButtonSize.Small" Class="my-1 ms-1"></RadzenButton>
+                            </Template>
+                        </RadzenDataGridColumn>
+                    </Columns>
+                </RadzenDataGrid>
+            </RadzenCard>
+        </div>
+        <div class="rz-col-12 rz-col-md-5 rz-col-lg-5 ">
+            <RadzenCard class="rz-border-radius-2">
+                <RadzenRow Gap="10px">
+                    <RadzenColumn Size="12">
+                        <div style="display: flex;align-items: center;gap: 3px">
+                            <RadzenIcon Icon="calendar_month" Style="font-size: 20px;color: #6c757d"></RadzenIcon>
+                            <span style="font-size: 12px;color: grey;">@L["WorkSchedule"]</span>
+                        </div>
+                        <RadzenDataGrid AllowColumnResize="true" AllowAlternatingRows="false" AllowSorting="true" PageSize="5" AllowPaging="true" PagerHorizontalAlign="HorizontalAlign.Left"
+                                        Data="@DataStatistics.WorkSchedules" TItem="WorkScheduleDto" ColumnWidth="300px"
+                                        Style="width: 100%">
+                            <Columns>
+                                <RadzenDataGridColumn TItem="WorkScheduleDto" TextAlign="TextAlign.Left" Property="Name" Title="@L["Name"]" Width="160px" Sortable="false" />
+                                <RadzenDataGridColumn TItem="WorkScheduleDto" TextAlign="TextAlign.Center" Property="Status" Title="@L["Status"]" Width="80px" Sortable="false">
+                                    <Template Context="data">
+                                        <MudIcon Icon="@Icons.Material.Filled.Stop" Title="ScheduleStatus" Color="SetColorByStatus(data.ScheduleStatus)" /> @L[$"Enum:ScheduleStatus:{(int)data.ScheduleStatus}"]
+                                    </Template>
+                                </RadzenDataGridColumn>
+                                <RadzenDataGridColumn TItem="WorkScheduleDto" TextAlign="TextAlign.Center" Property="StartDay" Title="@L["StartDay"]" Width="60px">
+                                    <Template Context="data">
+                                        @($"{data.StartDay:dd/MM/yyyy}")
+                                    </Template>
+                                </RadzenDataGridColumn>
+
+                                <RadzenDataGridColumn TItem="WorkScheduleDto" Property="Name" TextAlign="TextAlign.Center" Title="@L["Detail"]" Width="60px" Sortable="false">
+                                    <Template Context="data">
+                                        <RadzenButton Icon="remove_red_eye" Click="async () => { await ShowScheduleFileView(data); }" Variant="Variant.Flat" Shade="Shade.Default" Size="ButtonSize.Small" Class="my-1 ms-1"></RadzenButton>
+                                    </Template>
+                                </RadzenDataGridColumn>
+
+                            </Columns>
+                        </RadzenDataGrid>
+                    </RadzenColumn>
+                    <RadzenColumn Size="12">
+                        <div style="display: flex;align-items: center;gap: 3px">
+                            <RadzenIcon Icon="groups_2" Style="font-size: 20px;color: #0b5ed7"></RadzenIcon>
+                            <span style="font-size: 12px;color: grey;">@L["MeetingContent"]</span>
+                        </div>
+                        <RadzenDataGrid AllowColumnResize="true" AllowAlternatingRows="false" AllowSorting="true" PageSize="5" AllowPaging="true" PagerHorizontalAlign="HorizontalAlign.Left"
+                                        Data="@DataStatistics.MeetingContents" TItem="MeetingContentDto" ColumnWidth="300px"
+                                        Style="width: 100%">
+                            <Columns>
+                                <RadzenDataGridColumn TItem="MeetingContentDto" TextAlign="TextAlign.Left" Property="Name" Title="@L["Name"]" Width="160px" Sortable="false" />
+                                <RadzenDataGridColumn TItem="MeetingContentDto" TextAlign="TextAlign.Center" Property="CreationTime" Title="@L["CreationTime"]" Width="60px">
+                                    <Template Context="data">
+                                        @($"{data.CreationTime:dd/MM/yyyy}")
+                                    </Template>
+                                </RadzenDataGridColumn>
+                                <RadzenDataGridColumn TItem="MeetingContentDto" Property="Name" TextAlign="TextAlign.Center" Title="@L["Status"]" Width="60px" Sortable="false">
+                                    <Template Context="data">
+                                        <RadzenButton Icon="remove_red_eye" Click="async () => { await ShowMeetingContentFileView(data); }" Variant="Variant.Flat" Shade="Shade.Default" Size="ButtonSize.Small" Class="my-1 ms-1"></RadzenButton>
+                                    </Template>
+                                </RadzenDataGridColumn>
+                            </Columns>
+                        </RadzenDataGrid>
+                    </RadzenColumn>
+                </RadzenRow>
+            </RadzenCard>
+        </div>
+    </div>
+}
+
+
+<RZModel @ref="ScheduleFileView" Width="80vw">
+
+    <RadzenTabs RenderMode="TabRenderMode.Client">
+        <Tabs>
+            <RadzenTabsItem Text="Information">
+                <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3">@L["Name"]</RadzenText>
+                    <RadzenTextBox Class="w-100" @bind-Value="SelectedSchedule.Name" Disabled="true" />
+
+                    <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3">@L["StartDay"]</RadzenText>
+                    <RadzenDatePicker Class="w-100" @bind-Value="SelectedSchedule.StartDay" DateFormat="dd/MM/yyyy" Disabled="true" />
+
+                    <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3">@L["EndDay"]</RadzenText>
+                    <RadzenDatePicker Class="w-100" @bind-Value="SelectedSchedule.EndDay" DateFormat="dd/MM/yyyy" Disabled="true" />
+
+                    @* <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3">Creation Time</RadzenText> *@
+                    @* <RadzenDatePicker Class="w-100" @bind-Value="SelectedSchedule.CreationTime" DateFormat="dd/MM/yyyy" Disabled="true"/> *@
+                    <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3">@L["Node"]</RadzenText>
+                    <RadzenTextArea Placeholder="Nhập vào đây..." @bind-Value="SelectedSchedule.Node" Rows="10" Cols="30" Class="w-100" />
+                </RadzenTabsItem>
+
+
+                <RadzenTabsItem Text="@L["Attached"]">
+                    @if (!SelectedSchedule.Url.IsNullOrWhiteSpace())
+                {
+                    <RZFileViewer URL="@SelectedSchedule.Url" Extension="@SelectedSchedule.Extentions"
+                                  Name="@SelectedSchedule.Name">
+                    </RZFileViewer>
+                }
+            </RadzenTabsItem>
+        </Tabs>
+    </RadzenTabs>
+
+    <div style="float: right;margin-top: 10px">
+        <RadzenButton Text="@L["Cancel"]" Click="HideScheduleFileView" ButtonStyle="ButtonStyle.Light" Class="me-1" />
+    </div>
+</RZModel>
+
+
+<RZModel @ref="ContentFileView" Width="80vw">
+    <RadzenTabs RenderMode="TabRenderMode.Client">
+
+        <Tabs>
+            <RadzenTabsItem Text="Information">
+                <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3">@L["Name"]</RadzenText>
+                    <RadzenTextBox Class="w-100" @bind-Value="SelectedContent.Name" Disabled="true" />
+                    <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3">@L["CreationTime"]</RadzenText>
+                    <RadzenDatePicker Class="w-100" @bind-Value="SelectedContent.CreationTime" DateFormat="dd/MM/yyyy" Disabled="true" />
+                    <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3">@L["Node"]</RadzenText>
+                    <RadzenTextArea Placeholder="Nhập vào đây..." @bind-Value="SelectedContent.Node" Rows="30" Cols="30" Class="w-100" />
+                </RadzenTabsItem>
+
+                <RadzenTabsItem Text="@L["Attached"]">
+                    @if (!SelectedContent.Url.IsNullOrWhiteSpace())
+                {
+                    <RZFileViewer URL="@SelectedContent.Url" Extension="@SelectedContent.Extentions"
+                                  Name="@SelectedContent.Name">
+                    </RZFileViewer>
+                }
+            </RadzenTabsItem>
+        </Tabs>
+    </RadzenTabs>
+
+    <div style="float: right;margin-top: 10px">
+        <div>
+            <RadzenButton Text="@L["Cancel"]" Click="HideMeetingContentFileView" ButtonStyle="ButtonStyle.Light" Class="me-1" />
+        </div>
+    </div>
+</RZModel>
+
+
+
+<RZModel @ref="ViewModal" Width="80vw" Title="@L["DocumentFile"]" ShowTitle="true">
+    <RadzenRow Gap="10">
+        <RadzenTabs RenderMode="TabRenderMode.Client" SelectedIndex="0" Width="80vw" Style="width:100%">
+            <Tabs>
+                <RadzenTabsItem Text="@L["DocumentFile"]">
+                    <RadzenColumn Size="12">
+                        <div style="display: flex;justify-content:space-between;padding: 5px;align-items: center">
+                            <div style="display: flex;gap: 10px">
+                                @if (BlazorSetting.IsEnableAssignedJob)
+                                {
+                                    <RadzenButton Icon="assignment_add" ButtonStyle="ButtonStyle.Danger" Text="@L["DocumentFile.Assignment"]" Click="() => { NavigateToTask(ViewDocumentFile);}">
+                                    </RadzenButton>
+                                }
+                                @if (ViewDocumentFile.AllowDownloadAndPrint)
+                                {
+                                    <div>
+                                        <RadzenButton Text="Download" Click="async () => { await ViewDownloadFile(ViewDocumentFile.URL, ViewDocumentFile.Id); }" Icon="download" />
+                                        @if (ViewDocumentFile.Extentions?.Contains("pdf") == true)
+                                        {
+                                            <RadzenButton Text="Print" Icon="local_printshop" Click="async () => { await PrintFile(ViewDocumentFile.Id); }" />
+                                        }
+                                    </div>
+                                }
+
+                            </div>
+
+                            <div style="display: flex;align-items: center;gap: 10px;font-size: 20px;justify-content: right">
+                                <div style="display: flex;align-items: center;gap:5px;color: blueviolet">
+                                    <RadzenIcon Icon="cloud_download" style="font-size: 20px"></RadzenIcon><span style="font-size: 15px">@ViewDocumentFile.DownloadCount</span>
+                                </div>
+                                <div style="display: flex;align-items: center;gap: 5px;color: blue">
+                                    <RadzenIcon Icon="print" style="font-size: 20px"></RadzenIcon><span style="font-size: 15px">@ViewDocumentFile.PrintCount</span>
+                                </div>
+                            </div>
+
+                        </div>
+                        <RZBR></RZBR>
+                        <div style="position: relative">
+                            @if (ViewDocumentFile.Extentions?.Contains("pdf") == true)
+                            {
+                                if (!ViewDocumentFile.URL.IsNullOrWhiteSpace())
+                                {
+                                    <iframe id="bv-199" src="@ViewDocumentFile.URL#toolbar=1" type="application/pdf" style="width: 100%;height: 80vh;">
+                                    </iframe>
+
+                                    <div style="position: absolute;right: 1%;top: 0.6%;background-color: #323639;width: 165px;height: 43px">
+                                        <img src="how-to-create-pdf-document.png" style="width: 100%;height: 100%" />
+                                    </div>
+                                    <div class="watermark">
+                                        @UserName
+                                    </div>
+                                }
+                            }
+                            else
+                            {
+                                <RadzenCard Style="background-color: #e8e8fa">
+                                    <RadzenText TextStyle="TextStyle.H4" Style="color: #6f42c1">
+                                        <b>File Infomation</b>
+                                    </RadzenText>
+                                    <RadzenText TextStyle="TextStyle.Body1">
+                                        <span Style="color: #6f42c1">File Name:</span>@ViewDocumentFile.Name
+                                    </RadzenText>
+                                    <RadzenText TextStyle="TextStyle.Body1">
+                                        <span Style="color: #6f42c1">File Type:</span>@ViewDocumentFile.Extentions
+                                    </RadzenText>
+                                </RadzenCard>
+                            }
+                        </div>
+                    </RadzenColumn>
+                </RadzenTabsItem>
+                <RadzenTabsItem Text="@L["DocumentFile.Comments"]">
+                    <RadzenColumn Size="12">
+                        <div class="project-task-comment">
+                            <div style="flex-basis: 95%">
+                                <div style="flex-basis: 15%;">
+                                    <MudTextField T="string" Adornment="Adornment.End" AdornmentIcon="@Icons.Material.Filled.Send" AdornmentColor="MudBlazor.Color.Primary" OnAdornmentClick="SendComment" Label="Comment" Variant="MudBlazor.Variant.Outlined" @bind-Value="@NewComment.Content" Text="@NewComment.Content" Lines="2" />
+                                </div>
+                                <br>
+                                @foreach (var item in CommentsDto)
+                                {
+                                    if (item.Comment.ContentType == CommentContentType.Note)
+                                    {
+                                        <div>
+                                            <RadzenCard Style="border-radius: 10px;flex: none;padding: 5px;padding-left: 9px">
+                                                <RadzenRow>
+                                                    <RadzenColumn Size="2" AlignItems="Center" JustifyContent="Left">
+                                                        <MudAvatar Color="MudBlazor.Color.Primary">@item.User.FullName.FirstOrDefault()</MudAvatar>
+                                                        </RadzenColumn>
+                                                        <RadzenColumn Size="10">
+                                                            <RadzenText TextStyle="TextStyle.Overline">
+                                                                <b>@item.User.FullName</b>
+                                                        </RadzenText>
+                                                        <div>
+                                                            @item.Comment.Content
+                                                        </div>
+                                                        <div>
+                                                            <RadzenText TextStyle="TextStyle.Caption">
+                                                                @item.Comment.CreationDate
+                                                            </RadzenText>
+                                                        </div>
+                                                    </RadzenColumn>
+
+                                                </RadzenRow>
+                                            </RadzenCard>
+                                        </div>
+                                    }
+                                    else
+                                    {
+                                        <RadzenText TextStyle="TextStyle.Overline"> @((MarkupString)L[$"{item.Comment.Content}", true].Value)</RadzenText>
+                                    }
+                                    <br>
+                                }
+                            </div>
+                        </div>
+                    </RadzenColumn>
+                </RadzenTabsItem>
+
+            </Tabs>
+        </RadzenTabs>
+    </RadzenRow>
+</RZModel>
+@code {
+    private async Task NavigateBack()
+    {
+        await JS.InvokeVoidAsync("history.back"); // Điều hướng quay lại trang trước
+    }
+
+}
+

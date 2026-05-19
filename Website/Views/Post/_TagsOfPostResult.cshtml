@@ -1,0 +1,16 @@
+﻿@{
+    var tagResult = ViewData["Tags"] as List<string>;
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <span class="section-title">Tags nổi bật</span>
+</div>
+<div class="post-tags mt-0">
+    @if (tagResult != null && tagResult.Any())
+    {
+        foreach (var tag in tagResult)
+        {
+            <a  class="tag-content" href="/postCategory/tags?tag=@System.Web.HttpUtility.UrlEncode(tag)">@tag</a>
+        }
+    }
+</div>
